@@ -86,7 +86,7 @@ export default function QrisModal({ px, font, qrUrl, amount, ttlSec = 900, title
             {imgErr
               ? <span style={{ color: '#333', fontWeight: 700, fontSize: px(14), textAlign: 'center' }}>QR gagal dimuat. Tutup lalu coba lagi.</span>
               // eslint-disable-next-line @next/next/no-img-element
-              : <img src={qrUrl} alt="QRIS" crossOrigin="anonymous" onError={() => setImgErr(true)} style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block', imageRendering: 'pixelated' }} />}
+              : <img src={qrUrl} alt="QRIS" onError={() => setImgErr(true)} style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block', imageRendering: 'pixelated' }} />}
           </div>
 
           <div style={{ background: '#fff3c4', border: `${px(3)}px solid #f2b52a`, borderRadius: 999, padding: `${px(2)}px ${px(26)}px`, fontWeight: 800, fontSize: px(34), color: '#3b2608', lineHeight: 1.25 }}>Rp{idn(amount)}</div>

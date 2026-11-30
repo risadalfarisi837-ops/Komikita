@@ -4,6 +4,7 @@ import { adminAuth, adminDb } from '@/lib/firebase-admin';
 import { settleOrder } from '@/lib/topupSettle';
 import { saweriaPaid } from '@/lib/saweriaQr';
 import { settleSaweria } from '@/lib/saweriaSettle';
+import { midtransStatus } from '@/lib/midtrans';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -43,6 +44,18 @@ export async function GET(req: Request) {
         if (o2?.status === 'approved') return json({ status: 'paid' });
       }
       return json({ status: Date.now() - Number(o.createdAt || 0) > (isQr ? 16 : 30) * 60 * 1000 ? 'failed' : 'pending' });
+    }
+
+    // Pesanan Midtrans (TU-..., via: midtrans): tanya Midtrans, lalu beri hadiah kalau sudah lunas
+    if (/^TU-[a-z0-9-]+$/i.test(orderId)) {
+      const mv = (await db.ref('topups/' + orderId).get()).val();
+      if (mv && mv.via === 'midtrans') {
+        if (mv.uid !== uid) return json({ error: 'Order tidak ditemukan' }, 404);
+        if (mv.status === 'paid' || mv.status === 'failed') return json({ status: mv.status });
+        const m = await midtransStatus(orderId);
+        const r = await settleOrder(db, orderId, m);
+        return json({ status: r.status });
+      }
     }
 
     if (!merchantCode || !apiKey) return json({ error: 'Server belum dikonfigurasi' }, 503);

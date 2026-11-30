@@ -5,6 +5,7 @@ import { findPack } from '@/lib/topupPacks';
 import { PROMO_PACKS, isPromoPackId, rewardText } from '@/lib/promoPacks';
 import { getPremiumPlan } from '@/lib/premiumPlans';
 import { createSaweriaQr } from '@/lib/saweriaQr';
+import { midtransKey, midtransQris } from '@/lib/midtrans';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -18,10 +19,13 @@ export async function POST(req: Request) {
   try {
     const merchantCode = process.env.DUITKU_MERCHANT_CODE;
     const apiKey = process.env.DUITKU_API_KEY;
-    // Mode Saweria: aktif kalau SAWERIA_USERNAME diisi dan Duitku tidak diisi (atau PAYMENT_PROVIDER=saweria)
+    // Pilihan penyedia: PAYMENT_PROVIDER = midtrans | saweria | duitku. Kosong = otomatis (Duitku kalau kuncinya ada, lalu Midtrans, lalu Saweria)
+    const provider = (process.env.PAYMENT_PROVIDER || '').trim().toLowerCase();
     const saweriaUser = (process.env.SAWERIA_USERNAME || '').trim();
-    const useSaweria = !!saweriaUser && (process.env.PAYMENT_PROVIDER === 'saweria' || !merchantCode || !apiKey);
-    if (!useSaweria && (!merchantCode || !apiKey)) return json({ error: 'DUITKU_MERCHANT_CODE / DUITKU_API_KEY belum diisi di server', code: 'no_duitku' }, 503);
+    const hasDuitku = !!merchantCode && !!apiKey;
+    const useMidtrans = !!midtransKey() && (provider === 'midtrans' || (provider !== 'saweria' && provider !== 'duitku' && !hasDuitku));
+    const useSaweria = !useMidtrans && !!saweriaUser && (provider === 'saweria' || !hasDuitku);
+    if (!useMidtrans && !useSaweria && !hasDuitku) return json({ error: 'Penyedia pembayaran belum diisi di server (MIDTRANS_SERVER_KEY atau DUITKU_*)', code: 'no_gateway' }, 503);
     if (!process.env.FIREBASE_SERVICE_ACCOUNT) return json({ error: 'FIREBASE_SERVICE_ACCOUNT belum diisi di server', code: 'no_firebase_admin' }, 503);
 
     const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
@@ -58,6 +62,22 @@ export async function POST(req: Request) {
       rupiah = plan.harga;
       label = `Komikita Premium ${plan.nama}`;
       record = { plan: plan.id };
+    }
+
+    if (useMidtrans) {
+      const orderId = `TU-${Date.now().toString(36)}-${randomBytes(4).toString('hex')}`;
+      const ref = adminDb().ref('topups/' + orderId);
+      await ref.set({ uid, kind, ...record, rupiah, status: 'pending', createdAt: Date.now(), via: 'midtrans' });
+      try {
+        const q = await midtransQris(orderId, rupiah, label, email || 'user@komikita.app');
+        await ref.update({ method: 'midtrans-qris', reference: q.txId });
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=0&data=${encodeURIComponent(q.qrString)}`;
+        return json({ orderId, qrUrl, redirectUrl: '', rupiah, provider: 'midtrans', expiresIn: 15 * 60 });
+      } catch (e: any) {
+        await ref.update({ status: 'failed' });
+        console.error('midtrans gagal:', String(e?.message || e));
+        return json({ error: 'QRIS belum bisa dibuat, coba lagi nanti', code: 'midtrans_failed', detail: String(e?.message || e).slice(0, 160) }, 502);
+      }
     }
 
     if (useSaweria) {
@@ -99,6 +119,7 @@ export async function POST(req: Request) {
       return json({ orderId: sid, qrUrl: '', redirectUrl: `https://saweria.co/${encodeURIComponent(saweriaUser)}`, rupiah: total, provider: 'saweria', qrError });
     }
 
+    if (!merchantCode || !apiKey) return json({ error: 'DUITKU_MERCHANT_CODE / DUITKU_API_KEY belum diisi di server', code: 'no_duitku' }, 503);
     const orderId = `TU-${Date.now().toString(36)}-${randomBytes(4).toString('hex')}`;
     const ref = adminDb().ref('topups/' + orderId);
     await ref.set({ uid, kind, ...record, rupiah, status: 'pending', createdAt: Date.now() });
