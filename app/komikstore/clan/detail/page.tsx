@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { loginWithGoogle } from '@/lib/firebase-client';
 import {
   CLAN_COLORS, DAILY_CAP, DONATE_STEPS, TIER_AT, acceptRequest, claimDaily, claimReward, claimTarget, crystalOf, dayKey, donate, fb, gradeOf,
-  joinClan, leaveClan, levelOf, loadClan, loadMembers, loadRequests, memberCap, myClanId, myLevel, nf, rankOf, rejectRequest, saveSettings, syncLevel, tierOf, xpShort,
+  joinClan, leaveClan, levelOf, loadClan, loadMembers, loadRequests, memberCap, myClanId, myLevel, nf, rankOf, rejectRequest, saveSettings, syncLevel, devSetClanLevel, tierOf, xpShort,
 } from '@/lib/clan';
 import type { Clan, JoinMode, Member } from '@/lib/clan';
 import { ClanRibbon } from '@/components/clan/ClanBadge';
@@ -56,7 +56,9 @@ function DetailInner() {
   const [lvMe, setLvMe] = useState(1);
   const [hasClan, setHasClan] = useState(false);
   const [toast, setToast] = useState<{ t: string; k: number } | null>(null);
-  const [sheet, setSheet] = useState<'' | 'donasi' | 'menu' | 'tier' | 'peran' | 'tutorial'>('');
+  const [sheet, setSheet] = useState<'' | 'donasi' | 'menu' | 'tier' | 'peran' | 'tutorial' | 'devlv'>('');
+  const [isDev, setIsDev] = useState(false);
+  const [devLv, setDevLv] = useState('');
   const [amt, setAmt] = useState('');
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
@@ -80,6 +82,7 @@ function DetailInner() {
       setSAnn(c.announce); setSPin(c.pin || ''); setSJoin(c.join); setSMin(String(c.minLevel));
       rankOf(db, id).then(setRank).catch(() => {});
       if (!uid) return;
+      try { setIsDev((await db.ref('users/' + uid + '/role').get()).val() === 'Developer'); } catch {}
       setLvMe(await myLevel(db, uid));
       setCrystal(await crystalOf(db, uid));
       const own = await myClanId(db, uid);
@@ -135,6 +138,16 @@ function DetailInner() {
   const cap = memberCap(L.level);
   const pal = CLAN_COLORS[clan.color % 6];
   const isLeader = !!mine && mine.role === 'leader';
+  const doDevLevel = async (target: number) => {
+    if (!clan || busy) return;
+    setBusy(true);
+    try {
+      const { db } = await fb();
+      const r = await devSetClanLevel(db, clan, target);
+      say(r.msg || '');
+      if (r.ok && typeof r.xp === 'number') setClan({ ...clan, xp: r.xp });
+    } finally { setBusy(false); }
+  };
   const today = dayKey();
   const dAmt = mine && mine.dDay === today ? mine.dAmt : 0;
   const claimed = !!mine && mine.cDay === today;
@@ -401,6 +414,19 @@ function DetailInner() {
         <div style={{ textAlign: 'center', marginTop: 10, fontSize: 13, color: MUTED }}>Saldo kamu: {nf(crystal)} Crystal</div>
       </Sheet>
 
+      <Sheet open={sheet === 'devlv'} onClose={() => setSheet('')} title="Atur level clan (Dev)">
+        <div style={{ fontSize: 14, color: MUTED, marginBottom: 12 }}>Sekarang Lv {L.level}. Level ini langsung tersimpan di database clan.</div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
+          {[{ t: '+1', v: L.level + 1 }, { t: '+10', v: L.level + 10 }, { t: '+50', v: L.level + 50 }, { t: 'Lv 100 · Sayap', v: TIER_AT.wings }, { t: 'Lv 200 · Mahkota', v: TIER_AT.crown }, { t: 'Lv 275 · Halo', v: TIER_AT.halo }, { t: 'Reset Lv 1', v: 1 }].map((b) => (
+            <button key={b.t} disabled={busy} onClick={() => doDevLevel(b.v)} style={{ padding: '10px 14px', borderRadius: 12, border: '1px solid rgba(255,255,255,.18)', background: '#2a2d3a', color: '#fff', fontWeight: 800, fontSize: 14 }}>{b.t}</button>
+          ))}
+        </div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <input value={devLv} onChange={(e) => setDevLv(e.target.value.replace(/\D/g, '').slice(0, 3))} inputMode="numeric" placeholder="Lv tujuan (1-999)" style={{ flex: 1, padding: '10px 12px', borderRadius: 12, border: '1px solid rgba(255,255,255,.18)', background: '#1b1c24', color: '#fff', fontSize: 15 }} />
+          <button disabled={busy || !devLv} onClick={() => doDevLevel(Number(devLv))} style={{ padding: '10px 18px', borderRadius: 12, border: 0, background: '#8b7cf6', color: '#fff', fontWeight: 800, fontSize: 15 }}>Set</button>
+        </div>
+      </Sheet>
+
       <Sheet open={sheet === 'tier'} onClose={() => setSheet('')} title="Tingkat Badge">
         {[{ n: 'Polos', at: 1 }, { n: 'Sayap', at: TIER_AT.wings }, { n: 'Mahkota', at: TIER_AT.crown }, { n: 'Halo', at: TIER_AT.halo }].map((t) => (
           <div key={t.n} style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '8px 0', opacity: L.level >= t.at ? 1 : 0.55 }}>
@@ -440,6 +466,17 @@ function DetailInner() {
                 icon: <svg width={u(44)} height={u(44)} viewBox="0 0 24 24" fill="#8b7cf6"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" /></svg>,
                 right: isLeader && reqs.length > 0 ? <span style={{ minWidth: u(44), height: u(44), padding: '0 ' + u(12) + 'px', boxSizing: 'border-box', borderRadius: 99, background: '#ef4444', fontSize: u(24), fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', marginRight: u(14) }}>{reqs.length}</span> : null })}
             </div>
+
+            {isDev && !!mine && (
+              <>
+                {mhead('DEV TOOLS')}
+                <div style={card({ overflow: 'hidden' })}>
+                  {mrow({ bg: '#3a3560', label: 'Atur level clan', onClick: () => setSheet('devlv'),
+                    icon: <svg width={u(44)} height={u(44)} viewBox="0 0 24 24" fill="#8b7cf6"><path d="M12 3l7 8h-4v9H9v-9H5z" /></svg>,
+                    right: <span style={{ fontSize: u(26), fontWeight: 800, marginRight: u(14) }}>Lv {L.level}</span> })}
+                </div>
+              </>
+            )}
 
             {mhead('LAINNYA')}
             <div style={card({ overflow: 'hidden' })}>
