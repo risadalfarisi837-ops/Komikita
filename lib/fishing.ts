@@ -44,43 +44,10 @@ export interface Species {
 }
 
 export const SPECIES: Species[] = [
-  { id: 'mujair', name: 'Mujair', rarity: 'common', min: 0.1, max: 12, price: 12, shape: 'oval', body: '#3f9d8f', belly: '#f2a440', fin: '#e8742a', pattern: 'spots', accent: '#2b6f9e', zone: 'kolam', odds: 5 },
-  { id: 'ikanmas', name: 'Ikan Mas', rarity: 'common', min: 0.3, max: 30, price: 14, shape: 'oval', body: '#a8956b', belly: '#d9cca0', fin: '#7d6e48', pattern: 'none', accent: '#6b5c3a', zone: 'kolam', odds: 9 },
-  { id: 'guppy', name: 'Guppy', rarity: 'common', min: 0.002, max: 0.05, price: 8, shape: 'oval', body: '#4aa8e0', belly: '#bfe6ff', fin: '#ff7a3d', pattern: 'band', accent: '#ff8a4a', zone: 'kolam', odds: 10 },
-  { id: 'koki', name: 'Ikan Mas Koki', rarity: 'uncommon', min: 0.03, max: 0.5, price: 40, shape: 'round', body: '#ff9a1f', belly: '#ffd08a', fin: '#ff7a00', pattern: 'none', accent: '#ffffff', zone: 'kolam', odds: 16 },
-  { id: 'kecebong', name: 'Kecebong', rarity: 'common', min: 0.001, max: 0.01, price: 6, shape: 'oval', body: '#6b7a6b', belly: '#9aa89a', fin: '#566356', pattern: 'spots', accent: '#3a453a', zone: 'kolam', odds: 16 },
-  { id: 'perchkuning', name: 'Perch Kuning', rarity: 'uncommon', min: 0.1, max: 1.2, price: 45, shape: 'oval', body: '#b5a63a', belly: '#e8dc8a', fin: '#e07a2a', pattern: 'stripes', accent: '#5a4f1a', zone: 'kolam', odds: 16 },
-  { id: 'lele', name: 'Lele', rarity: 'uncommon', min: 0.5, max: 4, price: 42, shape: 'long', body: '#6a6f60', belly: '#a8ab98', fin: '#50554a', pattern: 'none', accent: '#3d4038', zone: 'kolam', odds: 17 },
-  { id: 'neontetra', name: 'Neon Tetra', rarity: 'uncommon', min: 0.0005, max: 0.004, price: 36, shape: 'oval', body: '#3fb6ff', belly: '#ffd0d0', fin: '#ff3b3b', pattern: 'band', accent: '#ff2a2a', zone: 'kolam', odds: 19 },
-  { id: 'boba', name: 'Ikan Boba', rarity: 'uncommon', min: 0.05, max: 0.6, price: 38, shape: 'round', body: '#e8a060', belly: '#f5cf9c', fin: '#c9803c', pattern: 'spots', accent: '#8a4f1f', zone: 'kolam', odds: 19 },
-  { id: 'kijing', name: 'Kijing', rarity: 'common', min: 0.3, max: 5, price: 14, shape: 'round', body: '#2f3a4a', belly: '#e8914a', fin: '#1f2733', pattern: 'none', accent: '#4a5a70', zone: 'kolam', odds: 19 },
-  { id: 'wader', name: 'Wader Latihan', rarity: 'common', min: 0.002, max: 0.03, price: 9, shape: 'oval', body: '#9db3c4', belly: '#e8f0f6', fin: '#7d93a6', pattern: 'none', accent: '#5f7688', zone: 'kolam', odds: 26 },
-  { id: 'lelekumis', name: 'Lele Kumis Emas', rarity: 'rare', min: 2, max: 60, price: 140, shape: 'long', body: '#e0a840', belly: '#f6dc90', fin: '#c88a20', pattern: 'spots', accent: '#8a5a10', zone: 'kolam', odds: 114 },
-  { id: 'koisakura', name: 'Koi Sakura', rarity: 'epic', min: 0.5, max: 6, price: 480, shape: 'oval', body: '#ff9ec4', belly: '#ffe3ee', fin: '#ff7fae', pattern: 'spots', accent: '#ffffff', zone: 'kolam', odds: 209 },
-  { id: 'troutpelangi', name: 'Trout Pelangi', rarity: 'rare', min: 0.5, max: 5, price: 130, shape: 'oval', body: '#8f9f7a', belly: '#e6e6d0', fin: '#c76a6a', pattern: 'spots', accent: '#d44a6a', zone: 'kolam', odds: 246 },
-  { id: 'manfish', name: 'Manfish', rarity: 'rare', min: 0.03, max: 0.4, price: 125, shape: 'round', body: '#e8d870', belly: '#fff7c0', fin: '#f0f0f0', pattern: 'stripes', accent: '#2a2a2a', zone: 'kolam', odds: 246 },
-  { id: 'bass', name: 'Ikan Bass', rarity: 'rare', min: 0.8, max: 6, price: 135, shape: 'oval', body: '#5f7a4a', belly: '#cbd9b0', fin: '#3f5a30', pattern: 'stripes', accent: '#2f4220', zone: 'kolam', odds: 246 },
-  { id: 'salmon', name: 'Salmon', rarity: 'rare', min: 1.5, max: 12, price: 150, shape: 'oval', body: '#ff7a5c', belly: '#ffb8a6', fin: '#e0553c', pattern: 'none', accent: '#c0402a', zone: 'kolam', odds: 329 },
-  { id: 'arwana', name: 'Arwana', rarity: 'legendary', min: 1, max: 9, price: 1500, shape: 'long', body: '#e8b830', belly: '#fff0a8', fin: '#ff9a1f', pattern: 'spots', accent: '#fff8d6', glow: true, zone: 'kolam', odds: 2610 },
-  { id: 'koidewa', name: 'Koi Dewa Emas', rarity: 'divine', min: 7, max: 150, price: 5800, zone: 'kolam', odds: 10438, shape: 'oval', body: '#fffaf0', belly: '#ffffff', fin: '#ffe39a', pattern: 'spots', accent: '#ff7a2c', glow: true },
-  // ---- Divine baru (besar, bercahaya) ----
-  { id: 'malaikat', name: 'Ikan Malaikat Cahaya', rarity: 'divine', min: 12, max: 220, price: 7200, zone: 'kolam', odds: 14200, shape: 'flat', body: '#fff2b8', belly: '#ffffff', fin: '#bff9ff', pattern: 'none', accent: '#ffe9a0', glow: true },
-  { id: 'arwanadewa', name: 'Arwana Dewa', rarity: 'divine', min: 30, max: 380, price: 8800, zone: 'kolam', odds: 21000, shape: 'long', body: '#ffd24a', belly: '#fff3b0', fin: '#ff9a1f', pattern: 'spots', accent: '#fff8d6', glow: true },
-  { id: 'pariilahi', name: 'Pari Ilahi', rarity: 'divine', min: 60, max: 900, price: 10500, zone: 'kolam', odds: 29000, shape: 'flat', body: '#7df9ff', belly: '#e6ffff', fin: '#2ec0d9', pattern: 'spots', accent: '#ffffff', glow: true },
-  { id: 'kudalaut', name: 'Kuda Laut Surgawi', rarity: 'divine', min: 8, max: 160, price: 9400, zone: 'kolam', odds: 36000, shape: 'round', body: '#ffe9a0', belly: '#ffffff', fin: '#9ff0ff', pattern: 'stripes', accent: '#ffcf4a', glow: true },
-  // ---- Secret (sangat besar, aura gelap) ----
-  { id: 'bayangan', name: 'Ikan Bayangan Hampa', rarity: 'secret', min: 250, max: 2500, price: 32000, zone: 'kolam', odds: 90000, shape: 'shark', body: '#2c2152', belly: '#6a35d8', fin: '#a78bfa', pattern: 'none', accent: '#f0abfc', glow: true },
-  { id: 'nagakosmik', name: 'Naga Kosmik', rarity: 'secret', min: 800, max: 9000, price: 48000, zone: 'kolam', odds: 160000, shape: 'long', body: '#3b1d86', belly: '#c084fc', fin: '#e879f9', pattern: 'spots', accent: '#ffffff', glow: true },
-  { id: 'hiuvoid', name: 'Hiu Void', rarity: 'secret', min: 3000, max: 30000, price: 65000, zone: 'kolam', odds: 260000, shape: 'shark', body: '#0c0818', belly: '#4a35a8', fin: '#e879f9', pattern: 'none', accent: '#f0abfc', glow: true },
+  // ---- Secret (sangat besar) ---- (ikan lain sudah dihapus, tinggal 3 ini)
   { id: 'hiurahang', name: 'Hiu Rahang Jurang', rarity: 'secret', min: 2000, max: 20000, price: 58000, zone: 'kolam', odds: 210000, shape: 'shark', body: '#4f6376', belly: '#dfe6ec', fin: '#33414f', pattern: 'none', accent: '#c23b36', glow: true },
   { id: 'pausfosil', name: 'Paus Fosil Berlumut', rarity: 'secret', min: 5000, max: 45000, price: 52000, zone: 'kolam', odds: 190000, shape: 'big', body: '#d3ad8d', belly: '#e3c7a6', fin: '#7a3e44', pattern: 'none', accent: '#8c9a4a', glow: true },
   { id: 'pausretak', name: 'Paus Retak Samudra', rarity: 'secret', min: 10000, max: 90000, price: 80000, zone: 'kolam', odds: 340000, shape: 'big', body: '#3f6fa8', belly: '#e4d3b2', fin: '#2a3a66', pattern: 'none', accent: '#c4324c', glow: true },
-  // ---- Ikan event (gerombolan hiu & raksasa), tidak masuk undian biasa ----
-  { id: 'hiu', name: 'Hiu Raksasa', rarity: 'legendary', min: 400, max: 1800, price: 2600, shape: 'shark', body: '#6b7f94', belly: '#eef3f7', fin: '#52657a', pattern: 'none', accent: '#3d4d5f', glow: true, eventOnly: true, zone: 'raksasa' },
-  { id: 'pariraksasa', name: 'Pari Manta Raksasa', rarity: 'legendary', min: 20000, max: 50000, price: 9000, shape: 'flat', body: '#2d3a52', belly: '#e6ecf5', fin: '#1d2638', pattern: 'spots', accent: '#9fc4ff', glow: true, eventOnly: true, zone: 'raksasa', giant: true, gs: 3.8 },
-  { id: 'pausbiru', name: 'Paus Biru Samudra', rarity: 'legendary', min: 40000, max: 100000, price: 16000, shape: 'big', body: '#3f6fa6', belly: '#cfe3f5', fin: '#2c4f7c', pattern: 'none', accent: '#9fd0ff', glow: true, eventOnly: true, zone: 'raksasa', giant: true, gs: 5.2 },
-  { id: 'hiuputih', name: 'Hiu Putih Raksasa', rarity: 'legendary', min: 80000, max: 160000, price: 26000, shape: 'shark', body: '#9fb0c2', belly: '#ffffff', fin: '#6f8196', pattern: 'none', accent: '#6f8196', glow: true, eventOnly: true, zone: 'raksasa', giant: true, gs: 7 },
-  { id: 'leviathan', name: 'Leviathan Pulau', rarity: 'legendary', min: 150000, max: 400000, price: 40000, shape: 'big', body: '#1f6f8b', belly: '#bfeaf5', fin: '#134a63', pattern: 'spots', accent: '#7df9ff', glow: true, eventOnly: true, zone: 'raksasa', giant: true },
 ];
 
 export const SPECIES_BY_ID: Record<string, Species> = Object.fromEntries(SPECIES.map((s) => [s.id, s]));
@@ -138,6 +105,7 @@ export function titleFor(level: number): string {
 // ---- Tangkapan ----
 export function rollShark(rnd: () => number = Math.random): { species: Species; weight: number } {
   const species = SPECIES_BY_ID.hiu;
+  if (!species) return rollFish(1, 0, rnd, 99);
   const raw = species.min + (species.max - species.min) * Math.pow(rnd(), 1.4);
   return { species, weight: Math.round(raw * 100) / 100 };
 }
@@ -148,6 +116,7 @@ export function rollGiant(rnd: () => number = Math.random): { species: Species; 
   let id = 'pariraksasa';
   for (const [k, w] of table) { if (x < w) { id = k; break; } x -= w; }
   const species = SPECIES_BY_ID[id];
+  if (!species) return rollFish(1, 0, rnd, 99);
   const raw = species.min + (species.max - species.min) * Math.pow(rnd(), 1.2);
   return { species, weight: Math.round(raw * 100) / 100 };
 }
@@ -161,7 +130,8 @@ const LUCK_BOOST: Record<Rarity, number> = { common: 0, uncommon: 0.3, rare: 0.8
 export function rollFish(level: number, luck: number = 0, rnd: () => number = Math.random, rodPower: number = 0): { species: Species; weight: number } {
   void level;
   const lk = Math.max(0, Math.min(3, luck)); // bonus joran (+ event Gerombolan Ikan sampai +2)
-  const pool = SPECIES.filter((sp) => !sp.eventOnly && !!sp.odds && rodPower >= powerNeed(sp.rarity));
+  let pool = SPECIES.filter((sp) => !sp.eventOnly && !!sp.odds && rodPower >= powerNeed(sp.rarity));
+  if (!pool.length) pool = SPECIES.filter((sp) => !sp.eventOnly && !!sp.odds); // belum ada ikan yang cocok dengan power joran -> semua ikan biasa
   const ws = pool.map((sp) => (1 / (sp.odds as number)) * (1 + lk * LUCK_BOOST[sp.rarity]));
   const total = ws.reduce((a, x) => a + x, 0);
   let roll = rnd() * total;
@@ -233,16 +203,7 @@ export const formatNum = (n: number) => Math.round(n).toLocaleString('id-ID');
 
 // Bersihkan data tas dari Firebase (bisa berupa array/objek, bisa ada yang rusak)
 // Ikan lama yang sudah dihapus -> diganti ikan baru dengan rarity yang sama (supaya isi tas pemain tidak hilang).
-const LEGACY_FISH: Record<string, string> = {
-  kembung: 'mujair', selar: 'ikanmas', badut: 'koki', kakatua: 'perchkuning', lentera: 'manfish', singa: 'bass',
-  marlin: 'koisakura', angler: 'koisakura', nagalaut: 'arwana',
-  malaikat: 'koidewa', arwanadewa: 'koidewa', pariilahi: 'koidewa', kudalaut: 'koidewa', bayangan: 'koidewa',
-  teri: 'mujair', tembang: 'mujair', layur: 'mujair', bandeng: 'mujair', baronang: 'ikanmas', belanak: 'ikanmas', kerong: 'ikanmas',
-  kakap: 'koki', tongkol: 'koki', cakalang: 'koki', buntal: 'perchkuning', bawal: 'perchkuning', kuwe: 'perchkuning',
-  kerapu: 'bass', pari: 'bass', moray: 'bass', barakuda: 'manfish', napoleon: 'manfish', parilistrik: 'manfish',
-  tuna: 'koisakura', todak: 'koisakura', mola: 'koisakura', ubur: 'koisakura',
-  bulan: 'arwana', paus: 'arwana', selakan: 'arwana', nagasegel: 'koidewa',
-};
+const LEGACY_FISH: Record<string, string> = {};
 export function sanitizeBag(raw: unknown): BagItem[] {
   const arr: unknown[] = Array.isArray(raw) ? raw : raw && typeof raw === 'object' ? Object.values(raw as object) : [];
   const out: BagItem[] = [];
