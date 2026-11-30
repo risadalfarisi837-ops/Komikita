@@ -2401,6 +2401,33 @@ export const FISH_W = 44;
 export const FISH_H = 28;
 const fishCache = new Map<string, HTMLCanvasElement>();
 
+// Ikan gambar asli (PNG transparan di /public/fish), bukan piksel buatan. Kanvas 4x kotak ikan biasa, gambar dimuat async.
+export const IMG_FISH: Record<string, string> = { hiurahang: '/fish/hiurahang.png', pausfosil: '/fish/pausfosil.png' };
+const IMG_SCALE = 4;
+function imageFish(id: string, url: string): HTMLCanvasElement {
+  const c = mk(FISH_W * IMG_SCALE, FISH_H * IMG_SCALE);
+  const g = c.getContext('2d') as CanvasRenderingContext2D;
+  const cv = c as HTMLCanvasElement & { __img?: boolean; __ready?: Promise<void>; __done?: boolean };
+  cv.__img = true;
+  cv.__ready = new Promise<void>((res) => {
+    if (typeof Image === 'undefined') { res(); return; }
+    const im = new Image();
+    im.onload = () => {
+      const pad = 2 * IMG_SCALE;
+      const k = Math.min((c.width - pad * 2) / im.width, (c.height - pad * 2) / im.height);
+      const w = im.width * k, h = im.height * k;
+      g.imageSmoothingEnabled = true;
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(im, (c.width - w) / 2, (c.height - h) / 2, w, h);
+      cv.__done = true; res();
+    };
+    im.onerror = () => res();
+    im.src = url;
+  });
+  fishCache.set(id, c);
+  return c;
+}
+
 interface ShapeDef { rx: number; ry: number; tail: number; tailH: number; dorsal: number }
 const SHAPES: Record<string, ShapeDef> = {
   oval: { rx: 11, ry: 6, tail: 7, tailH: 6, dorsal: 4 },
@@ -2431,6 +2458,7 @@ function customFish(art: FishArt): HTMLCanvasElement {
 export function fishSprite(sp: Species): HTMLCanvasElement {
   const hit = fishCache.get(sp.id);
   if (hit) return hit;
+  if (IMG_FISH[sp.id]) return imageFish(sp.id, IMG_FISH[sp.id]);
   const art = FISH_ART[sp.id];
   if (art) { const cf = customFish(art); fishCache.set(sp.id, cf); return cf; }
   const W = FISH_W;
@@ -2641,7 +2669,7 @@ export function fishSpriteMut(sp: Species, mut: MutationId): HTMLCanvasElement {
     g.globalAlpha = 1;
   }
   g.globalCompositeOperation = 'source-over';
-  mutCache.set(key, c);
+  if (!(base as any).__img || (base as any).__done) mutCache.set(key, c);
   return c;
 }
 
@@ -2651,8 +2679,8 @@ export function drawFish(ctx: CanvasRenderingContext2D, sp: Species, x: number, 
   ctx.translate(x, y);
   ctx.rotate(angle);
   ctx.scale(flip ? -scale : scale, scale);
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(s, -FISH_W / 2, -FISH_H / 2);
+  ctx.imageSmoothingEnabled = !!(s as any).__img;
+  ctx.drawImage(s, -FISH_W / 2, -FISH_H / 2, FISH_W, FISH_H);
   if (mut) {
     const tt = performance.now() / 1000;
     ctx.fillStyle = mut === 'beku' ? '#ffffff' : mut === 'kilat' ? '#fff27a' : mut === 'pelangi' ? '#ffd6f5' : '#b8ffe6';

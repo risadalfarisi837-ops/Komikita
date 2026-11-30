@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { SPECIES, formatNum, powerNeed, sizeRatio } from '@/lib/fishing';
 import type { Rarity, Species } from '@/lib/fishing';
-import { fishSprite } from './art';
+import { IMG_FISH, fishSprite } from './art';
 import { ICONS, ICON_PAL } from './bookIcons';
 
 export const BOOK_REWARD = { crystal: 15, gems: 40, title: 'Penguasa Kolam' } as const;
@@ -95,6 +95,10 @@ function FishPic({ sp, known, s }: { sp: Species; known: boolean; s: number }) {
     const c = ref.current;
     if (!c) return;
     const src = fishSprite(sp);
+    const isImg = !!(src as any).__img;
+    let dead = false;
+    const run = () => {
+    if (dead) return;
     // cari kotak piksel yang terisi
     const tmp = document.createElement('canvas');
     tmp.width = src.width; tmp.height = src.height;
@@ -111,15 +115,19 @@ function FishPic({ sp, known, s }: { sp: Species; known: boolean; s: number }) {
     c.width = bw; c.height = bh;
     const g = c.getContext('2d');
     if (!g) return;
-    g.imageSmoothingEnabled = false;
+    g.imageSmoothingEnabled = isImg;
     g.clearRect(0, 0, bw, bh);
     g.drawImage(src, x0, y0, bw, bh, 0, 0, bw, bh);
     if (!known) { g.globalCompositeOperation = 'source-in'; g.fillStyle = '#c3c5c9'; g.fillRect(0, 0, bw, bh); g.globalCompositeOperation = 'source-over'; }
     const k = Math.min(FISH_BOX_W / bw, FISH_BOX_H / bh);
     c.style.width = bw * k * s + 'px';
     c.style.height = bh * k * s + 'px';
+    };
+    const rd = (src as any).__ready as Promise<void> | undefined;
+    if (rd && !(src as any).__done) rd.then(run); else run();
+    return () => { dead = true; };
   }, [sp, known, s]);
-  return <canvas ref={ref} style={{ imageRendering: 'pixelated', display: 'block' }} />;
+  return <canvas ref={ref} style={{ imageRendering: IMG_FISH[sp.id] ? 'auto' : 'pixelated', display: 'block' }} />;
 }
 
 export default function FishBook({ font, caught, best, claimed, onClaim, onClose }: {
