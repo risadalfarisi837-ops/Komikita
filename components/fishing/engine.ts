@@ -571,7 +571,7 @@ export class FishingEngine {
     };
     const gk: Partial<Record<Rarity, number>> = { legendary: 1, mythic: 1.2, divine: 1.4, secret: 1.6 };
     const k = gk[this.fish.species.rarity];
-    if (k) this.reel.gm = { k, mode: 'idle', t: 0, next: 2.4 / k, slot: 0, toSlot: 0, fx: 0, name: '', fake: false, pend: '', burst: 0, shake: 0, invert: 0, shrink: 0, fog: 0, wave: 0, twin: 0, msg: 'Siap!', msgT: 1.1, msgAge: 0, flash: 0, line: 100, zh0: this.reel.zoneH };
+    if (k) this.reel.gm = { k, mode: 'idle', t: 0, next: 2.4 / k, slot: 0, toSlot: 0, fx: 0, name: '', fake: false, pend: '', burst: 0, shake: 0, invert: 0, shrink: 0, fog: 0, wave: 0, twin: 0, msg: 'Siap!', msgT: 1.1, msgAge: 0, flash: 0, line: 0, zh0: this.reel.zoneH };
     this.holding = true;
     this.setPhase('reel');
   }
@@ -625,8 +625,8 @@ export class FishingEngine {
     const zt = gm.shrink > 0 ? gm.zh0 * 0.58 : gm.zh0;
     r.zoneH += (zt - r.zoneH) * Math.min(1, 7 * dt);
     r.zone = Math.min(r.zone, 100 - r.zoneH);
-    // tali: menipis kalau ikan di luar zona, pulih pelan kalau di dalam
-    gm.line = clamp(gm.line + (inZone ? 1.5 : -(12 + 6 * gm.k) * (gm.burst > 0 ? 1.5 : 1)) * dt, 0, 100); // tali cepat menipis, pulihnya pelan
+    // tali: mulai dari 0%, menegang (naik) kalau ikan di luar zona, kendur pelan kalau di dalam
+    gm.line = clamp(gm.line + (inZone ? -1.5 : (12 + 6 * gm.k) * (gm.burst > 0 ? 1.5 : 1)) * dt, 0, 100); // tali mulai 0%, naik cepat kalau ikan di luar zona, turun pelan kalau di dalam; putus di 100%
 
     if (r.prog >= 78) { // tahap akhir: tidak ada gangguan lagi
       gm.mode = 'idle'; gm.next = 99; gm.burst = gm.shake = gm.invert = gm.shrink = gm.fog = gm.wave = gm.twin = 0;
@@ -896,7 +896,7 @@ export class FishingEngine {
       this.splash(this.target.wx, this.target.wy, 16);
       this.holding = false;
       this.setPhase('catching');
-    } else if (r.gm && r.gm.line <= 0) {
+    } else if (r.gm && r.gm.line >= 100) {
       this.escape('Talinya putus!');
     } else if (r.prog <= 0 || r.time > 40) {
       this.escape('Yah, ikannya lepas!');
@@ -1636,7 +1636,7 @@ export class FishingEngine {
       ctx.fillStyle = '#233b52';
       this.rrect(mx, ly, lw, 5, 3); ctx.fill();
       if (gm.line > 0) {
-        ctx.fillStyle = gm.line > 55 ? '#5ec0ff' : gm.line > 25 ? '#f2c230' : '#ee5a4a';
+        ctx.fillStyle = gm.line < 45 ? '#5ec0ff' : gm.line < 75 ? '#f2c230' : '#ee5a4a';
         this.rrect(mx, ly, Math.max(4, (lw * gm.line) / 100), 5, 3); ctx.fill();
       }
       ctx.font = '700 10px "Pixelify Sans", ui-monospace, monospace';

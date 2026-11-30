@@ -68,36 +68,100 @@ const COLS: Record<string, string> = {
   'g': '#de2841',
   'i': '#ef1f44',
 };
+const FRONT_ROWS: string[] = [
+  '...........4444444...........',
+  '.........44455555444.........',
+  '.......445555545555544.......',
+  '......45554555555545554......',
+  '......45555545554555554......',
+  '......455455aaaaa554554......',
+  '......4555a6666666a5554......',
+  '......4555acc666cca5554......',
+  '......4555a6666666a5554......',
+  '......45550000000005554......',
+  '......455.000000000.554......',
+  '.......45.000000000.54.......',
+  '.......011110000011110.......',
+  '......01111333333311110......',
+  '......01111333333gg1110......',
+  '......01111333333gi1110......',
+  '.....011111333333ig11110.....',
+  '.....011111111711gg11110.....',
+  '.....0111113333333111110.....',
+  '.....0111113333333111110.....',
+  '.....0111113333333111110.....',
+  '.....0111110eeeee0111110.....',
+  '.....0111117eeeee7111110.....',
+  '.....0111119eeeee9111110.....',
+  '.....011111eee.eee111110.....',
+  '.....011111eee.eee111110.....',
+  '..........0eee.eee0..........',
+  '..........0e7e.e7e0..........',
+  '..........0888.8880..........',
+  '.........08829.92880.........',
+  '.........09999.99990.........'
+];
+const BACK_ROWS: string[] = [
+  '...........4444444...........',
+  '.........44455555444.........',
+  '.......445555545555544.......',
+  '......45554555555545554......',
+  '......45555545554555554......',
+  '......45545555555554554......',
+  '......45554555555545554......',
+  '......45555554545555554......',
+  '......45555455555455554......',
+  '......45555555455555554......',
+  '......45555545554555554......',
+  '.......455555555555554.......',
+  '.......011155555551110.......',
+  '......01111111111111110......',
+  '......01111191119111110......',
+  '......01111111111111110......',
+  '.....0111111111111111110.....',
+  '.....0111111111111111110.....',
+  '.....0111119111119111110.....',
+  '.....0111111111111111110.....',
+  '.....0111111111111111110.....',
+  '.....0111111911191111110.....',
+  '.....0111111111111111110.....',
+  '.....0111111111111111110.....',
+  '.....0111111111111111110.....',
+  '.....0000000000000000000.....',
+  '..........0eee.eee0..........',
+  '..........0eee.eee0..........',
+  '..........0888.8880..........',
+  '.........08829.92880.........',
+  '.........09999.99990.........'
+];
+
 const SW = 29, SH = 31;
-const LEG = 10;          // kolom tengah kaki (sprite menghadap kiri)
-const LEG_ROW = 25;      // mulai baris kaki (di bawahnya kaki ikut melangkah)
-const LEG_SPLIT = 11;    // kolom pemisah kaki depan / belakang
+const LEG = 10;          // kolom tengah kaki sprite samping (menghadap kiri)
 
 // Gabungkan piksel sewarna di satu baris jadi satu persegi panjang (jauh lebih sedikit fillRect)
 interface Run { x: number; y: number; w: number; c: string; leg: 0 | 1 | 2 }
-const RUNS: Run[] = [];
-for (let y = 0; y < SH; y++) {
-  let x = 0;
-  while (x < SW) {
-    const c = ROWS[y][x];
-    if (c === '.') { x++; continue; }
-    let w = 1;
-    while (x + w < SW && ROWS[y][x + w] === c && !(y >= LEG_ROW && x + w === LEG_SPLIT)) w++;
-    RUNS.push({ x, y, w, c, leg: y < LEG_ROW ? 0 : x < LEG_SPLIT ? 1 : 2 });
-    x += w;
+function buildRuns(rows: string[], legRow: number, legSplit: number): Run[] {
+  const h = rows.length, w0 = rows[0].length, out: Run[] = [];
+  for (let y = 0; y < h; y++) {
+    let x = 0;
+    while (x < w0) {
+      const c = rows[y][x];
+      if (c === '.') { x++; continue; }
+      let w = 1;
+      while (x + w < w0 && rows[y][x + w] === c && !(y >= legRow && x + w === legSplit)) w++;
+      out.push({ x, y, w, c, leg: y < legRow ? 0 : x < legSplit ? 1 : 2 });
+      x += w;
+    }
   }
+  return out;
 }
-
-// ---- Versi HD: sprite yang sama diperhalus 2x (Scale2x/EPX) supaya diagonal & lengkungan tidak bergerigi, tampilan tetap sama ----
-// Dipakai kalau kanvas karakter beresolusi 2x (lihat drawPlayer di art.ts); kalau tidak, pakai sprite 1x lama.
-let HR = 1;
-export function setHiRes(k: number) { HR = k; }
-const SW2 = SW * 2, SH2 = SH * 2;
-const ROWS2: string[] = (() => {
-  const at = (x: number, y: number) => (x < 0 || y < 0 || x >= SW || y >= SH ? '.' : ROWS[y][x] || '.');
-  const out: string[][] = Array.from({ length: SH2 }, () => new Array(SW2).fill('.'));
-  for (let y = 0; y < SH; y++) {
-    for (let x = 0; x < SW; x++) {
+// Versi HD: sprite yang sama diperhalus 2x (Scale2x/EPX) supaya diagonal & lengkungan tidak bergerigi, tampilan tetap sama.
+function scale2x(rows: string[]): string[] {
+  const H = rows.length, W = rows[0].length;
+  const at = (x: number, y: number) => (x < 0 || y < 0 || x >= W || y >= H ? '.' : rows[y][x] || '.');
+  const out: string[][] = Array.from({ length: H * 2 }, () => new Array(W * 2).fill('.'));
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
       const P = at(x, y), A = at(x, y - 1), B = at(x + 1, y), C = at(x - 1, y), D = at(x, y + 1);
       let p1 = P, p2 = P, p3 = P, p4 = P;
       if (C === A && C !== D && A !== B) p1 = A;
@@ -109,20 +173,17 @@ const ROWS2: string[] = (() => {
     }
   }
   return out.map((r) => r.join(''));
-})();
-const LEG_ROW2 = LEG_ROW * 2, LEG_SPLIT2 = LEG_SPLIT * 2;
-const RUNS2: Run[] = [];
-for (let y = 0; y < SH2; y++) {
-  let x = 0;
-  while (x < SW2) {
-    const c = ROWS2[y][x];
-    if (c === '.') { x++; continue; }
-    let w = 1;
-    while (x + w < SW2 && ROWS2[y][x + w] === c && !(y >= LEG_ROW2 && x + w === LEG_SPLIT2)) w++;
-    RUNS2.push({ x, y, w, c, leg: y < LEG_ROW2 ? 0 : x < LEG_SPLIT2 ? 1 : 2 });
-    x += w;
-  }
 }
+interface SpriteSet { runs: Run[]; runs2: Run[]; legRow: number; legSplit: number }
+function makeSet(rows: string[], legRow: number, legSplit: number): SpriteSet {
+  return { runs: buildRuns(rows, legRow, legSplit), runs2: buildRuns(scale2x(rows), legRow * 2, legSplit * 2), legRow, legSplit };
+}
+// samping (kiri/kanan), depan (bawah), belakang (atas)
+const SIDE = makeSet(ROWS, 25, 11);
+const FRONT = makeSet(FRONT_ROWS, 26, 14);
+const BACK = makeSet(BACK_ROWS, 26, 14);
+let HR = 1;
+export function setHiRes(k: number) { HR = k; }
 
 // Warna bawaan Lemari (kalau masih ini, pakai warna asli referensi)
 const DEF_HAIR = ['#5a3a28', '#6b4426'], DEF_SKIN = '#fbd5bb', DEF_SHIRT = '#2f6fd0';
@@ -149,49 +210,51 @@ function colorsFor(pal: Pal): Record<string, string> {
   return m;
 }
 
-export function drawHunterBody(ctx: CanvasRenderingContext2D, ox: number, oy: number, dir: Dir, moving: boolean, step: number, pal: Pal, armsUp: boolean, ub: number) {
+export function drawHunterBody(ctx: CanvasRenderingContext2D, ox: number, oy: number, dir: Dir, moving: boolean, step: number, pal: Pal, armsUp: boolean, ub: number, act = false) {
   const cols = colorsFor(pal);
-  // kiri/kanan: menghadap samping (kanan dicerminkan oleh pemanggil); atas/bawah: menghadap kanan (arah asli referensi)
-  const mirror = dir === 'left' || dir === 'right';
-  const left = ox + 10 - (mirror ? LEG : SW - 1 - LEG);
+  // kiri/kanan: sprite samping (kanan dicerminkan oleh pemanggil); atas = punggung, bawah = depan (simetris, tanpa cermin)
+  const side = dir === 'left' || dir === 'right';
+  const set = side ? SIDE : dir === 'up' ? BACK : FRONT;
+  const mirror = side;
+  const left = side ? ox + 10 - LEG : ox + 10 - 14;
   const top = oy + 30 - SH;
   const th = moving ? (step * Math.PI * 2) / 0.64 : 0;
   const cs = moving ? Math.cos(th) : 0;
   const liftA = moving ? Math.max(0, Math.round(cs * 1.2)) : 0;
   const liftB = moving ? Math.max(0, Math.round(-cs * 1.2)) : 0;
   const px = (rx: number, ry: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(left + rx, top + ry, w, h); };
-  const sx = (x: number, w: number) => (mirror ? x : SW - x - w);
+  const sx = (x: number, _w: number) => x;
 
   if (HR > 1) {
-    // gerakan halus: badan condong & goyang pelan (kepala paling jauh, kaki tetap), kaki mengayun depan-belakang dari pinggul
-    // dan terangkat mulus, semua dikuantisasi ke 1/2 piksel supaya tetap tajam
+    // gerakan halus: badan condong & goyang (kepala paling jauh, kaki tetap), kaki mengayun depan-belakang dari pinggul
+    // dan terangkat mulus, semua dikuantisasi ke 1/2 piksel supaya tetap tajam. Saat memancing (act) goyangan lebih hidup.
     const q = (v: number) => Math.round(v * 2) / 2;
     const sn = moving ? Math.sin(th) : 0;
     const now = performance.now() / 1000;
-    const sway = moving ? sn * 0.7 : Math.sin(now * 1.3) * 0.35;
-    const swing = mirror ? sn * 1.6 : 0;
-    const dirSign = mirror ? 1 : -1;
+    const sway = moving ? sn * 0.7 : act ? Math.sin(now * 4.2) * 0.8 : Math.sin(now * 1.3) * 0.35;
+    const swing = side ? sn * 1.6 : 0;
     const hA = moving ? Math.max(0, cs) * 1.6 : 0, hB = moving ? Math.max(0, -cs) * 1.6 : 0;
-    for (const r of RUNS2) {
+    const lr2 = set.legRow * 2, h2 = SH * 2;
+    for (const r of set.runs2) {
       let dx = 0, dy = 0;
       if (r.leg === 0) {
-        dx = sway * ((LEG_ROW2 - r.y) / LEG_ROW2) * dirSign;
+        dx = sway * ((lr2 - r.y) / lr2);
         dy = ub;
       } else {
-        const t = (r.y - LEG_ROW2 + 1) / (SH2 - LEG_ROW2);
-        const front = r.leg === 1 ? (mirror ? 1 : -1) : (mirror ? -1 : 1);
-        dx = swing * front * t * dirSign;
-        dy = -(r.leg === 1 ? (mirror ? hA : hB) : (mirror ? hB : hA));
+        const t = (r.y - lr2 + 1) / (h2 - lr2);
+        const fr = r.leg === 1 ? 1 : -1;
+        dx = swing * fr * t;
+        dy = -(r.leg === 1 ? hA : hB);
       }
-      const x2 = mirror ? r.x : SW2 - r.x - r.w;
       ctx.fillStyle = cols[r.c];
-      ctx.fillRect(left + x2 / 2 + q(dx), top + r.y / 2 + q(dy), r.w / 2, 0.5);
+      ctx.fillRect(left + r.x / 2 + q(dx), top + r.y / 2 + q(dy), r.w / 2, 0.5);
     }
-  } else
-  for (const r of RUNS) {
-    const lift = r.leg === 1 ? (mirror ? liftA : liftB) : r.leg === 2 ? (mirror ? liftB : liftA) : 0;
-    const dy = r.leg === 0 ? ub : -lift;
-    px(sx(r.x, r.w), r.y + dy, r.w, 1, cols[r.c]);
+  } else {
+    for (const r of set.runs) {
+      const lift = r.leg === 1 ? liftA : r.leg === 2 ? liftB : 0;
+      const dy = r.leg === 0 ? ub : -lift;
+      px(sx(r.x, r.w), r.y + dy, r.w, 1, cols[r.c]);
+    }
   }
 
   // tangan terangkat (ikan didapat)

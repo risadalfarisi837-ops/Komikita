@@ -1809,7 +1809,7 @@ export function drawPlayerRaw(ctx: CanvasRenderingContext2D, x: number, y: numbe
   const th = moving ? (step * Math.PI * 2) / 0.64 : 0;
   const sn = moving ? Math.sin(th) : 0, cs = moving ? Math.cos(th) : 0;
   const ub = K > 1
-    ? qq(moving ? -Math.abs(cs) * 1.3 : (Math.sin(performance.now() / 1000 * 2.4) + 1) * 0.45) // HD: naik-turun mulus
+    ? qq(moving ? -Math.abs(cs) * 1.3 : (rod || hold || armsUp) ? (Math.sin(performance.now() / 1000 * 4.2) + 1) * 0.55 : (Math.sin(performance.now() / 1000 * 2.4) + 1) * 0.45) // HD: naik-turun mulus
     : moving ? (Math.abs(cs) > 0.55 ? -1 : 0) : (Math.sin(performance.now() / 1000 * 2.4) > 0.3 ? 1 : 0); // offset badan atas (kepala, perut, lengan)
   drawShadow(ctx, x, y - 1, 8, 2.6, 0.28);
   const flip = dir === 'right';
@@ -1837,7 +1837,7 @@ export function drawPlayerRaw(ctx: CanvasRenderingContext2D, x: number, y: numbe
   if (!fx) {
     // pemain = karakter Pemburu Rambut Perak (hunterSprite.ts); NPC Bayu tetap gaya Adventurer Leo
     if (pal === PAL_BAYU) drawLeoBody(ctx, ox, oy, dir, moving, step, pal, armsUp, ub);
-    else drawHunterBody(ctx, ox, oy, dir, moving, step, pal, armsUp, ub);
+    else drawHunterBody(ctx, ox, oy, dir, moving, step, pal, armsUp, ub, rod || hold || armsUp);
   } else if (dir === 'down' || dir === 'up') {
     // kaki mungil: terangkat sedikit saat melangkah
     const lf = moving ? -Math.max(0, Math.round(cs * 1.5)) : 0, rf = moving ? -Math.max(0, Math.round(-cs * 1.5)) : 0;
