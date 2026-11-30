@@ -2573,21 +2573,51 @@ export function fishSprite(sp: Species): HTMLCanvasElement {
 const GIANT_SCALE = 10.5; // ikan raksasa: selebar pulau
 /** Tinggi (px dunia) ikan pamer di atas kepala, dihitung dari kepala karakter. Ikan raksasa digambar di belakang: 0. */
 export function showFishLift(sp: Species, weight: number): number {
-  if (sp.giant) return 0;
+  if (sp.giant || sp.rarity === 'secret') return 0;
   const ratio = sizeRatio(sp, weight);
   const scale = Math.min(sp.rarity === 'secret' ? 2.5 : sp.rarity === 'divine' ? 2.1 : 1.7, 0.5 + 0.8 * ratio + (sp.rarity === 'secret' ? 0.55 : sp.rarity === 'divine' ? 0.45 : sp.rarity === 'legendary' ? 0.3 : sp.rarity === 'epic' ? 0.15 : 0));
   return 6 + FISH_H * scale;
 }
 
+/** Skala ikan secret: ukuran dunia nyata (1 m ~ 23 px dunia). Hiu ~9-17 m, paus ~11-20 m; makin berat makin panjang. */
+function secretScale(sp: Species, ratio: number): number {
+  const base = sp.shape === 'shark' ? 4.5 : 6;
+  return base + 4.5 * Math.max(0, Math.min(1, ratio));
+}
+
+/** Ikan menggeliat berenang: sprite dipotong tipis-tipis lalu digeser mengikuti gelombang (ekor paling kuat, kepala hampir diam). */
+function drawFishWave(ctx: CanvasRenderingContext2D, sp: Species, x: number, y: number, scale: number, t: number) {
+  const s = fishSprite(sp);
+  const N = 44;
+  const sw = s.width / N;
+  const dw = (FISH_W * scale) / N;
+  const dh = FISH_H * scale;
+  const left = -(FISH_W * scale) / 2;
+  const top = -dh / 2;
+  const amp = dh * 0.05;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(Math.sin(t * 1.6) * 0.025);
+  ctx.imageSmoothingEnabled = !!(s as any).__img;
+  for (let i = 0; i < N; i++) {
+    const u = i / (N - 1); // 0 = ekor, 1 = kepala
+    const off = Math.sin(t * 3.2 - u * 4.2) * amp * (1.2 - u);
+    ctx.drawImage(s, Math.floor(i * sw), 0, Math.ceil(sw), s.height, left + i * dw, top + off, dw + 0.8, dh);
+  }
+  ctx.restore();
+}
+
 export function drawShowFish(ctx: CanvasRenderingContext2D, x: number, y: number, sp: Species, weight: number) {
   const t = performance.now() / 1000;
   const ratio = sizeRatio(sp, weight);
-  const scale = sp.giant ? (sp.gs || GIANT_SCALE) + ratio : Math.min(sp.rarity === 'secret' ? 2.5 : sp.rarity === 'divine' ? 2.1 : 1.7, 0.5 + 0.8 * ratio + (sp.rarity === 'secret' ? 0.55 : sp.rarity === 'divine' ? 0.45 : sp.rarity === 'legendary' ? 0.3 : sp.rarity === 'epic' ? 0.15 : 0));
+  const secret = sp.rarity === 'secret';
+  const scale = secret ? secretScale(sp, ratio) : sp.giant ? (sp.gs || GIANT_SCALE) + ratio : Math.min(sp.rarity === 'secret' ? 2.5 : sp.rarity === 'divine' ? 2.1 : 1.7, 0.5 + 0.8 * ratio + (sp.rarity === 'secret' ? 0.55 : sp.rarity === 'divine' ? 0.45 : sp.rarity === 'legendary' ? 0.3 : sp.rarity === 'epic' ? 0.15 : 0));
   const fw = FISH_W * scale;
   const fh = FISH_H * scale;
   const cx = Math.round(x);
-  const cy = Math.round(y) - (sp.giant ? 20 + fh * 0.3 : 38 + fh / 2) + Math.sin(t * 3) * (sp.giant ? 2 : 1.2);
+  const cy = Math.round(y) - (sp.giant || secret ? 20 + fh * 0.3 : 38 + fh / 2) + Math.sin(t * 3) * (sp.giant || secret ? 2 : 1.2);
   const col = RARITY[sp.rarity].color;
+  if (secret) { drawFishWave(ctx, sp, cx, cy, scale, t); return; } // secret: tanpa efek, cuma animasi berenang
   const fancy = sp.rarity !== 'common' || isXL(sp, weight);
   if (fancy) {
     ctx.save();

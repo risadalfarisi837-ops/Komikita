@@ -45,9 +45,9 @@ export interface Species {
 
 export const SPECIES: Species[] = [
   // ---- Secret (sangat besar) ---- (ikan lain sudah dihapus, tinggal 3 ini)
-  { id: 'hiurahang', name: 'Hiu Rahang Jurang', rarity: 'secret', min: 2000, max: 20000, price: 58000, zone: 'kolam', odds: 210000, shape: 'shark', body: '#4f6376', belly: '#dfe6ec', fin: '#33414f', pattern: 'none', accent: '#c23b36', glow: true },
-  { id: 'pausfosil', name: 'Paus Fosil Berlumut', rarity: 'secret', min: 5000, max: 45000, price: 52000, zone: 'kolam', odds: 190000, shape: 'big', body: '#d3ad8d', belly: '#e3c7a6', fin: '#7a3e44', pattern: 'none', accent: '#8c9a4a', glow: true },
-  { id: 'pausretak', name: 'Paus Retak Samudra', rarity: 'secret', min: 10000, max: 90000, price: 80000, zone: 'kolam', odds: 340000, shape: 'big', body: '#3f6fa8', belly: '#e4d3b2', fin: '#2a3a66', pattern: 'none', accent: '#c4324c', glow: true },
+  { id: 'hiurahang', name: 'Hiu Rahang Jurang', rarity: 'secret', min: 2000, max: 20000, price: 58000, zone: 'kolam', odds: 210000, shape: 'shark', body: '#4f6376', belly: '#dfe6ec', fin: '#33414f', pattern: 'none', accent: '#c23b36', glow: false },
+  { id: 'pausfosil', name: 'Paus Fosil Berlumut', rarity: 'secret', min: 5000, max: 45000, price: 52000, zone: 'kolam', odds: 190000, shape: 'big', body: '#d3ad8d', belly: '#e3c7a6', fin: '#7a3e44', pattern: 'none', accent: '#8c9a4a', glow: false },
+  { id: 'pausretak', name: 'Paus Retak Samudra', rarity: 'secret', min: 10000, max: 90000, price: 80000, zone: 'kolam', odds: 340000, shape: 'big', body: '#3f6fa8', belly: '#e4d3b2', fin: '#2a3a66', pattern: 'none', accent: '#c4324c', glow: false },
 ];
 
 export const SPECIES_BY_ID: Record<string, Species> = Object.fromEntries(SPECIES.map((s) => [s.id, s]));
