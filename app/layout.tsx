@@ -8,6 +8,7 @@ import BottomNav from '@/components/BottomNav';
 import RegisterSW from '@/components/RegisterSW';
 import PageScale from '@/components/PageScale';
 import GiftWatcher from '@/components/GiftWatcher';
+import PresenceTracker from '@/components/PresenceTracker';
 import NoPageZoom from '@/components/NoPageZoom';
 import PerfInit from '@/components/PerfInit';
 import { LevelSheetHost } from '@/components/LevelPill';
@@ -49,6 +50,7 @@ export default function RootLayout({children}: {children: React.ReactNode}) {
           <BottomNav />
           <RegisterSW />
           <GiftWatcher />
+          <PresenceTracker />
           <NoPageZoom />
           <LevelSheetHost />
           <DialogHost />
