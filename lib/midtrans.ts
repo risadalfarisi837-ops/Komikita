@@ -1,9 +1,17 @@
 // Midtrans Core API: QRIS dinamis nominal pas + cek status. Tanpa dependency baru.
-// Env: MIDTRANS_SERVER_KEY (kunci "SB-Mid-server-..." = sandbox, selain itu = produksi), MIDTRANS_QRIS_ACQUIRER (opsional, default gopay).
+// Env: MIDTRANS_SERVER_KEY, MIDTRANS_IS_PRODUCTION (opsional: true/false), MIDTRANS_QRIS_ACQUIRER (opsional, default gopay).
 const UA = 'Komikita/1.0';
 
 export const midtransKey = () => (process.env.MIDTRANS_SERVER_KEY || '').trim();
-const apiBase = (k: string) => (k.startsWith('SB-') ? 'https://api.sandbox.midtrans.com' : 'https://api.midtrans.com');
+// Sandbox/produksi: otomatis dari awalan kunci (SB-), atau paksa lewat env MIDTRANS_IS_PRODUCTION=true/false
+// (kunci server model baru dengan izin khusus bisa saja tidak diawali SB-).
+const isSandbox = (k: string) => {
+  const e = (process.env.MIDTRANS_IS_PRODUCTION || '').trim().toLowerCase();
+  if (e === 'true') return false;
+  if (e === 'false') return true;
+  return k.startsWith('SB-');
+};
+const apiBase = (k: string) => (isSandbox(k) ? 'https://api.sandbox.midtrans.com' : 'https://api.midtrans.com');
 const auth = (k: string) => 'Basic ' + Buffer.from(k + ':').toString('base64');
 
 async function tfetch(url: string, init: RequestInit = {}, ms = 12000): Promise<Response> {
