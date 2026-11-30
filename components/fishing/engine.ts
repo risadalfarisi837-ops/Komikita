@@ -572,6 +572,7 @@ export class FishingEngine {
     const gk: Partial<Record<Rarity, number>> = { legendary: 1, mythic: 1.2, divine: 1.4, secret: 1.6 };
     const k = gk[this.fish.species.rarity];
     if (k) this.reel.gm = { k, mode: 'idle', t: 0, next: 2.4 / k, slot: 0, toSlot: 0, fx: 0, name: '', fake: false, pend: '', burst: 0, shake: 0, invert: 0, shrink: 0, fog: 0, wave: 0, twin: 0, msg: 'Siap!', msgT: 1.1, msgAge: 0, flash: 0, line: 0, zh0: this.reel.zoneH };
+    if (this.reel.gm) this.reel.prog = 15; // mulai dari bawah, bukan sepertiga bar
     this.holding = true;
     this.setPhase('reel');
   }
@@ -882,7 +883,9 @@ export class FishingEngine {
     if (r.gm) this.updateGimmick(r, r.gm, dt, r.fishPos >= r.zone && r.fishPos <= r.zone + r.zoneH);
     const inZone = r.fishPos >= r.zone && r.fishPos <= r.zone + r.zoneH;
     const e = this.ease;
-    r.prog = clamp(r.prog + (inZone ? 24 * (1 + 0.3 * e) : -(12 + 6 * r.diff) * (1 - 0.3 * e)) * dt, 0, 100);
+    // ikan legendary ke atas (punya meter Tali): bar ngisi jauh lebih lambat (~0.4x, makin sulit di tier atas) dan turunnya sedikit lebih cepat
+    const slow = r.gm ? 0.42 / (1 + 0.15 * (r.gm.k - 1)) : 1;
+    r.prog = clamp(r.prog + (inZone ? 24 * (1 + 0.3 * e) * slow : -(12 + 6 * r.diff) * (1 - 0.3 * e) * (r.gm ? 1.1 : 1)) * dt, 0, 100);
 
     this.reelRip -= dt;
     if (this.reelRip <= 0) {
@@ -898,7 +901,7 @@ export class FishingEngine {
       this.setPhase('catching');
     } else if (r.gm && r.gm.line >= 100) {
       this.escape('Talinya putus!');
-    } else if (r.prog <= 0 || r.time > 40) {
+    } else if (r.prog <= 0 || r.time > (r.gm ? 80 : 40)) {
       this.escape('Yah, ikannya lepas!');
     }
   }
