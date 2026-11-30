@@ -1070,6 +1070,8 @@ function Announcements({ uid, role }: { uid: string; role: string }) {
   const [gambar, setGambar] = useState('');
   const gambarRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [viewer, setViewer] = useState<string | null>(null); // foto pengumuman yang dibuka layar penuh
+  const [zoomed, setZoomed] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -1177,12 +1179,22 @@ function Announcements({ uid, role }: { uid: string; role: string }) {
               <div style={{ fontSize: 15.5, fontWeight: 400, letterSpacing: -0.3, lineHeight: 1.4, marginTop: p.judul ? 6 : 0, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}><Linkify text={p.isi} /></div>
               {p.gambar && (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={p.gambar} alt="" referrerPolicy="no-referrer" loading="lazy" style={{ display: 'block', width: '100%', maxWidth: 280, marginTop: 10, borderRadius: 17, background: '#2A2931' }} />
+                <img src={p.gambar} alt="" referrerPolicy="no-referrer" loading="lazy" onClick={() => { setZoomed(false); setViewer(p.gambar || null); }} style={{ display: 'block', width: '100%', maxWidth: 280, marginTop: 10, borderRadius: 17, background: '#2A2931', cursor: 'zoom-in' }} />
               )}
             </div>
           </div>
         );
       })}
+      {viewer && (
+        <div onClick={() => setViewer(null)} style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,0.94)', overflow: 'auto', WebkitOverflowScrolling: 'touch', display: 'flex', alignItems: zoomed ? 'flex-start' : 'center', justifyContent: zoomed ? 'flex-start' : 'center' }}>
+          <button onClick={(e) => { e.stopPropagation(); setViewer(null); }} aria-label="Tutup" style={{ position: 'fixed', top: 'calc(env(safe-area-inset-top, 0px) + 14px)', right: 14, zIndex: 2, width: 42, height: 42, borderRadius: 21, border: 0, background: 'rgba(255,255,255,0.18)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
+            <X size={22} color="#fff" />
+          </button>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={viewer} alt="" referrerPolicy="no-referrer" onClick={(e) => { e.stopPropagation(); setZoomed((z) => !z); }}
+            style={zoomed ? { width: '220%', maxWidth: 'none', height: 'auto', cursor: 'zoom-out', imageRendering: 'auto' } : { maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', cursor: 'zoom-in' }} />
+        </div>
+      )}
     </div>
   );
 }
