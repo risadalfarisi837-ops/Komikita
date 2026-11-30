@@ -203,17 +203,17 @@ export default function ShopTopUp({ px, font, initial = 'gems', gems, crystal, g
                   <div style={{ flex: '1 1 340px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: px(6) }}>
                     <div style={{ fontWeight: 800, fontSize: px(14), color: '#8a6d4a' }}>Bayar TEPAT sebesar</div>
                     <button onClick={salin} style={{ background: 'none', border: 0, padding: 0, textAlign: 'left', cursor: 'pointer', fontFamily: font, color: '#c47f10', fontWeight: 800, fontSize: px(40), lineHeight: 1.05 }}>Rp {idn(qr.amount)}</button>
-                    <div style={{ fontWeight: 700, fontSize: px(13), color: '#8a7a68', lineHeight: 1.35 }}>{copied ? 'Nominal disalin ✓' : 'Tap nominal untuk menyalin. 3 digit terakhir dipakai admin untuk mencocokkan pembayaranmu.'}</div>
+                    <div style={{ fontWeight: 700, fontSize: px(13), color: '#8a7a68', lineHeight: 1.35 }}>{copied ? 'Nominal disalin ✓' : 'Tap nominal untuk menyalin. 3 digit terakhir dipakai sistem untuk mengenali pembayaranmu secara otomatis.'}</div>
                     <div style={{ fontWeight: 800, fontSize: px(15), marginTop: px(2), display: 'flex', alignItems: 'center', gap: px(8) }}>Dapat: <span style={{ color: '#1f7a30', display: 'inline-flex', alignItems: 'center', gap: px(6) }}>{idn(qr.total)} {THEME[qr.cur].name} {icon(qr.cur, px(22))}</span></div>
                     <div style={{ fontWeight: 700, fontSize: px(14), lineHeight: 1.5, color: '#6a5a48', marginTop: px(2) }}>
                       1. Scan QRIS dengan DANA atau e-wallet apa saja<br />
                       2. Isi nominal persis seperti di atas<br />
                       {WA_READY ? <>3. Tap “Saya sudah bayar”, WhatsApp admin terbuka, kirim screenshot bukti bayarnya<br /></> : <>3. Tap “Saya sudah bayar”<br /></>}
-                      Admin mengecek lalu menambah saldo. Layar ini berubah sendiri.
+                      Pembayaran terdeteksi otomatis (Saweria), saldo masuk dan layar ini berubah sendiri. Kalau lebih dari 5 menit belum masuk, tap “Saya sudah bayar” dan kirim bukti ke admin.
                     </div>
                     {qr.claimed ? (
                       <>
-                        <div style={{ fontWeight: 800, fontSize: px(16), color: '#1f7a30', marginTop: px(4) }}>✓ Menunggu persetujuan admin</div>
+                        <div style={{ fontWeight: 800, fontSize: px(16), color: '#1f7a30', marginTop: px(4) }}>✓ Menunggu pembayaran terdeteksi</div>
                         {WA_READY && <button onClick={bukaWa} style={{ width: '100%', border: 0, cursor: 'pointer', fontFamily: font, fontWeight: 800, fontSize: px(18), color: '#06301a', padding: `${px(9)}px 0`, borderRadius: px(12), background: 'linear-gradient(180deg,#3ee07a,#1fa85a)', boxShadow: `0 ${px(3)}px 0 #167a40` }}>Kirim bukti ke WhatsApp</button>}
                       </>
                     ) : (

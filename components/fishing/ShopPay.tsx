@@ -160,18 +160,18 @@ export default function ShopPay({ px, font, packId, onClose, onPaid }: Props) {
               <div style={{ flex: '1 1 340px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: px(6) }}>
                 <div style={{ fontWeight: 800, fontSize: px(14), color: '#8a6d4a' }}>Bayar TEPAT sebesar</div>
                 <button onClick={salin} style={{ background: 'none', border: 0, padding: 0, textAlign: 'left', cursor: 'pointer', fontFamily: font, color: '#c47f10', fontWeight: 800, fontSize: px(40), lineHeight: 1.05 }}>Rp {idn(order.amount)}</button>
-                <div style={{ fontWeight: 700, fontSize: px(13), color: '#8a7a68', lineHeight: 1.35 }}>{copied ? 'Nominal disalin ✓' : 'Tap nominal untuk menyalin. 3 digit terakhir dipakai admin untuk mencocokkan pembayaranmu.'}</div>
+                <div style={{ fontWeight: 700, fontSize: px(13), color: '#8a7a68', lineHeight: 1.35 }}>{copied ? 'Nominal disalin ✓' : 'Tap nominal untuk menyalin. 3 digit terakhir dipakai sistem untuk mengenali pembayaranmu secara otomatis.'}</div>
                 <div style={{ fontWeight: 800, fontSize: px(15), marginTop: px(2) }}>Hadiah: <span style={{ color: '#1f7a30' }}>{rewardText(pack)}</span></div>
                 <div style={{ fontWeight: 700, fontSize: px(14), lineHeight: 1.5, color: '#6a5a48', marginTop: px(2) }}>
                   1. Scan QRIS dengan DANA atau e-wallet apa saja<br />
                   2. Isi nominal persis seperti di atas<br />
                   {WA_READY ? <>3. Tap “Saya sudah bayar”, WhatsApp admin terbuka, kirim screenshot bukti bayarnya<br /></> : <>3. Tap “Saya sudah bayar”<br /></>}
-                  Admin mengecek lalu mengirim hadiah. Layar ini berubah sendiri.
+                  Pembayaran terdeteksi otomatis (Saweria), hadiah masuk dan layar ini berubah sendiri. Kalau lebih dari 5 menit belum masuk, kirim bukti ke admin.
                 </div>
                 {err && <div style={{ fontWeight: 800, fontSize: px(13), color: '#9c2a18' }}>{err}</div>}
                 {order.claimed ? (
                   <>
-                    <div style={{ fontWeight: 800, fontSize: px(16), color: '#1f7a30', marginTop: px(4) }}>✓ Menunggu persetujuan admin</div>
+                    <div style={{ fontWeight: 800, fontSize: px(16), color: '#1f7a30', marginTop: px(4) }}>✓ Menunggu pembayaran terdeteksi</div>
                     {WA_READY && <button onClick={bukaWa} style={bigBtn('linear-gradient(180deg,#3ee07a,#1fa85a)', '#167a40', '#06301a')}>Kirim bukti ke WhatsApp</button>}
                   </>
                 ) : (
