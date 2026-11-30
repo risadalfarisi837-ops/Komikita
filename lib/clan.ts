@@ -347,3 +347,15 @@ export async function saveSettings(db: any, id: string, s: { announce: string; j
     return { ok: true, msg: 'Pengaturan tersimpan' };
   } catch { return fail('Gagal menyimpan'); }
 }
+
+// ───────── Dev Tools: atur level clan (khusus Developer, harus anggota clan itu — sesuai rules clans/$cid/xp) ─────────
+export const xpForLevel = (lv: number) => { let x = 0; for (let k = 1; k < Math.min(999, Math.max(1, Math.floor(lv))); k++) x += needFor(k); return x; };
+export async function devSetClanLevel(db: any, clan: Clan, level: number): Promise<R & { xp?: number }> {
+  try {
+    const lv = Math.max(1, Math.min(999, Math.floor(level) || 1));
+    const xp = xpForLevel(lv);
+    await db.ref('clans/' + clan.id + '/xp').set(xp);
+    clearClanTagCache();
+    return { ok: true, msg: 'Level clan jadi Lv ' + lv, xp };
+  } catch { return { ok: false, msg: 'Gagal ubah level (kamu harus anggota clan ini)' }; }
+}
