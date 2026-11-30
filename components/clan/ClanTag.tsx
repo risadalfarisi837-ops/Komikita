@@ -19,7 +19,7 @@ export default function ClanTag({ uid, height = 22, style }: { uid?: string; hei
   if (!info) return null;
   return (
     <span style={{ display: 'inline-flex', flex: '0 0 auto', alignItems: 'center', verticalAlign: 'middle', marginLeft: -(32 * height) / 70, ...style }}>
-      <ClanRibbon emblem={info.emblem} color={info.color} tag={info.tag} level={info.level} height={height} />
+      <ClanRibbon emblem={info.emblem} color={info.color} tag={info.tag} level={info.level} height={height} animate />
     </span>
   );
 }

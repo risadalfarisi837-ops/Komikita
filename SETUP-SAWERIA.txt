@@ -1,0 +1,16 @@
+SETUP TOP UP OTOMATIS VIA SAWERIA (Komikita)
+
+1. Timpa 4 file di folder ini ke project (path sama).
+2. Env di Vercel:
+   SAWERIA_USERNAME = username Saweria kamu (bagian setelah saweria.co/)
+   SAWERIA_SECRET   = string acak panjang (bebas)
+   SAWERIA_STREAM_KEY = (opsional) stream key Saweria buat cek signature
+   FIREBASE_SERVICE_ACCOUNT, FIREBASE_DATABASE_URL = sudah ada
+   Kosongkan DUITKU_* (atau set PAYMENT_PROVIDER=saweria biar pasti pakai Saweria)
+3. Di dashboard Saweria, pasang webhook ke:
+   https://komikita-seven.vercel.app/api/saweria/<SAWERIA_SECRET>
+   (kalau menu webhook nggak ada di akunmu, auto top up lewat Saweria nggak bisa)
+4. Redeploy, tes top up kecil (Rp5.000) dan cek log di Firebase: saweriaLogs
+
+Cara kerja: server bikin pesanan pending dengan nominal unik (harga + 100..999),
+user bayar PERSIS nominal itu di Saweria, webhook mencocokkan nominal -> saldo/item masuk otomatis.

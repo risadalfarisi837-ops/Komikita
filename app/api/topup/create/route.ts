@@ -1,72 +1,129 @@
 import { NextResponse } from 'next/server';
-import { randomBytes } from 'crypto';
+import { randomBytes, createHash } from 'crypto';
 import { adminAuth, adminDb } from '@/lib/firebase-admin';
 import { findPack } from '@/lib/topupPacks';
+import { PROMO_PACKS, isPromoPackId, rewardText } from '@/lib/promoPacks';
+import { getPremiumPlan } from '@/lib/premiumPlans';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status });
+const md5 = (s: string) => createHash('md5').update(s).digest('hex');
 
-// Buat transaksi untuk satu paket top up. Harga diambil dari server, bukan dari klien.
-// Utama: QRIS langsung (Midtrans Core API) supaya kode QR tampil di game. Cadangan: halaman Midtrans Snap.
+// Buat transaksi (top up Gems/Crystal, Paket Promo, atau Premium) lewat Duitku (API v2 inquiry). Harga diambil dari server, bukan dari klien.
+// Utama: QRIS (kode QR tampil di game). Cadangan: halaman bayar Duitku (paymentUrl).
 export async function POST(req: Request) {
   try {
-    const serverKey = process.env.MIDTRANS_SERVER_KEY;
-    if (!serverKey) return json({ error: 'MIDTRANS_SERVER_KEY belum diisi di server', code: 'no_midtrans' }, 503);
+    const merchantCode = process.env.DUITKU_MERCHANT_CODE;
+    const apiKey = process.env.DUITKU_API_KEY;
+    // Mode Saweria: aktif kalau SAWERIA_USERNAME diisi dan Duitku tidak diisi (atau PAYMENT_PROVIDER=saweria)
+    const saweriaUser = (process.env.SAWERIA_USERNAME || '').trim();
+    const useSaweria = !!saweriaUser && (process.env.PAYMENT_PROVIDER === 'saweria' || !merchantCode || !apiKey);
+    if (!useSaweria && (!merchantCode || !apiKey)) return json({ error: 'DUITKU_MERCHANT_CODE / DUITKU_API_KEY belum diisi di server', code: 'no_duitku' }, 503);
     if (!process.env.FIREBASE_SERVICE_ACCOUNT) return json({ error: 'FIREBASE_SERVICE_ACCOUNT belum diisi di server', code: 'no_firebase_admin' }, 503);
 
     const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
     if (!token) return json({ error: 'Belum login' }, 401);
     let uid = '';
-    try { uid = (await adminAuth().verifyIdToken(token)).uid; } catch { return json({ error: 'Sesi login tidak valid' }, 401); }
+    let email = '';
+    let uname = '';
+    try { const d = await adminAuth().verifyIdToken(token); uid = d.uid; email = d.email || ''; uname = String((d as any).name || ''); } catch { return json({ error: 'Sesi login tidak valid' }, 401); }
 
     const body: any = await req.json().catch(() => ({}));
-    const pack = findPack(body?.currency, body?.packId);
-    if (!pack) return json({ error: 'Paket tidak ditemukan' }, 400);
-    const currency = body.currency as 'gems' | 'crystal';
+    const kind: 'topup' | 'promo' | 'premium' = body?.kind === 'promo' ? 'promo' : body?.kind === 'premium' ? 'premium' : 'topup';
+
+    // harga & isi pesanan selalu ditentukan server, bukan klien
+    let rupiah = 0;
+    let label = '';
+    let currency: 'gems' | 'crystal' | undefined;
+    let record: Record<string, unknown> = {};
+    if (kind === 'topup') {
+      const pack = findPack(body?.currency, body?.packId);
+      if (!pack) return json({ error: 'Paket tidak ditemukan' }, 400);
+      currency = body.currency as 'gems' | 'crystal';
+      rupiah = pack.rupiah;
+      label = `${(pack.amount + pack.bonus).toLocaleString('id-ID')} ${currency === 'gems' ? 'Gems' : 'Crystal'}`;
+      record = { currency, packId: pack.id, amount: pack.amount, bonus: pack.bonus };
+    } else if (kind === 'promo') {
+      if (!isPromoPackId(body?.packId)) return json({ error: 'Paket promo tidak ditemukan' }, 400);
+      const pk = PROMO_PACKS[body.packId as keyof typeof PROMO_PACKS];
+      rupiah = pk.rupiah;
+      label = `${pk.nama} (${rewardText(pk)})`;
+      record = { pack: pk.id };
+    } else {
+      const plan = getPremiumPlan(String(body?.planId || ''));
+      if (!plan) return json({ error: 'Paket premium tidak ditemukan' }, 400);
+      rupiah = plan.harga;
+      label = `Komikita Premium ${plan.nama}`;
+      record = { plan: plan.id };
+    }
+
+    if (useSaweria) {
+      // Nominal unik (harga + 100..999) jadi kunci pencocokan donasi Saweria -> /api/saweria/[secret] -> lib/saweriaSettle.ts
+      const db = adminDb();
+      const COLL = { topup: 'topupOrders', promo: 'promoOrders', premium: 'premiumOrders' } as const;
+      const used = new Set<number>();
+      const since = Date.now() - 25 * 60 * 60 * 1000;
+      for (const c of Object.values(COLL)) {
+        const snap = await db.ref(c).orderByChild('status').equalTo('pending').get();
+        snap.forEach((x: any) => { const o = x.val() || {}; if (Number(o.createdAt || 0) > since) used.add(Number(o.amount)); });
+      }
+      const free: number[] = [];
+      for (let k = 100; k <= 999; k++) if (!used.has(rupiah + k)) free.push(rupiah + k);
+      if (!free.length) return json({ error: 'Terlalu banyak pesanan, coba lagi beberapa menit', code: 'busy' }, 503);
+      const total = free[Math.floor(Math.random() * free.length)];
+      const tag = kind === 'topup' ? 'T' : kind === 'promo' ? 'P' : 'M';
+      const sid = `SW${tag}-${Date.now().toString(36)}-${randomBytes(4).toString('hex')}`;
+      const data: Record<string, unknown> = { uid, name: uname || email || uid, status: 'pending', createdAt: Date.now(), amount: total, rupiah };
+      if (kind === 'topup') Object.assign(data, { currency, packId: (record as any).packId, gain: Number((record as any).amount) + Number((record as any).bonus) });
+      else if (kind === 'promo') Object.assign(data, { pack: (record as any).pack });
+      else Object.assign(data, { plan: (record as any).plan });
+      await db.ref(`${COLL[kind]}/${sid}`).set(data);
+      return json({ orderId: sid, qrUrl: '', redirectUrl: `https://saweria.co/${encodeURIComponent(saweriaUser)}`, rupiah: total, provider: 'saweria' });
+    }
 
     const orderId = `TU-${Date.now().toString(36)}-${randomBytes(4).toString('hex')}`;
     const ref = adminDb().ref('topups/' + orderId);
-    await ref.set({ uid, currency, packId: pack.id, amount: pack.amount, bonus: pack.bonus, rupiah: pack.rupiah, status: 'pending', createdAt: Date.now() });
+    await ref.set({ uid, kind, ...record, rupiah, status: 'pending', createdAt: Date.now() });
 
-    const prod = process.env.MIDTRANS_IS_PRODUCTION === 'true';
-    const auth = 'Basic ' + Buffer.from(serverKey + ':').toString('base64');
-    const headers = { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: auth };
-    const label = `${(pack.amount + pack.bonus).toLocaleString('id-ID')} ${currency === 'gems' ? 'Gems' : 'Crystal'}`;
-    const item_details = [{ id: pack.id, price: pack.rupiah, quantity: 1, name: label.slice(0, 50) }];
+    const prod = process.env.DUITKU_IS_PRODUCTION === 'true';
+    const host = prod ? 'https://passport.duitku.com' : 'https://sandbox.duitku.com';
+    const origin = new URL(req.url).origin;
+    const method = process.env.DUITKU_QRIS_METHOD || 'SP'; // kode metode QRIS di akun Duitku kamu (cek di dashboard)
 
-    // 1) QRIS langsung
-    try {
-      const coreBase = prod ? 'https://api.midtrans.com' : 'https://api.sandbox.midtrans.com';
-      const qr = await fetch(`${coreBase}/v2/charge`, {
-        method: 'POST', headers,
-        body: JSON.stringify({ payment_type: 'qris', transaction_details: { order_id: orderId, gross_amount: pack.rupiah }, item_details, qris: { acquirer: 'gopay' } }),
+    const inquiry = async (paymentMethod: string) => {
+      const res = await fetch(`${host}/webapi/api/merchant/v2/inquiry`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          merchantCode,
+          paymentAmount: rupiah,
+          paymentMethod,
+          merchantOrderId: orderId,
+          productDetails: label.slice(0, 200),
+          email: email || 'user@komikita.app',
+          customerVaName: 'Komikita',
+          callbackUrl: process.env.DUITKU_CALLBACK_URL || `${origin}/api/topup/webhook`,
+          returnUrl: `${origin}${kind === 'premium' ? '/premium' : '/komikstore/mancing'}?order_id=${orderId}`,
+          signature: md5(merchantCode + orderId + rupiah + apiKey),
+          expiryPeriod: 15,
+        }),
       });
-      const qd: any = await qr.json().catch(() => ({}));
-      const qrUrl = Array.isArray(qd?.actions) ? qd.actions.find((a: any) => a?.name === 'generate-qr-code')?.url : '';
-      if (qrUrl) {
-        await ref.update({ method: 'qris' });
-        return json({ orderId, qrUrl, qrString: qd.qr_string || '', expiresAt: qd.expiry_time || '', rupiah: pack.rupiah });
-      }
-    } catch { /* lanjut ke Snap */ }
+      const data: any = await res.json().catch(() => ({}));
+      return { ok: res.ok, data };
+    };
 
-    // 2) cadangan: halaman bayar Midtrans (Snap)
-    const base = prod ? 'https://app.midtrans.com' : 'https://app.sandbox.midtrans.com';
-    const res = await fetch(`${base}/snap/v1/transactions`, {
-      method: 'POST', headers,
-      body: JSON.stringify({
-        transaction_details: { order_id: orderId, gross_amount: pack.rupiah }, item_details,
-        callbacks: { finish: `${new URL(req.url).origin}/komikstore/mancing` },
-      }),
-    });
-    const data: any = await res.json().catch(() => ({}));
-    if (!res.ok || !data?.redirect_url) {
+    const { ok, data } = await inquiry(method);
+    if (!ok || String(data?.statusCode) !== '00' || (!data?.qrString && !data?.paymentUrl)) {
       await ref.update({ status: 'failed' });
-      const msg = Array.isArray(data?.error_messages) ? String(data.error_messages[0]) : '';
-      return json({ error: msg ? `Midtrans: ${msg}` : 'Gagal membuat pembayaran', code: 'midtrans_failed' }, 502);
+      const msg = String(data?.statusMessage || data?.Message || '');
+      return json({ error: msg ? `Duitku: ${msg}` : 'Gagal membuat pembayaran', code: 'duitku_failed' }, 502);
     }
-    return json({ orderId, redirectUrl: data.redirect_url });
+    await ref.update({ method, reference: data.reference || '' });
+    // QR digambar dari qrString (tanpa library tambahan)
+    const qrUrl = data.qrString ? `https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=0&data=${encodeURIComponent(data.qrString)}` : '';
+    return json({ orderId, qrUrl, redirectUrl: data.paymentUrl || '', rupiah });
   } catch {
     return json({ error: 'Terjadi kesalahan server', code: 'server' }, 500);
   }

@@ -34,9 +34,6 @@ const Gem = ({ size }: { size: string }) => (
 );
 
 // Nomor WhatsApp admin (format internasional tanpa + / spasi / 0 di depan), contoh: '6281234567890'
-const ADMIN_WA = '6281315059849';
-const WA_READY = /^\d{9,15}$/.test(ADMIN_WA);
-const QRIS_NAME = 'Risyadh All Store';
 
 const K_ORDER = 'komiku-premium-order';
 const ORDER_TTL = 24 * 60 * 60 * 1000; // pesanan berlaku 24 jam
@@ -48,10 +45,9 @@ export default function PremiumPage() {
   const [busy, setBusy] = useState(false);
   const [until, setUntil] = useState(0);
   const [me, setMe] = useState<{ name: string; photo: string; id: string } | null>(null);
-  const [pay, setPay] = useState<null | { orderId: string; amount: number; plan: Plan; createdAt: number; before: number; claimed: boolean }>(null);
+  const [pay, setPay] = useState<null | { orderId: string; amount: number; plan: Plan; createdAt: number; before: number; claimed: boolean; qrUrl?: string; redirectUrl?: string }>(null);
   const [payState, setPayState] = useState<'wait' | 'ok' | 'rejected' | 'expired'>('wait');
   const [qrMissing, setQrMissing] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [payName, setPayName] = useState('');
 
   useEffect(() => {
@@ -69,16 +65,7 @@ export default function PremiumPage() {
         // aktif kalau role Premium dan (tanpa batas waktu atau belum lewat)
         const aktif = role === 'Developer' || (role === 'Komikita Premium' && (!pu || pu > Date.now()));
         setPremiumCache(role === 'Komikita Premium' && (!pu || pu > Date.now()), pu);
-        // lanjutkan pesanan yang masih menunggu
-        try {
-          const oid = localStorage.getItem(K_ORDER);
-          if (oid) {
-            const o = (await db.ref(`premiumOrders/${oid}`).get()).val();
-            if (o && o.status === 'pending' && Date.now() - o.createdAt < ORDER_TTL) {
-              if (alive) { setPay({ orderId: oid, amount: o.amount, plan: o.plan, createdAt: o.createdAt, before: pu, claimed: !!o.claimed }); setPayState('wait'); }
-            } else localStorage.removeItem(K_ORDER);
-          }
-        } catch {}
+        try { localStorage.removeItem(K_ORDER); } catch {}
         if (alive) { setUntil(pu); setIsPremium(aktif); }
       } catch {}
     })();
@@ -98,41 +85,16 @@ export default function PremiumPage() {
       const u: any = await getUser();
       if (!u) { setMsg('Masuk dulu lewat halaman Profil.'); setBusy(false); return; }
       setPayName(u.displayName || '');
-      const { db } = await getFirebase();
-      const amount = paket.harga + 100 + Math.floor(Math.random() * 900);
-      const ref = db.ref('premiumOrders').push();
-      const createdAt = Date.now();
-      await ref.set({ uid: u.uid, name: u.displayName || 'User', plan, amount, base: paket.harga, status: 'pending', createdAt });
-      try { localStorage.setItem(K_ORDER, String(ref.key)); } catch {}
-      setPay({ orderId: String(ref.key), amount, plan, createdAt, before: until, claimed: false });
+      const tk = String(await u.getIdToken());
+      const r = await fetch('/api/topup/create', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk }, body: JSON.stringify({ kind: 'premium', planId: plan }) });
+      const d: any = await r.json().catch(() => ({}));
+      if (!r.ok) { setMsg(d?.error || 'Gagal membuat pembayaran'); setBusy(false); return; }
+      setPay({ orderId: d.orderId, amount: d.rupiah || paket.harga, plan, createdAt: Date.now(), before: until, claimed: false, qrUrl: d.qrUrl || '', redirectUrl: d.redirectUrl || '' });
+      if (!d.qrUrl && d.redirectUrl) window.open(d.redirectUrl, '_blank');
       setPayState('wait');
       setQrMissing(false);
     } catch (e: any) { setMsg('Gagal membuat pesanan: ' + (e?.message || 'coba lagi')); }
     setBusy(false);
-  };
-
-  // Chat WhatsApp admin dengan ringkasan pesanan sudah terisi; bukti bayar dilampirkan user di chat
-  const waUrl = () => {
-    if (!pay || !WA_READY) return '';
-    const paket = getPremiumPlan(pay.plan)?.nama || pay.plan;
-    const teks = `Halo, saya sudah bayar Komikita Premium.\n\nPaket: ${paket}\nNominal: Rp ${pay.amount.toLocaleString('id-ID')}\nNama: ${payName || 'User'}\nID pesanan: ${pay.orderId}\n\nBukti pembayaran saya kirim di chat ini.`;
-    return `https://wa.me/${ADMIN_WA}?text=${encodeURIComponent(teks)}`;
-  };
-  const bukaWa = () => { const url = waUrl(); if (url) window.open(url, '_blank'); };
-
-  const sudahBayar = async () => {
-    if (!pay) return;
-    bukaWa(); // dibuka sebelum proses async supaya tidak diblokir browser
-    try {
-      const { db } = await getFirebase();
-      await db.ref(`premiumOrders/${pay.orderId}/claimed`).set(true);
-      setPay({ ...pay, claimed: true });
-    } catch { setMsg('Gagal mengirim. Coba lagi.'); }
-  };
-
-  const salinNominal = () => {
-    if (!pay) return;
-    try { navigator.clipboard.writeText(String(pay.amount)); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch {}
   };
 
   // Pantau pesanan: saat admin menyetujui, status berubah dan layar ini ikut berubah
@@ -142,20 +104,21 @@ export default function PremiumPage() {
     const poll = setInterval(async () => {
       try {
         if (Date.now() - pay.createdAt > ORDER_TTL) { setPayState('expired'); try { localStorage.removeItem(K_ORDER); } catch {} return; }
-        const { db } = await getFirebase();
-        const o = (await db.ref(`premiumOrders/${pay.orderId}`).get()).val();
-        if (!alive || !o) return;
-        if (o.status === 'approved') {
-          const u: any = await getUser();
-          const pu = u ? Number((await db.ref(`users/${u.uid}/premiumUntil`).get()).val()) || 0 : 0;
+        const u: any = await getUser();
+        if (!u) return;
+        const tk = String(await u.getIdToken());
+        const r = await fetch('/api/topup/status?orderId=' + encodeURIComponent(pay.orderId), { headers: { Authorization: 'Bearer ' + tk }, cache: 'no-store' });
+        const d: any = await r.json().catch(() => ({}));
+        if (!alive) return;
+        if (d.status === 'paid') {
+          const { db } = await getFirebase();
+          const pu = Number((await db.ref(`users/${u.uid}/premiumUntil`).get()).val()) || 0;
           setUntil(pu); setIsPremium(true); setPayState('ok'); setPremiumCache(true, pu);
-          try { localStorage.removeItem(K_ORDER); } catch {}
-        } else if (o.status === 'rejected') {
+        } else if (d.status === 'failed') {
           setPayState('rejected');
-          try { localStorage.removeItem(K_ORDER); } catch {}
         }
       } catch {}
-    }, 4000);
+    }, 3000);
     return () => { alive = false; clearInterval(poll); };
   }, [pay, payState]);
 
@@ -225,7 +188,7 @@ export default function PremiumPage() {
         <div style={{ marginTop: S(50), minHeight: S(99), boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: `${S(10)} ${S(20)}`, border: `${S(3)} solid #6f6126`, borderRadius: S(38), background: '#2a2613', fontSize: S(32), lineHeight: S(40), color: '#ece4c6', fontWeight: 400 }}>1x pembayaran, bukan perpanjangan otomatis. No refund.</div>
       </div>
 
-      {(msg || busy) && <div style={{ textAlign: 'center', color: GOLD, fontSize: S(34), lineHeight: S(46), fontWeight: 700, padding: `${S(36)} ${S(60)} 0` }}>{busy ? 'Membuat pesanan QRIS...' : msg}</div>}
+      {(msg || busy) && <div style={{ textAlign: 'center', color: GOLD, fontSize: S(34), lineHeight: S(46), fontWeight: 700, padding: `${S(36)} ${S(60)} 0` }}>{busy ? 'Membuat pembayaran…' : msg}</div>}
 
       {/* Lembar pembayaran manual (QRIS + nominal unik) */}
       {pay && (
@@ -243,36 +206,33 @@ export default function PremiumPage() {
             ) : payState === 'rejected' || payState === 'expired' ? (
               <>
                 <div style={{ fontSize: 24, fontWeight: 800, letterSpacing: -0.8 }}>{payState === 'rejected' ? 'Pembayaran ditolak' : 'Pesanan kedaluwarsa'}</div>
-                <div style={{ color: MUTED, fontSize: 16, fontWeight: 700, marginTop: 6, lineHeight: 1.4 }}>{payState === 'rejected' ? 'Admin belum menemukan pembayaran dengan nominal itu. Kalau kamu sudah bayar, hubungi admin.' : 'Pesanan berlaku 24 jam. Buat pesanan baru kalau belum bayar.'}</div>
+                <div style={{ color: MUTED, fontSize: 16, fontWeight: 700, marginTop: 6, lineHeight: 1.4 }}>{payState === 'rejected' ? 'Pembayaran gagal atau dibatalkan. Kalau kamu sudah bayar, hubungi admin.' : 'Pesanan berlaku 15 menit. Buat pesanan baru kalau belum bayar.'}</div>
                 <button onClick={() => setPay(null)} style={{ marginTop: 20, width: '100%', height: 52, borderRadius: 26, border: 0, background: '#2A2931', color: '#fff', fontSize: 18, fontWeight: 800 }}>Tutup</button>
               </>
             ) : (
               <>
-                <div style={{ color: MUTED, fontSize: 15, fontWeight: 800 }}>Bayar TEPAT sebesar</div>
-                <button onClick={salinNominal} style={{ background: 'none', border: 0, color: GOLD, fontSize: 36, fontWeight: 800, letterSpacing: -1.5, marginTop: 2 }}>Rp {pay.amount.toLocaleString('id-ID')}</button>
-                <div style={{ color: MUTED, fontSize: 13.5, fontWeight: 700, lineHeight: 1.4 }}>{copied ? 'Nominal disalin ✓' : 'Tap nominal untuk menyalin. 3 digit terakhir dipakai untuk mencocokkan pembayaranmu.'}</div>
-                <div style={{ background: '#fff', borderRadius: 20, padding: 10, margin: '14px auto 0', width: 260, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  {qrMissing
-                    ? <span style={{ color: '#333', fontWeight: 700, fontSize: 14 }}>Gambar QRIS belum dipasang (public/qris.png)</span>
+                <div style={{ color: MUTED, fontSize: 15, fontWeight: 800 }}>Total bayar</div>
+                <button style={{ background: 'none', border: 0, color: GOLD, fontSize: 36, fontWeight: 800, letterSpacing: -1.5, marginTop: 2 }}>Rp {pay.amount.toLocaleString('id-ID')}</button>
+                <div style={{ background: '#fff', borderRadius: 20, padding: 10, margin: '14px auto 0', width: 260, minHeight: 100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  {pay.qrUrl && !qrMissing
                     // eslint-disable-next-line @next/next/no-img-element
-                    : <img src="/qris.png" alt="QRIS" onError={() => setQrMissing(true)} style={{ width: '100%', objectFit: 'contain' }} />}
+                    ? <img src={pay.qrUrl} alt="QRIS" onError={() => setQrMissing(true)} style={{ width: '100%', objectFit: 'contain' }} />
+                    : <span style={{ color: '#333', fontWeight: 700, fontSize: 14 }}>{pay.redirectUrl ? (/saweria\.co/.test(pay.redirectUrl || '') ? 'Halaman Saweria dibuka. Isi nominal PERSIS Rp ' + pay.amount.toLocaleString('id-ID') : 'Selesaikan pembayaran di halaman Duitku yang terbuka.') : 'QR gagal dimuat.'}</span>}
                 </div>
-                <div style={{ color: '#D6D4DE', fontSize: 15, fontWeight: 800, marginTop: 8 }}>QRIS · {QRIS_NAME}</div>
+                {pay.redirectUrl && <button onClick={() => window.open(pay.redirectUrl, '_blank')} style={{ marginTop: 12, width: '100%', height: 46, borderRadius: 23, border: 0, background: GOLD, color: '#2A2208', fontSize: 16, fontWeight: 800 }}>{/saweria\.co/.test(pay.redirectUrl || '') ? 'Buka Saweria' : 'Buka halaman bayar Duitku'}</button>}
                 <div style={{ color: '#D6D4DE', fontSize: 14.5, fontWeight: 700, lineHeight: 1.5, marginTop: 12, textAlign: 'left' }}>
-                  1. Scan QRIS dengan DANA atau e-wallet apa saja<br />
-                  2. Isi nominal persis seperti di atas<br />
-                  {WA_READY
-                    ? <>3. Setelah bayar, tap “Saya sudah bayar”. WhatsApp admin terbuka, kirim screenshot bukti bayarnya<br /></>
-                    : <>3. Setelah bayar, tap “Saya sudah bayar”<br /></>}
-                  Admin akan mengecek lalu mengaktifkan Premium. Layar ini berubah sendiri.
+                  {/saweria\.co/.test(pay.redirectUrl || '') ? (<>
+                    1. Buka Saweria, lalu isi nominal PERSIS seperti di atas (jangan dibulatkan)<br />
+                    2. Bayar pakai e-wallet/m-banking apa saja<br />
+                    Pembayaran terdeteksi otomatis, Premium langsung aktif dan layar ini berubah sendiri.
+                  </>) : (<>
+                    1. Scan QRIS dengan DANA, GoPay, OVO atau e-wallet/m-banking apa saja<br />
+                    2. Bayar sesuai nominal di atas<br />
+                    Pembayaran terdeteksi otomatis lewat Duitku, Premium langsung aktif dan layar ini berubah sendiri.
+                  </>)}
                 </div>
-                {pay.claimed
-                  ? <>
-                      <div style={{ marginTop: 16, color: '#6FD6B2', fontWeight: 800, fontSize: 16 }}>✓ Menunggu persetujuan admin</div>
-                      {WA_READY && <button onClick={bukaWa} style={{ marginTop: 12, width: '100%', height: 48, borderRadius: 24, border: 0, background: '#25D366', color: '#0B2E17', fontSize: 17, fontWeight: 800 }}>Kirim bukti ke WhatsApp</button>}
-                    </>
-                  : <button onClick={sudahBayar} style={{ marginTop: 16, width: '100%', height: 52, borderRadius: 26, border: 0, background: GOLD, color: '#2A2208', fontSize: 19, fontWeight: 800 }}>Saya sudah bayar</button>}
-                <button onClick={() => setPay(null)} style={{ marginTop: 10, width: '100%', height: 46, borderRadius: 23, border: 0, background: '#2A2931', color: '#fff', fontSize: 16, fontWeight: 800 }}>Tutup (pesanan tetap tersimpan)</button>
+                <div style={{ marginTop: 14, color: '#6FD6B2', fontWeight: 800, fontSize: 16 }}>Menunggu pembayaran…</div>
+                <button onClick={() => setPay(null)} style={{ marginTop: 10, width: '100%', height: 46, borderRadius: 23, border: 0, background: '#2A2931', color: '#fff', fontSize: 16, fontWeight: 800 }}>Tutup</button>
               </>
             )}
           </div>
