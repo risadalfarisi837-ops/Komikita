@@ -68,73 +68,6 @@ const COLS: Record<string, string> = {
   'g': '#de2841',
   'i': '#ef1f44',
 };
-const FRONT_ROWS: string[] = [
-  '..........4.44444.4..........',
-  '.........4445454544.4........',
-  '.......44454545454544.4......',
-  '.....444554545554545544.4....',
-  '....44555455455545545554.....',
-  '.....45545555555555545544....',
-  '.....4545555566655555454.....',
-  '.....445555a65556a555544.....',
-  '.....45555a6566656a55554.....',
-  '.....45555a2c666c2a55554.....',
-  '.....45555acc666cca55554.....',
-  '.....45555a6666666a55554.....',
-  '.....4555500000000055554.....',
-  '......45500000000000554......',
-  '......01110000000001110......',
-  '.....0911133333333311110.....',
-  '.....091113333333331gi10.....',
-  '.....091113333333331ig10.....',
-  '....0911113333333331gg110....',
-  '....091111111171111111110....',
-  '....091111333333333111110....',
-  '....091111333333333111110....',
-  '...09111113333333331111110...',
-  '...0911111eeeeeeeee1111110...',
-  '...09111117eeeeeee71111110...',
-  '....000000eeeeeeeee000000....',
-  '..........0eee.eee0..........',
-  '..........0e7e.e7e0..........',
-  '..........0888.8880..........',
-  '.........08829.92880.........',
-  '.........09999.99990.........'
-];
-const BACK_ROWS: string[] = [
-  '..........4.44444.4..........',
-  '.........4445454544.4........',
-  '.......44454545454544.4......',
-  '.....444554545554545544.4....',
-  '....44555455455545545554.....',
-  '.....45545555555555545544....',
-  '.....4545555555555555454.....',
-  '.....4455555555555555544.....',
-  '.....4545555555555555454.....',
-  '.....4454555555555554544.....',
-  '.....4545455555555545454.....',
-  '.....4554545555555454554.....',
-  '......55545555555554555......',
-  '.......545555555555545.......',
-  '......01115555555551110......',
-  '.....0911111111111111110.....',
-  '.....0911191111111911110.....',
-  '.....0911119111119111110.....',
-  '....091111191111191111110....',
-  '....0911111191119111111gg....',
-  '....0911111191119111111ig....',
-  '....091111111919111111110....',
-  '...09111111119191111111110...',
-  '...09111111111111111111110...',
-  '...09111111111111111111110...',
-  '....00.00.000.00000.00.00....',
-  '..........0eee.eee0..........',
-  '..........0eee.eee0..........',
-  '..........0888.8880..........',
-  '.........08829.92880.........',
-  '.........09999.99990.........'
-];
-
 const SW = 29, SH = 31;
 const LEG = 10;          // kolom tengah kaki sprite samping (menghadap kiri)
 
@@ -178,10 +111,7 @@ interface SpriteSet { runs: Run[]; runs2: Run[]; legRow: number; legSplit: numbe
 function makeSet(rows: string[], legRow: number, legSplit: number): SpriteSet {
   return { runs: buildRuns(rows, legRow, legSplit), runs2: buildRuns(scale2x(rows), legRow * 2, legSplit * 2), legRow, legSplit };
 }
-// samping (kiri/kanan), depan (bawah), belakang (atas)
 const SIDE = makeSet(ROWS, 25, 11);
-const FRONT = makeSet(FRONT_ROWS, 26, 14);
-const BACK = makeSet(BACK_ROWS, 26, 14);
 let HR = 1;
 export function setHiRes(k: number) { HR = k; }
 
@@ -213,17 +143,17 @@ function colorsFor(pal: Pal): Record<string, string> {
 export function drawHunterBody(ctx: CanvasRenderingContext2D, ox: number, oy: number, dir: Dir, moving: boolean, step: number, pal: Pal, armsUp: boolean, ub: number, act = false) {
   const cols = colorsFor(pal);
   // kiri/kanan: sprite samping (kanan dicerminkan oleh pemanggil); atas = punggung, bawah = depan (simetris, tanpa cermin)
-  const side = dir === 'left' || dir === 'right';
-  const set = side ? SIDE : dir === 'up' ? BACK : FRONT;
-  const mirror = side;
-  const left = side ? ox + 10 - LEG : ox + 10 - 14;
+  // kiri/kanan: menghadap samping (kanan dicerminkan oleh pemanggil); atas/bawah: menghadap kanan (arah asli referensi)
+  const set = SIDE;
+  const mirror = dir === 'left' || dir === 'right';
+  const left = ox + 10 - (mirror ? LEG : SW - 1 - LEG);
   const top = oy + 30 - SH;
   const th = moving ? (step * Math.PI * 2) / 0.64 : 0;
   const cs = moving ? Math.cos(th) : 0;
   const liftA = moving ? Math.max(0, Math.round(cs * 1.2)) : 0;
   const liftB = moving ? Math.max(0, Math.round(-cs * 1.2)) : 0;
   const px = (rx: number, ry: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(left + rx, top + ry, w, h); };
-  const sx = (x: number, _w: number) => x;
+  const sx = (x: number, w: number) => (mirror ? x : SW - x - w);
 
   if (HR > 1) {
     // gerakan halus: badan condong & goyang (kepala paling jauh, kaki tetap), kaki mengayun depan-belakang dari pinggul
@@ -232,26 +162,27 @@ export function drawHunterBody(ctx: CanvasRenderingContext2D, ox: number, oy: nu
     const sn = moving ? Math.sin(th) : 0;
     const now = performance.now() / 1000;
     const sway = moving ? sn * 0.7 : act ? Math.sin(now * 4.2) * 0.8 : Math.sin(now * 1.3) * 0.35;
-    const swing = side ? sn * 1.6 : 0;
+    const swing = sn * 1.6, ds = mirror ? 1 : -1;
     const hA = moving ? Math.max(0, cs) * 1.6 : 0, hB = moving ? Math.max(0, -cs) * 1.6 : 0;
     const lr2 = set.legRow * 2, h2 = SH * 2;
     for (const r of set.runs2) {
       let dx = 0, dy = 0;
       if (r.leg === 0) {
-        dx = sway * ((lr2 - r.y) / lr2);
+        dx = sway * ((lr2 - r.y) / lr2) * ds;
         dy = ub;
       } else {
         const t = (r.y - lr2 + 1) / (h2 - lr2);
         const fr = r.leg === 1 ? 1 : -1;
-        dx = swing * fr * t;
-        dy = -(r.leg === 1 ? hA : hB);
+        dx = swing * fr * t * ds;
+        dy = -((r.leg === 1) === mirror ? hA : hB);
       }
       ctx.fillStyle = cols[r.c];
-      ctx.fillRect(left + r.x / 2 + q(dx), top + r.y / 2 + q(dy), r.w / 2, 0.5);
+      const x2 = mirror ? r.x : SW * 2 - r.x - r.w;
+      ctx.fillRect(left + x2 / 2 + q(dx), top + r.y / 2 + q(dy), r.w / 2, 0.5);
     }
   } else {
     for (const r of set.runs) {
-      const lift = r.leg === 1 ? liftA : r.leg === 2 ? liftB : 0;
+      const lift = r.leg === 1 ? (mirror ? liftA : liftB) : r.leg === 2 ? (mirror ? liftB : liftA) : 0;
       const dy = r.leg === 0 ? ub : -lift;
       px(sx(r.x, r.w), r.y + dy, r.w, 1, cols[r.c]);
     }
