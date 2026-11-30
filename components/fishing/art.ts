@@ -2402,10 +2402,12 @@ export const FISH_H = 28;
 const fishCache = new Map<string, HTMLCanvasElement>();
 
 // Ikan gambar asli (PNG transparan di /public/fish), bukan piksel buatan. Kanvas 4x kotak ikan biasa, gambar dimuat async.
-export const IMG_FISH: Record<string, string> = { hiurahang: '/fish/hiurahang.png', pausfosil: '/fish/pausfosil.png', pausretak: '/fish/pausretak.png' };
+export const IMG_FISH: Record<string, string> = { hiurahang: '/fish/hiurahang.png', pausfosil: '/fish/pausfosil.png', pausretak: '/fish/pausretak.png',
+  layangbiru: '/fish/layangbiru.png', baungcokelat: '/fish/baungcokelat.png', sirapmerah: '/fish/sirapmerah.png', bawalputih: '/fish/bawalputih.png', ungusenja: '/fish/ungusenja.png', hijaurawa: '/fish/hijaurawa.png', kakapmerah: '/fish/kakapmerah.png', maskuning: '/fish/maskuning.png', buntalabu: '/fish/buntalabu.png', gabuslumpur: '/fish/gabuslumpur.png', pedangmerah: '/fish/pedangmerah.png', bidadariperak: '/fish/bidadariperak.png', teriperak: '/fish/teriperak.png', bawalemas: '/fish/bawalemas.png', todakhijau: '/fish/todakhijau.png', bandengabu: '/fish/bandengabu.png', cakalangbiru: '/fish/cakalangbiru.png', selarmudah: '/fish/selarmudah.png', pelangi: '/fish/pelangi.png', terbangemas: '/fish/terbangemas.png', todakbelang: '/fish/todakbelang.png', kerapuabu: '/fish/kerapuabu.png', kokimerah: '/fish/kokimerah.png', barakudaperak: '/fish/barakudaperak.png', kakapcokelat: '/fish/kakapcokelat.png', kodokpasir: '/fish/kodokpasir.png', kerapucokelat: '/fish/kerapucokelat.png', surgeonkuning: '/fish/surgeonkuning.png', salemperak: '/fish/salemperak.png', bashijau: '/fish/bashijau.png', kakapungu: '/fish/kakapungu.png', koimerahputih: '/fish/koimerahputih.png', lelekuning: '/fish/lelekuning.png', sembilankrem: '/fish/sembilankrem.png', bintangcokelat: '/fish/bintangcokelat.png', sturgeonabu: '/fish/sturgeonabu.png', kembung: '/fish/kembung.png', tembang: '/fish/tembang.png', badut: '/fish/badut.png', kudalaut: '/fish/kudalaut.png', dori: '/fish/dori.png', troutpelangi: '/fish/troutpelangi.png', buntalbulat: '/fish/buntalbulat.png', koki: '/fish/koki.png', cupangbiru: '/fish/cupangbiru.png', glodok: '/fish/glodok.png', lenteritam: '/fish/lenteritam.png', tunakuning: '/fish/tunakuning.png', arwanamerah: '/fish/arwanamerah.png', piranha: '/fish/piranha.png', belut: '/fish/belut.png' };
 const IMG_SCALE = 12; // kanvas besar (HD) supaya piksel gambar tetap tajam saat ikan digedein
 function imageFish(id: string, url: string): HTMLCanvasElement {
-  const c = mk(FISH_W * IMG_SCALE, FISH_H * IMG_SCALE);
+  const SC = id === 'hiurahang' || id === 'pausfosil' || id === 'pausretak' ? IMG_SCALE : 8; // ikan biasa: kanvas lebih kecil
+  const c = mk(FISH_W * SC, FISH_H * SC);
   const g = c.getContext('2d') as CanvasRenderingContext2D;
   const cv = c as HTMLCanvasElement & { __img?: boolean; __ready?: Promise<void>; __done?: boolean };
   cv.__img = true;
@@ -2413,7 +2415,7 @@ function imageFish(id: string, url: string): HTMLCanvasElement {
     if (typeof Image === 'undefined') { res(); return; }
     const im = new Image();
     im.onload = () => {
-      const pad = 2 * IMG_SCALE;
+      const pad = 2 * SC;
       const k = Math.min((c.width - pad * 2) / im.width, (c.height - pad * 2) / im.height);
       const w = im.width * k, h = im.height * k;
       g.imageSmoothingEnabled = false; // piksel tajam, tidak blur
