@@ -5,6 +5,7 @@ import type { MutationId } from '@/lib/weather';
 import { FISH_ART } from './fishArt';
 import type { FishArt } from './fishArt';
 import { drawLeoBody } from './leoSprite';
+import { drawHunterBody } from './hunterSprite';
 
 export const TILE = 16;
 export type Dir = 'down' | 'up' | 'left' | 'right';
@@ -1146,10 +1147,10 @@ export function drawLamp(ctx: CanvasRenderingContext2D, p: Prop, t: number) {
 export interface RodGeo { hx: number; hy: number; tx: number; ty: number }
 export function rodGeometry(x: number, y: number, dir: Dir, shake = 0): RodGeo {
   switch (dir) {
-    case 'down': return { hx: x + 5, hy: y - 12, tx: x + 15 + shake, ty: y + 3 };
-    case 'up': return { hx: x + 5, hy: y - 13, tx: x + 13 + shake, ty: y - 36 };
-    case 'left': return { hx: x - 2, hy: y - 12, tx: x - 20, ty: y - 22 + shake };
-    default: return { hx: x + 2, hy: y - 12, tx: x + 20, ty: y - 22 + shake };
+    case 'down': return { hx: x + 8, hy: y - 13, tx: x + 15 + shake, ty: y + 3 };
+    case 'up': return { hx: x + 8, hy: y - 14, tx: x + 13 + shake, ty: y - 36 };
+    case 'left': return { hx: x - 7, hy: y - 13, tx: x - 22, ty: y - 22 + shake };
+    default: return { hx: x + 7, hy: y - 13, tx: x + 22, ty: y - 22 + shake };
   }
 }
 
@@ -1188,10 +1189,10 @@ export const ROD_SKINS: Record<string, RodSkin> = {
 export function holdGeometry(x: number, y: number, dir: Dir): RodGeo {
   // joran dipegang miring ke atas, panjangnya kira-kira setinggi karakter (tidak melebihi badan), dicerminkan kalau menghadap kiri
   switch (dir) {
-    case 'down': return { hx: x + 5, hy: y - 12, tx: x + 18, ty: y - 28 };
-    case 'up': return { hx: x + 5, hy: y - 13, tx: x + 18, ty: y - 29 };
-    case 'left': return { hx: x - 2, hy: y - 12, tx: x - 19, ty: y - 28 };
-    default: return { hx: x + 2, hy: y - 12, tx: x + 19, ty: y - 28 };
+    case 'down': return { hx: x + 8, hy: y - 13, tx: x + 19, ty: y - 28 };
+    case 'up': return { hx: x + 8, hy: y - 14, tx: x + 19, ty: y - 29 };
+    case 'left': return { hx: x - 7, hy: y - 13, tx: x - 21, ty: y - 28 };
+    default: return { hx: x + 7, hy: y - 13, tx: x + 21, ty: y - 28 };
   }
 }
 
@@ -1829,8 +1830,9 @@ export function drawPlayerRaw(ctx: CanvasRenderingContext2D, x: number, y: numbe
   const flameHem = (x0: number, w: number, yy: number) => { for (let i = 0; i < w; i++) o(x0 + i, yy, 1, (i % 2) ? 2 : 1, i % 3 === 0 ? flameA : flameB); };
 
   if (!fx) {
-    // karakter gaya Adventurer Leo (outfit Limited tetap pakai gambar lama di bawah)
-    drawLeoBody(ctx, ox, oy, dir, moving, step, pal, armsUp, ub);
+    // pemain = karakter Pemburu Rambut Perak (hunterSprite.ts); NPC Bayu tetap gaya Adventurer Leo
+    if (pal === PAL_BAYU) drawLeoBody(ctx, ox, oy, dir, moving, step, pal, armsUp, ub);
+    else drawHunterBody(ctx, ox, oy, dir, moving, step, pal, armsUp, ub);
   } else if (dir === 'down' || dir === 'up') {
     // kaki mungil: terangkat sedikit saat melangkah
     const lf = moving ? -Math.max(0, Math.round(cs * 1.5)) : 0, rf = moving ? -Math.max(0, Math.round(-cs * 1.5)) : 0;
@@ -1977,7 +1979,7 @@ export function drawPlayerRaw(ctx: CanvasRenderingContext2D, x: number, y: numbe
     u(3, 11, 2, 1, mouth);
   }
   if (!fx) {
-    // topi sudah digambar di drawLeoBody
+    // topi sudah digambar di drawLeoBody / drawHunterBody
   } else if (pal.nohat) {
     // tanpa topi: rambut sudah digambar di atas
   } else if (pal.cap) {
