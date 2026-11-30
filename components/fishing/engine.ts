@@ -47,7 +47,17 @@ const isWater = (t: string) => t === 'deep' || t === 'shallow';
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; col: string; s?: number }
 interface Ripple { x: number; y: number; t: number }
 interface Target { tx: number; ty: number; wx: number; wy: number }
-interface Reel { fishPos: number; fishTarget: number; tNext: number; zone: number; zoneV: number; zoneH: number; prog: number; time: number; diff: number }
+// Tantangan tarik khusus ikan Legendary / Mythic / Divine / Secret: bar berpindah tempat (dengan bayangan putus-putus
+// sebagai tanda), ikan melaju / bergoyang, ada tipuan, dan meter "Tali" yang menipis kalau ikan lepas dari zona.
+interface Gm {
+  k: number; // tingkat kesulitan (legendary 1 ... secret 1.6)
+  mode: 'idle' | 'warn' | 'tele'; t: number; next: number;
+  slot: number; toSlot: number; fx: number; // slot bar saat ini / tujuan (-1,0,1) & geser animasi (px)
+  name: string; fake: boolean; // aba-aba event berjalan & apakah cuma tipuan
+  burst: number; shake: number; // sisa waktu ikan melaju / bergoyang
+  msg: string; msgT: number; line: number; // teks aba-aba, sisa waktu teks, kekuatan tali 0..100
+}
+interface Reel { fishPos: number; fishTarget: number; tNext: number; zone: number; zoneV: number; zoneH: number; prog: number; time: number; diff: number; gm?: Gm }
 
 export class FishingEngine {
   readonly world: World;
@@ -559,8 +569,76 @@ export class FishingEngine {
       zoneH: 28 + Math.min(10, this.level * 0.35) + 10 * e,
       prog: 33 + 12 * e, time: 0, diff,
     };
+    const gk: Partial<Record<Rarity, number>> = { legendary: 1, mythic: 1.2, divine: 1.4, secret: 1.6 };
+    const k = gk[this.fish.species.rarity];
+    if (k) this.reel.gm = { k, mode: 'idle', t: 0, next: 2.4 / k, slot: 0, toSlot: 0, fx: 0, name: '', fake: false, burst: 0, shake: 0, msg: 'Siap!', msgT: 1.1, line: 100 };
     this.holding = true;
     this.setPhase('reel');
+  }
+
+  /** Slot posisi bar yang muat di layar: -1 = kiri, 0 = tengah (asli), 1 = kanan. */
+  private gmSlots(): number[] {
+    const mw = clamp(this.cssH * 0.1, 30, 46);
+    const mx = Math.max(130, Math.min(this.cssW * 0.64, this.cssW - 190 - mw));
+    const unit = mw + 9 + 26;
+    const out = [0];
+    if (mx - unit >= 40) out.push(-1);
+    if (mx + mw + 10 + 9 + unit <= this.cssW - 170) out.push(1);
+    return out;
+  }
+  private gmUnit(): number { return clamp(this.cssH * 0.1, 30, 46) + 9 + 26; }
+
+  private updateGimmick(r: Reel, gm: Gm, dt: number, inZone: boolean) {
+    // geser bar menuju slot tujuan (halus)
+    const want = gm.slot * this.gmUnit();
+    gm.fx += (want - gm.fx) * Math.min(1, 14 * dt);
+    if (gm.msgT > 0) { gm.msgT -= dt; if (gm.msgT <= 0 && gm.mode === 'idle') gm.msg = 'Ikuti'; }
+    if (gm.burst > 0) gm.burst -= dt;
+    if (gm.shake > 0) {
+      gm.shake -= dt;
+      r.fishPos = clamp(r.fishPos + (Math.sin(r.time * 30) - Math.sin((r.time - dt) * 30)) * 6, 0, 100); // bergetar tanpa melenceng
+    }
+    // tali: menipis kalau ikan di luar zona, pulih pelan kalau di dalam
+    gm.line = clamp(gm.line + (inZone ? 3 : -(5 + 2 * gm.k) * (gm.burst > 0 ? 1.6 : 1)) * dt, 0, 100);
+
+    if (r.prog >= 78) { // tahap akhir: tidak ada gangguan lagi
+      gm.mode = 'idle'; gm.next = 99; gm.msg = 'Daratkan!'; gm.msgT = 99; gm.burst = 0; gm.shake = 0;
+      return;
+    }
+    if (gm.msg === 'Daratkan!') { gm.msg = 'Ikuti'; gm.msgT = 0; gm.next = 1.5 / gm.k; }
+
+    if (gm.mode === 'idle') {
+      gm.next -= dt;
+      if (gm.next > 0) return;
+      const slots = this.gmSlots();
+      const roll = Math.random();
+      if (slots.length > 1 && roll < 0.68) {
+        const fake = roll > 0.56; // sebagian kecil cuma tipuan
+        const others = slots.filter((x) => x !== gm.slot);
+        let to = others[Math.floor(Math.random() * others.length)];
+        let name = Math.abs(to - gm.slot) > 1 ? 'Pindah!' : 'Geser!';
+        if (!fake && gm.slot !== 0 && Math.random() < 0.5) { to = 0; name = 'Balik!'; }
+        gm.toSlot = to; gm.fake = fake; gm.name = fake ? 'Tipuan!' : name;
+        gm.mode = 'warn'; gm.t = 0.7; gm.msg = 'Siap!'; gm.msgT = 99;
+      } else if (roll < 0.84) {
+        gm.burst = 1.4; gm.msg = 'Melaju!'; gm.msgT = 1.4; r.tNext = 0; gm.next = (2.6 + Math.random() * 1.6) / gm.k;
+      } else {
+        gm.shake = 1.3; gm.msg = 'Goyang!'; gm.msgT = 1.3; gm.next = (2.6 + Math.random() * 1.6) / gm.k;
+      }
+    } else if (gm.mode === 'warn') {
+      gm.t -= dt;
+      if (gm.t <= 0) { gm.mode = 'tele'; gm.t = 0.95; gm.msg = gm.name; }
+    } else if (gm.mode === 'tele') {
+      gm.t -= dt;
+      if (gm.t <= 0) {
+        if (!gm.fake) {
+          gm.slot = gm.toSlot;
+          r.zoneV = clamp(r.zoneV + (Math.random() < 0.5 ? -1 : 1) * 55, -85, 85); // bar pindah = zona ikut tersentak
+        }
+        gm.mode = 'idle'; gm.msg = gm.fake ? 'Tipuan!' : 'Ikuti'; gm.msgT = gm.fake ? 0.6 : 0;
+        gm.next = (2.4 + Math.random() * 1.6) / gm.k;
+      }
+    }
   }
 
   private escape(msg: string) {
@@ -758,7 +836,7 @@ export class FishingEngine {
       r.tNext = (0.55 + Math.random() * 1.0) / r.diff;
     }
     const dp = r.fishTarget - r.fishPos;
-    r.fishPos += Math.sign(dp) * Math.min(Math.abs(dp), 34 * r.diff * dt);
+    r.fishPos += Math.sign(dp) * Math.min(Math.abs(dp), 34 * r.diff * (r.gm && r.gm.burst > 0 ? 1.9 : 1) * dt);
 
     // zona hijau: tahan = naik, lepas = turun
     r.zoneV = clamp(r.zoneV + (this.holding ? 230 : -190) * dt, -85, 85);
@@ -767,6 +845,7 @@ export class FishingEngine {
     if (r.zone < 0) { r.zone = 0; r.zoneV = Math.abs(r.zoneV) * 0.25; }
     if (r.zone > maxZone) { r.zone = maxZone; r.zoneV = -Math.abs(r.zoneV) * 0.25; }
 
+    if (r.gm) this.updateGimmick(r, r.gm, dt, r.fishPos >= r.zone && r.fishPos <= r.zone + r.zoneH);
     const inZone = r.fishPos >= r.zone && r.fishPos <= r.zone + r.zoneH;
     const e = this.ease;
     r.prog = clamp(r.prog + (inZone ? 24 * (1 + 0.3 * e) : -(12 + 6 * r.diff) * (1 - 0.3 * e)) * dt, 0, 100);
@@ -783,6 +862,8 @@ export class FishingEngine {
       this.splash(this.target.wx, this.target.wy, 16);
       this.holding = false;
       this.setPhase('catching');
+    } else if (r.gm && r.gm.line <= 0) {
+      this.escape('Talinya putus!');
     } else if (r.prog <= 0 || r.time > 40) {
       this.escape('Yah, ikannya lepas!');
     }
@@ -1380,6 +1461,7 @@ export class FishingEngine {
     const r = this.reel;
     const d = this.dpr;
     ctx.setTransform(d, 0, 0, d, 0, 0);
+    const gm = r.gm;
     const topOff = this.cssH < 500 ? 62 : 96;
     const avail = this.cssH - topOff - 110;
     const mh = clamp(avail, 110, 220);
@@ -1391,6 +1473,21 @@ export class FishingEngine {
     const mx = Math.max(130, Math.min(this.cssW * 0.64, this.cssW - 190 - mw));
     const pbx = mx + mw + 10;
     const pbw = 9;
+
+    // bayangan putus-putus: tempat bar akan pindah
+    if (gm && (gm.mode === 'tele' || gm.mode === 'warn') && gm.toSlot !== gm.slot) {
+      const gx = gm.toSlot * this.gmUnit();
+      const blink = gm.mode === 'tele' ? 0.55 + 0.4 * Math.sin(r.time * 14) : 0.3;
+      ctx.save();
+      ctx.globalAlpha = blink;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 5]);
+      this.rrect(mx + gx - 3, top - 3, mw + 6, mh + 6, 9); ctx.stroke();
+      this.rrect(pbx + gx - 3, top - 3, pbw + 6, mh + 6, 8); ctx.stroke();
+      ctx.restore();
+    }
+    if (gm) { ctx.save(); ctx.translate(gm.fx, 0); }
 
     // bar air (biru kehijauan) berbingkai putih
     ctx.fillStyle = '#ffffff';
@@ -1471,6 +1568,38 @@ export class FishingEngine {
       this.pillText(text, cx2, fy, fs, '#fffdf7', '#2b2b2b', 11, 'rgba(60,60,60,0.35)');
       ctx.fillStyle = '#fffdf7';
       ctx.beginPath(); ctx.moveTo(mx - 15, fy - 4); ctx.lineTo(mx - 15, fy + 4); ctx.lineTo(mx - 7, fy); ctx.closePath(); ctx.fill();
+    }
+    if (gm) {
+      // meter tali + aba-aba di bawah bar
+      const cxm = mx + (mw + pbw + 10) / 2;
+      const lw = mw + pbw + 10;
+      const ly = top + mh + 12;
+      ctx.fillStyle = '#ffffff';
+      this.rrect(mx - 3, ly - 3, lw + 6, 11, 5); ctx.fill();
+      ctx.fillStyle = '#233b52';
+      this.rrect(mx, ly, lw, 5, 3); ctx.fill();
+      if (gm.line > 0) {
+        ctx.fillStyle = gm.line > 55 ? '#5ec0ff' : gm.line > 25 ? '#f2c230' : '#ee5a4a';
+        this.rrect(mx, ly, Math.max(4, (lw * gm.line) / 100), 5, 3); ctx.fill();
+      }
+      ctx.font = '700 10px "Pixelify Sans", ui-monospace, monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(20,20,24,0.85)';
+      ctx.strokeText('Tali ' + Math.round(gm.line) + '%', cxm, ly + 18);
+      ctx.fillStyle = '#e8f4ff';
+      ctx.fillText('Tali ' + Math.round(gm.line) + '%', cxm, ly + 18);
+      const MC: Record<string, string> = { 'Siap!': '#ffe27a', 'Pindah!': '#ffb26b', 'Geser!': '#ffb26b', 'Balik!': '#ffb26b', 'Melaju!': '#ff7a7a', 'Goyang!': '#c9a7ff', 'Tipuan!': '#7df9ff', 'Daratkan!': '#7dff9a', 'Ikuti': '#f1d9a0' };
+      const pul = 1 + 0.06 * Math.sin(r.time * 12);
+      ctx.save();
+      ctx.translate(cxm, ly + 38);
+      ctx.scale(pul, pul);
+      ctx.font = '700 16px "Pixelify Sans", ui-monospace, monospace';
+      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(20,20,24,0.9)';
+      ctx.strokeText(gm.msg, 0, 0);
+      ctx.fillStyle = MC[gm.msg] || '#f1d9a0';
+      ctx.fillText(gm.msg, 0, 0);
+      ctx.restore();
+      ctx.restore(); // balikkan translate geser bar
     }
     ctx.textAlign = 'start';
     ctx.textBaseline = 'alphabetic';
