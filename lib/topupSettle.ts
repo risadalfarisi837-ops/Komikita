@@ -1,9 +1,10 @@
-// Menandai order top up lunas dan menambah saldo SEKALI saja. Dipakai webhook Midtrans dan cek status dari game.
+// Menandai order top up lunas dan menambah saldo SEKALI saja. Dipakai callback Duitku dan cek status dari game.
 import { WALLET_FIELD } from '@/lib/topupPacks';
 
 export type SettleStatus = 'paid' | 'failed' | 'pending';
+export interface DuitkuResult { state: SettleStatus; amount?: number }
 
-export async function settleOrder(db: any, orderId: string, n: any): Promise<{ status: SettleStatus; http?: number; error?: string }> {
+export async function settleOrder(db: any, orderId: string, n: DuitkuResult): Promise<{ status: SettleStatus; http?: number; error?: string }> {
   const ref = db.ref('topups/' + orderId);
   const snap = await ref.get();
   if (!snap.exists()) return { status: 'pending' };
@@ -12,15 +13,13 @@ export async function settleOrder(db: any, orderId: string, n: any): Promise<{ s
   if (order.status === 'failed') return { status: 'failed' };
 
   // nominal harus sama dengan yang kita simpan
-  if (n?.gross_amount != null && Number(n.gross_amount) !== Number(order.rupiah)) return { status: 'pending', http: 400, error: 'amount mismatch' };
+  if (n.amount != null && Number(n.amount) !== Number(order.rupiah)) return { status: 'pending', http: 400, error: 'amount mismatch' };
 
-  const status = String(n?.transaction_status || '');
-  const paid = status === 'settlement' || (status === 'capture' && n.fraud_status === 'accept');
-  if (['deny', 'cancel', 'expire', 'failure'].includes(status)) {
+  if (n.state === 'failed') {
     await ref.update({ status: 'failed' });
     return { status: 'failed' };
   }
-  if (!paid) return { status: 'pending' };
+  if (n.state !== 'paid') return { status: 'pending' };
 
   // tandai lunas sekali saja (transaksi atomik), baru tambah saldo
   const flip = await ref.transaction((cur: any) => {

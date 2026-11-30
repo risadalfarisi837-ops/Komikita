@@ -10,7 +10,7 @@ export type { TopUpCurrency };
 
 type BuyResult = string | QrOrder | void | Promise<string | QrOrder | void>;
 
-// Pesanan via payment gateway (Midtrans): QRIS dibuat server lewat /api/topup/create, status dicek lewat /api/topup/status.
+// Pesanan via payment gateway (Duitku): QRIS dibuat server lewat /api/topup/create, status dicek lewat /api/topup/status.
 type GwOrder = { orderId: string; qrUrl: string; rupiah: number; total: number; cur: TopUpCurrency; expiresAt?: string };
 
 interface Props {
@@ -105,7 +105,7 @@ export default function ShopTopUp({ px, font, initial = 'gems', gems, crystal, g
       if (d.qrUrl) {
         setQr({ orderId: d.orderId, qrUrl: d.qrUrl, rupiah: d.rupiah || pk.rupiah, total: pk.amount + pk.bonus, cur, expiresAt: d.expiresAt });
       } else if (d.redirectUrl) {
-        // cadangan: halaman bayar Midtrans, layar ini tetap memantau status
+        // cadangan: halaman bayar Duitku, layar ini tetap memantau status
         window.open(d.redirectUrl, '_blank');
         setQr({ orderId: d.orderId, qrUrl: '', rupiah: pk.rupiah, total: pk.amount + pk.bonus, cur });
       }
@@ -156,46 +156,7 @@ export default function ShopTopUp({ px, font, initial = 'gems', gems, crystal, g
               {paid ? (
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: px(8), padding: `${px(10)}px 0` }}>
                   <div style={{ fontSize: px(46) }}>✅</div>
-<<<<<<< HEAD
-                  <div style={{ fontWeight: 800, fontSize: px(24), color: '#1f7a30' }}>Pembayaran berhasil!</div>
-                  <div style={{ fontWeight: 800, fontSize: px(18), display: 'inline-flex', alignItems: 'center', gap: px(8) }}>+{idn(qr.total)} {THEME[qr.cur].name} {icon(qr.cur, px(26))}</div>
-                  <button onClick={onClose} style={{ marginTop: px(8), border: 0, cursor: 'pointer', fontFamily: font, fontWeight: 800, fontSize: px(19), color: '#fff', padding: `${px(8)}px ${px(40)}px`, borderRadius: px(12), background: 'linear-gradient(180deg,#58e89a,#1fa85a)', boxShadow: `0 ${px(3)}px 0 #167a40` }}>Selesai</button>
-                </>
-              ) : (
-                <div style={{ display: 'flex', gap: px(18), alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center', textAlign: 'left', width: '100%' }}>
-                  <div style={{ flex: 'none', textAlign: 'center' }}>
-                    <div style={{ background: '#fff', borderRadius: px(14), padding: px(8), border: `${px(3)}px solid ${THEME[qr.cur].card}`, width: px(250), height: px(250), display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'content-box' }}>
-                      {qrMissing
-                        ? <span style={{ color: '#333', fontWeight: 700, fontSize: px(13) }}>Gambar QRIS belum dipasang (public/qris.png)</span>
-                        // eslint-disable-next-line @next/next/no-img-element
-                        : <img src="/qris.png" alt="QRIS" onError={() => setQrMissing(true)} style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />}
-                    </div>
-                    <div style={{ fontWeight: 800, fontSize: px(14), color: '#8a6d4a', marginTop: px(6) }}>QRIS · {PROMO_QRIS_NAME}</div>
-                  </div>
-                  <div style={{ flex: '1 1 340px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: px(6) }}>
-                    <div style={{ fontWeight: 800, fontSize: px(14), color: '#8a6d4a' }}>Bayar TEPAT sebesar</div>
-                    <button onClick={salin} style={{ background: 'none', border: 0, padding: 0, textAlign: 'left', cursor: 'pointer', fontFamily: font, color: '#c47f10', fontWeight: 800, fontSize: px(40), lineHeight: 1.05 }}>Rp {idn(qr.amount)}</button>
-                    <div style={{ fontWeight: 700, fontSize: px(13), color: '#8a7a68', lineHeight: 1.35 }}>{copied ? 'Nominal disalin ✓' : 'Tap nominal untuk menyalin. 3 digit terakhir dipakai sistem untuk mengenali pembayaranmu secara otomatis.'}</div>
-                    <div style={{ fontWeight: 800, fontSize: px(15), marginTop: px(2), display: 'flex', alignItems: 'center', gap: px(8) }}>Dapat: <span style={{ color: '#1f7a30', display: 'inline-flex', alignItems: 'center', gap: px(6) }}>{idn(qr.total)} {THEME[qr.cur].name} {icon(qr.cur, px(22))}</span></div>
-                    <div style={{ fontWeight: 700, fontSize: px(14), lineHeight: 1.5, color: '#6a5a48', marginTop: px(2) }}>
-                      1. Scan QRIS dengan DANA atau e-wallet apa saja<br />
-                      2. Isi nominal persis seperti di atas<br />
-                      {WA_READY ? <>3. Tap “Saya sudah bayar”, WhatsApp admin terbuka, kirim screenshot bukti bayarnya<br /></> : <>3. Tap “Saya sudah bayar”<br /></>}
-                      Pembayaran terdeteksi otomatis (Saweria), saldo masuk dan layar ini berubah sendiri. Kalau lebih dari 5 menit belum masuk, tap “Saya sudah bayar” dan kirim bukti ke admin.
-                    </div>
-                    {qr.claimed ? (
-                      <>
-                        <div style={{ fontWeight: 800, fontSize: px(16), color: '#1f7a30', marginTop: px(4) }}>✓ Menunggu pembayaran terdeteksi</div>
-                        {WA_READY && <button onClick={bukaWa} style={{ width: '100%', border: 0, cursor: 'pointer', fontFamily: font, fontWeight: 800, fontSize: px(18), color: '#06301a', padding: `${px(9)}px 0`, borderRadius: px(12), background: 'linear-gradient(180deg,#3ee07a,#1fa85a)', boxShadow: `0 ${px(3)}px 0 #167a40` }}>Kirim bukti ke WhatsApp</button>}
-                      </>
-                    ) : (
-                      <button onClick={sudahBayar} style={{ width: '100%', marginTop: px(4), border: 0, cursor: 'pointer', fontFamily: font, fontWeight: 800, fontSize: px(20), color: '#4a2f00', padding: `${px(9)}px 0`, borderRadius: px(12), background: 'linear-gradient(180deg,#ffd45a,#f5a623)', boxShadow: `0 ${px(3)}px 0 #b97a12` }}>Saya sudah bayar</button>
-                    )}
-                    <button onClick={() => { setQr(null); setMsg(''); }} style={{ width: '100%', border: 0, cursor: 'pointer', fontFamily: font, fontWeight: 800, fontSize: px(16), color: BROWN, padding: `${px(7)}px 0`, borderRadius: px(12), background: '#f5e6c8', boxShadow: 'inset 0 0 0 2px #e6d4b0' }}>Kembali (pesanan tetap tersimpan)</button>
-                  </div>
-=======
                   <button onClick={onClose} style={{ marginTop: px(4), border: 0, cursor: 'pointer', fontFamily: font, fontWeight: 800, fontSize: px(19), color: '#fff', padding: `${px(10)}px ${px(44)}px`, borderRadius: 99, background: '#42a5f5' }}>Selesai</button>
->>>>>>> 185daae (Top up pakai payment gateway Midtrans (QRIS otomatis))
                 </div>
               ) : (
                 <>
