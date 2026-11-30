@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { saweriaUserId } from '@/lib/saweriaQr';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -13,18 +14,9 @@ export async function GET(req: NextRequest) {
   const username = (process.env.SAWERIA_USERNAME || '').trim();
   const out: Record<string, unknown> = { username, provider: process.env.PAYMENT_PROVIDER || null, qrOff: process.env.SAWERIA_QR === 'off' };
   try {
-    let id = (process.env.SAWERIA_USER_ID || '').trim();
-    out.idFromEnv = !!id;
-    if (!id) {
-      const r = await fetch(`https://saweria.co/${encodeURIComponent(username)}`, { headers: { 'User-Agent': UA }, cache: 'no-store' });
-      const html = await r.text();
-      out.profileStatus = r.status;
-      out.profileLength = html.length;
-      out.profileStart = html.replace(/\s+/g, ' ').slice(0, 160);
-      const m = /<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/.exec(html);
-      out.hasNextData = !!m;
-      if (m) { try { id = String(JSON.parse(m[1])?.props?.pageProps?.data?.id || ''); } catch { out.parseError = true; } }
-    }
+    let id = '';
+    out.idFromEnv = !!(process.env.SAWERIA_USER_ID || '').trim();
+    try { id = await saweriaUserId(username); } catch (e: any) { out.idError = String(e?.message || e); }
     out.userIdFound = !!id;
     if (id) {
       const r = await fetch(`https://backend.saweria.co/donations/${id}`, {

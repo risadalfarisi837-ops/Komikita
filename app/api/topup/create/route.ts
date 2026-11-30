@@ -74,13 +74,14 @@ export async function POST(req: Request) {
       };
 
       // Utama: QRIS Saweria nominal pas, tampil di dalam game (matikan dengan env SAWERIA_QR=off)
+      let qrError = '';
       if (process.env.SAWERIA_QR !== 'off' && rupiah >= 1000) {
         try {
           const q = await createSaweriaQr(saweriaUser, rupiah, email || 'user@komikita.app');
           await db.ref(`${COLL[kind]}/${sid}`).set(mk(rupiah, { via: 'saweria-qr', saweriaTx: q.txId }));
           const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=0&data=${encodeURIComponent(q.qrString)}`;
-          return json({ orderId: sid, qrUrl, redirectUrl: '', rupiah, provider: 'saweria-qr', expiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString() });
-        } catch (e: any) { console.error('saweria-qr gagal, pakai nominal unik:', String(e?.message || e)); }
+          return json({ orderId: sid, qrUrl, redirectUrl: '', rupiah, provider: 'saweria-qr', expiresIn: 15 * 60, expiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString() });
+        } catch (e: any) { qrError = String(e?.message || e).slice(0, 160); console.error('saweria-qr gagal, pakai nominal unik:', qrError); }
       }
 
       // Cadangan: nominal unik (harga + 100..999) dicocokkan lewat webhook Saweria
@@ -95,7 +96,7 @@ export async function POST(req: Request) {
       if (!free.length) return json({ error: 'Terlalu banyak pesanan, coba lagi beberapa menit', code: 'busy' }, 503);
       const total = free[Math.floor(Math.random() * free.length)];
       await db.ref(`${COLL[kind]}/${sid}`).set(mk(total));
-      return json({ orderId: sid, qrUrl: '', redirectUrl: `https://saweria.co/${encodeURIComponent(saweriaUser)}`, rupiah: total, provider: 'saweria' });
+      return json({ orderId: sid, qrUrl: '', redirectUrl: `https://saweria.co/${encodeURIComponent(saweriaUser)}`, rupiah: total, provider: 'saweria', qrError });
     }
 
     const orderId = `TU-${Date.now().toString(36)}-${randomBytes(4).toString('hex')}`;
@@ -138,7 +139,7 @@ export async function POST(req: Request) {
     await ref.update({ method, reference: data.reference || '' });
     // QR digambar dari qrString (tanpa library tambahan)
     const qrUrl = data.qrString ? `https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=0&data=${encodeURIComponent(data.qrString)}` : '';
-    return json({ orderId, qrUrl, redirectUrl: data.paymentUrl || '', rupiah });
+    return json({ orderId, qrUrl, redirectUrl: data.paymentUrl || '', rupiah, expiresIn: 15 * 60 });
   } catch {
     return json({ error: 'Terjadi kesalahan server', code: 'server' }, 500);
   }

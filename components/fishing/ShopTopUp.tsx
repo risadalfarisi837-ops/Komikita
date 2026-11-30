@@ -5,13 +5,14 @@ import type { CSSProperties, ReactNode } from 'react';
 
 import { getFirebase } from '@/lib/firebase-client';
 import { TOPUP_PACKS as PACKS } from '@/lib/topupPacks';
+import QrisModal from './QrisModal';
 import type { QrOrder, TopUpCurrency, TopUpPoll } from '@/lib/topupPacks';
 export type { TopUpCurrency };
 
 type BuyResult = string | QrOrder | void | Promise<string | QrOrder | void>;
 
 // Pesanan via payment gateway (Duitku): QRIS dibuat server lewat /api/topup/create, status dicek lewat /api/topup/status.
-type GwOrder = { orderId: string; qrUrl: string; rupiah: number; total: number; cur: TopUpCurrency; expiresAt?: string };
+type GwOrder = { orderId: string; qrUrl: string; rupiah: number; total: number; cur: TopUpCurrency; expiresAt?: string; ttlSec?: number; redirectUrl?: string; qrError?: string };
 
 interface Props {
   px: (n: number) => number;
@@ -58,8 +59,7 @@ export default function ShopTopUp({ px, font, initial = 'gems', gems, crystal, g
   const [busy, setBusy] = useState('');
   const [qr, setQr] = useState<GwOrder | null>(null);
   const [paid, setPaid] = useState(false);
-  const [qrMissing, setQrMissing] = useState(false);
-  const paidRef = useRef(false);
+    const paidRef = useRef(false);
   const t = THEME[cur];
 
   const token = async () => {
@@ -101,13 +101,11 @@ export default function ShopTopUp({ px, font, initial = 'gems', gems, crystal, g
       if (!r.ok) { setMsg(d?.error || 'Gagal membuat pembayaran'); setBusy(''); return; }
       paidRef.current = false;
       setPaid(false);
-      setQrMissing(false);
       if (d.qrUrl) {
-        setQr({ orderId: d.orderId, qrUrl: d.qrUrl, rupiah: d.rupiah || pk.rupiah, total: pk.amount + pk.bonus, cur, expiresAt: d.expiresAt });
+        setQr({ orderId: d.orderId, qrUrl: d.qrUrl, rupiah: d.rupiah || pk.rupiah, total: pk.amount + pk.bonus, cur, expiresAt: d.expiresAt, ttlSec: Number(d.expiresIn) || 900 });
       } else if (d.redirectUrl) {
-        // cadangan: halaman bayar Duitku, layar ini tetap memantau status
-        window.open(d.redirectUrl, '_blank');
-        setQr({ orderId: d.orderId, qrUrl: '', rupiah: pk.rupiah, total: pk.amount + pk.bonus, cur });
+        // cadangan (QRIS otomatis gagal): TIDAK dibuka otomatis, pemain memilih sendiri lewat tombol
+        setQr({ orderId: d.orderId, qrUrl: '', rupiah: d.rupiah || pk.rupiah, total: pk.amount + pk.bonus, cur, redirectUrl: d.redirectUrl, qrError: d.qrError || '' });
       }
     } catch (e: any) {
       setMsg('Gagal membuat pesanan: ' + (e?.message || 'coba lagi'));
@@ -138,7 +136,7 @@ export default function ShopTopUp({ px, font, initial = 'gems', gems, crystal, g
 
         {msg && <div style={{ flex: 'none', background: '#fde4df', color: '#9c2a18', borderBottom: '2px solid #f3b4a8', textAlign: 'center', fontWeight: 800, fontSize: px(15), padding: `${px(8)}px ${px(12)}px` }}>{msg}</div>}
         <div className="kk-scroll" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: px(14) }}>
-          {qr ? (
+          {qr && (paid || !qr.qrUrl) ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: px(10), background: '#121214', borderRadius: px(18), padding: px(12), color: '#fff' }}>
               <div style={{ borderRadius: px(20), padding: `${px(14)}px ${px(16)}px`, background: 'linear-gradient(135deg,#1565c0,#0d47a1)', boxShadow: '0 6px 24px rgba(21,101,192,.35)' }}>
                 <div style={{ fontWeight: 600, fontSize: px(14), opacity: 0.85 }}>{paid ? 'Pembayaran berhasil' : 'Menunggu pembayaran'}</div>
@@ -160,19 +158,13 @@ export default function ShopTopUp({ px, font, initial = 'gems', gems, crystal, g
                 </div>
               ) : (
                 <>
-                  {qr.qrUrl ? (
-                    <div style={{ alignSelf: 'center', background: '#fff', borderRadius: px(18), padding: px(10), width: px(250), height: px(250), display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'content-box' }}>
-                      {qrMissing
-                        ? <span style={{ color: '#333', fontWeight: 700, fontSize: px(13), textAlign: 'center' }}>QR gagal dimuat. Tutup lalu coba lagi.</span>
-                        // eslint-disable-next-line @next/next/no-img-element
-                        : <img src={qr.qrUrl} alt="QRIS" onError={() => setQrMissing(true)} style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />}
-                    </div>
-                  ) : (
-                    <div style={{ background: '#20202e', borderRadius: px(18), padding: px(14), fontWeight: 700, fontSize: px(15), textAlign: 'center' }}>Halaman Saweria dibuka di tab baru. Isi nominal PERSIS {rupiah(qr.rupiah)} (jangan dibulatkan), lalu bayar. Saldo masuk otomatis, layar ini berubah sendiri.</div>
-                  )}
+                  <div style={{ background: '#20202e', borderRadius: px(18), padding: px(14), fontWeight: 700, fontSize: px(15), textAlign: 'center', lineHeight: 1.5 }}>
+                    QRIS otomatis belum bisa dibuat. Buka halaman Saweria, isi nominal PERSIS {rupiah(qr.rupiah)} (jangan dibulatkan), lalu bayar. Saldo masuk otomatis dan layar ini berubah sendiri.
+                    {qr.redirectUrl && <button onClick={() => window.open(qr.redirectUrl, '_blank')} style={{ display: 'block', width: '100%', marginTop: px(10), border: 0, cursor: 'pointer', fontFamily: font, fontWeight: 800, fontSize: px(17), color: '#4a2f00', padding: `${px(9)}px 0`, borderRadius: px(14), background: 'linear-gradient(180deg,#ffd45a,#f5a623)' }}>Buka Saweria</button>}
+                  </div>
                   <div style={{ background: '#20202e', borderRadius: px(18), padding: px(14), fontWeight: 600, fontSize: px(14), lineHeight: 1.55, color: '#cfd2dc' }}>
-                    1. Scan QRIS dengan DANA, GoPay, OVO atau e-wallet/m-banking apa saja<br />
-                    2. Bayar sesuai nominal di atas<br />
+                    1. Buka Saweria lewat tombol di atas<br />
+                    2. Isi nominal sama persis, lalu bayar<br />
                     3. Saldo masuk otomatis, tidak perlu kirim bukti
                   </div>
                   <button onClick={() => { setQr(null); setMsg(''); }} style={{ width: '100%', border: 0, cursor: 'pointer', fontFamily: font, fontWeight: 700, fontSize: px(16), color: '#42a5f5', padding: `${px(10)}px 0`, borderRadius: px(16), background: '#20202e' }}>Kembali</button>
@@ -224,6 +216,12 @@ export default function ShopTopUp({ px, font, initial = 'gems', gems, crystal, g
           </>)}
         </div>
       </div>
+      {qr && !paid && qr.qrUrl && (
+        <QrisModal px={px} font={font} qrUrl={qr.qrUrl} amount={qr.rupiah} ttlSec={qr.ttlSec} fileName={`qris-${qr.orderId}.png`}
+          note={<>Kamu dapat <b style={{ color: '#1f7a30' }}>+{idn(qr.total)} {THEME[qr.cur].name}</b></>}
+          onClose={() => { setQr(null); setMsg(''); }}
+          onExpire={() => { setQr(null); setMsg('Waktu pembayaran habis. Pilih paket lagi untuk membuat QRIS baru.'); }} />
+      )}
     </div>
   );
 }

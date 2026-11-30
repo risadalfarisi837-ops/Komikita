@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { getFirebase, getUser } from '@/lib/leaderboard';
 import { setPremiumCache } from '@/lib/premium';
 import { formatShortId } from '@/lib/utils';
+import QrisModal from '@/components/fishing/QrisModal';
 import { PREMIUM_PLANS, getPremiumPlan, hematPersen, type PremiumPlanId } from '@/lib/premiumPlans';
 
 const TITLE = 'Wibuku Premium';
@@ -45,7 +46,7 @@ export default function PremiumPage() {
   const [busy, setBusy] = useState(false);
   const [until, setUntil] = useState(0);
   const [me, setMe] = useState<{ name: string; photo: string; id: string } | null>(null);
-  const [pay, setPay] = useState<null | { orderId: string; amount: number; plan: Plan; createdAt: number; before: number; claimed: boolean; qrUrl?: string; redirectUrl?: string }>(null);
+  const [pay, setPay] = useState<null | { orderId: string; amount: number; plan: Plan; createdAt: number; before: number; claimed: boolean; qrUrl?: string; redirectUrl?: string; ttlSec?: number }>(null);
   const [payState, setPayState] = useState<'wait' | 'ok' | 'rejected' | 'expired'>('wait');
   const [qrMissing, setQrMissing] = useState(false);
   const [payName, setPayName] = useState('');
@@ -89,8 +90,7 @@ export default function PremiumPage() {
       const r = await fetch('/api/topup/create', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk }, body: JSON.stringify({ kind: 'premium', planId: plan }) });
       const d: any = await r.json().catch(() => ({}));
       if (!r.ok) { setMsg(d?.error || 'Gagal membuat pembayaran'); setBusy(false); return; }
-      setPay({ orderId: d.orderId, amount: d.rupiah || paket.harga, plan, createdAt: Date.now(), before: until, claimed: false, qrUrl: d.qrUrl || '', redirectUrl: d.redirectUrl || '' });
-      if (!d.qrUrl && d.redirectUrl) window.open(d.redirectUrl, '_blank');
+      setPay({ orderId: d.orderId, amount: d.rupiah || paket.harga, plan, createdAt: Date.now(), before: until, claimed: false, qrUrl: d.qrUrl || '', redirectUrl: d.redirectUrl || '', ttlSec: Number(d.expiresIn) || 900 });
       setPayState('wait');
       setQrMissing(false);
     } catch (e: any) { setMsg('Gagal membuat pesanan: ' + (e?.message || 'coba lagi')); }
@@ -191,7 +191,12 @@ export default function PremiumPage() {
       {(msg || busy) && <div style={{ textAlign: 'center', color: GOLD, fontSize: S(34), lineHeight: S(46), fontWeight: 700, padding: `${S(36)} ${S(60)} 0` }}>{busy ? 'Membuat pembayaran…' : msg}</div>}
 
       {/* Lembar pembayaran manual (QRIS + nominal unik) */}
-      {pay && (
+      {pay && payState === 'wait' && pay.qrUrl && (
+        <QrisModal px={(n) => n} font="inherit" fixed qrUrl={pay.qrUrl} amount={pay.amount} ttlSec={pay.ttlSec} title="Scan QRIS" fileName={`qris-${pay.orderId}.png`}
+          note={<>Komikita Premium · {getPremiumPlan(pay.plan)?.nama}</>}
+          onClose={() => setPay(null)} onExpire={() => setPayState('expired')} />
+      )}
+      {pay && !(payState === 'wait' && pay.qrUrl) && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 80, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
           <div onClick={() => payState !== 'ok' && setPay(null)} style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,.65)' }} />
           <div style={{ position: 'relative', background: '#16151A', borderRadius: '28px 28px 0 0', padding: '16px 20px 28px', width: 'min(100%, 448px)', margin: '0 auto', textAlign: 'center', maxHeight: '92vh', overflowY: 'auto' }}>
@@ -217,7 +222,7 @@ export default function PremiumPage() {
                   {pay.qrUrl && !qrMissing
                     // eslint-disable-next-line @next/next/no-img-element
                     ? <img src={pay.qrUrl} alt="QRIS" onError={() => setQrMissing(true)} style={{ width: '100%', objectFit: 'contain' }} />
-                    : <span style={{ color: '#333', fontWeight: 700, fontSize: 14 }}>{pay.redirectUrl ? (/saweria\.co/.test(pay.redirectUrl || '') ? 'Halaman Saweria dibuka. Isi nominal PERSIS Rp ' + pay.amount.toLocaleString('id-ID') : 'Selesaikan pembayaran di halaman Duitku yang terbuka.') : 'QR gagal dimuat.'}</span>}
+                    : <span style={{ color: '#333', fontWeight: 700, fontSize: 14 }}>{pay.redirectUrl ? (/saweria\.co/.test(pay.redirectUrl || '') ? 'QRIS otomatis belum bisa dibuat. Buka Saweria, isi nominal PERSIS Rp ' + pay.amount.toLocaleString('id-ID') : 'Selesaikan pembayaran di halaman Duitku yang terbuka.') : 'QR gagal dimuat.'}</span>}
                 </div>
                 {pay.redirectUrl && <button onClick={() => window.open(pay.redirectUrl, '_blank')} style={{ marginTop: 12, width: '100%', height: 46, borderRadius: 23, border: 0, background: GOLD, color: '#2A2208', fontSize: 16, fontWeight: 800 }}>{/saweria\.co/.test(pay.redirectUrl || '') ? 'Buka Saweria' : 'Buka halaman bayar Duitku'}</button>}
                 <div style={{ color: '#D6D4DE', fontSize: 14.5, fontWeight: 700, lineHeight: 1.5, marginTop: 12, textAlign: 'left' }}>
