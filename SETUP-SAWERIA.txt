@@ -14,3 +14,9 @@ SETUP TOP UP OTOMATIS VIA SAWERIA (Komikita)
 
 Cara kerja: server bikin pesanan pending dengan nominal unik (harga + 100..999),
 user bayar PERSIS nominal itu di Saweria, webhook mencocokkan nominal -> saldo/item masuk otomatis.
+
+
+--- UPDATE: QRIS tampil di dalam game (nominal pas) ---
+- Memakai library tidak resmi `qris-saweria` (sudah ada di package.json, Vercel install otomatis).
+- Kalau library gagal, otomatis pakai alur lama (nominal unik + halaman Saweria). Penyebabnya tercatat di Vercel > Logs: "saweria-qr gagal".
+- Matikan fitur QR dengan env SAWERIA_QR=off.

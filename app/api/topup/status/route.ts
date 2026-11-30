@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { createHash } from 'crypto';
 import { adminAuth, adminDb } from '@/lib/firebase-admin';
 import { settleOrder } from '@/lib/topupSettle';
+import { saweriaPaid } from '@/lib/saweriaQr';
+import { settleSaweria } from '@/lib/saweriaSettle';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -31,7 +33,16 @@ export async function GET(req: Request) {
       if (!o || o.uid !== uid) return json({ error: 'Order tidak ditemukan' }, 404);
       if (o.status === 'approved') return json({ status: 'paid' });
       if (o.status === 'rejected') return json({ status: 'failed' });
-      return json({ status: Date.now() - Number(o.createdAt || 0) > 30 * 60 * 1000 ? 'failed' : 'pending' });
+      const isQr = o.via === 'saweria-qr' && o.saweriaTx;
+      if (isQr) {
+        // QR nominal pas: tanya Saweria apakah sudah dibayar, lalu masukkan hadiah (webhook jadi cadangan)
+        try {
+          if (await saweriaPaid(String(o.saweriaTx))) await settleSaweria(db, String(o.saweriaTx), Number(o.amount));
+        } catch { /* coba lagi di putaran berikutnya */ }
+        const o2 = (await db.ref(`${coll}/${orderId}`).get()).val();
+        if (o2?.status === 'approved') return json({ status: 'paid' });
+      }
+      return json({ status: Date.now() - Number(o.createdAt || 0) > (isQr ? 16 : 30) * 60 * 1000 ? 'failed' : 'pending' });
     }
 
     if (!merchantCode || !apiKey) return json({ error: 'Server belum dikonfigurasi' }, 503);

@@ -38,16 +38,20 @@ export async function settleSaweria(db: any, donationId: string, amount: number)
 
   const now = Date.now();
   const hits: { kind: Kind; id: string; o: any }[] = [];
+  const txHits: { kind: Kind; id: string; o: any }[] = [];
   for (const kind of Object.keys(COLL) as Kind[]) {
     const snap = await db.ref(COLL[kind]).orderByChild('status').equalTo('pending').get();
     snap.forEach((c: any) => {
       const o = c.val() || {};
+      // pesanan QR (nominal pas) dicocokkan lewat ID transaksi, bukan nominal, supaya tidak tertukar antar pengguna
+      if (o.via === 'saweria-qr') { if (donationId && o.saweriaTx === donationId) txHits.push({ kind, id: String(c.key), o }); return; }
       if (Number(o.amount) === amount && now - Number(o.createdAt || 0) < PROMO_TTL + 10 * 60 * 1000) hits.push({ kind, id: String(c.key), o });
     });
   }
-  if (hits.length === 0) return { ok: false, reason: 'no_match' };
-  if (hits.length > 1) return { ok: false, reason: 'ambiguous', detail: hits.map((h) => h.id).join(',') }; // biar admin yang cocokkan manual
-  const { kind, id, o } = hits[0];
+  const pick = txHits.length ? txHits : hits;
+  if (pick.length === 0) return { ok: false, reason: 'no_match' };
+  if (pick.length > 1) return { ok: false, reason: 'ambiguous', detail: pick.map((h) => h.id).join(',') }; // biar admin yang cocokkan manual
+  const { kind, id, o } = pick[0];
 
   // rebut pesanan secara atomik: pending -> approved
   const flip = await db.ref(`${COLL[kind]}/${id}/status`).transaction((c: any) => (c === 'pending' ? 'approved' : undefined));

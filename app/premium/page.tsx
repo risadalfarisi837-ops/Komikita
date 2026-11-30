@@ -228,7 +228,7 @@ export default function PremiumPage() {
                   </>) : (<>
                     1. Scan QRIS dengan DANA, GoPay, OVO atau e-wallet/m-banking apa saja<br />
                     2. Bayar sesuai nominal di atas<br />
-                    Pembayaran terdeteksi otomatis lewat Duitku, Premium langsung aktif dan layar ini berubah sendiri.
+                    Pembayaran terdeteksi otomatis, Premium langsung aktif dan layar ini berubah sendiri.
                   </>)}
                 </div>
                 <div style={{ marginTop: 14, color: '#6FD6B2', fontWeight: 800, fontSize: 16 }}>Menunggu pembayaran…</div>

@@ -4,6 +4,7 @@ import { adminAuth, adminDb } from '@/lib/firebase-admin';
 import { findPack } from '@/lib/topupPacks';
 import { PROMO_PACKS, isPromoPackId, rewardText } from '@/lib/promoPacks';
 import { getPremiumPlan } from '@/lib/premiumPlans';
+import { createSaweriaQr } from '@/lib/saweriaQr';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -60,9 +61,29 @@ export async function POST(req: Request) {
     }
 
     if (useSaweria) {
-      // Nominal unik (harga + 100..999) jadi kunci pencocokan donasi Saweria -> /api/saweria/[secret] -> lib/saweriaSettle.ts
       const db = adminDb();
       const COLL = { topup: 'topupOrders', promo: 'promoOrders', premium: 'premiumOrders' } as const;
+      const tag = kind === 'topup' ? 'T' : kind === 'promo' ? 'P' : 'M';
+      const sid = `SW${tag}-${Date.now().toString(36)}-${randomBytes(4).toString('hex')}`;
+      const mk = (total: number, extra: Record<string, unknown> = {}) => {
+        const data: Record<string, unknown> = { uid, name: uname || email || uid, status: 'pending', createdAt: Date.now(), amount: total, rupiah, ...extra };
+        if (kind === 'topup') Object.assign(data, { currency, packId: (record as any).packId, gain: Number((record as any).amount) + Number((record as any).bonus) });
+        else if (kind === 'promo') Object.assign(data, { pack: (record as any).pack });
+        else Object.assign(data, { plan: (record as any).plan });
+        return data;
+      };
+
+      // Utama: QRIS Saweria nominal pas, tampil di dalam game (matikan dengan env SAWERIA_QR=off)
+      if (process.env.SAWERIA_QR !== 'off' && rupiah >= 1000) {
+        try {
+          const q = await createSaweriaQr(saweriaUser, rupiah, email || 'user@komikita.app');
+          await db.ref(`${COLL[kind]}/${sid}`).set(mk(rupiah, { via: 'saweria-qr', saweriaTx: q.txId }));
+          const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=0&data=${encodeURIComponent(q.qrString)}`;
+          return json({ orderId: sid, qrUrl, redirectUrl: '', rupiah, provider: 'saweria-qr', expiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString() });
+        } catch (e: any) { console.error('saweria-qr gagal, pakai nominal unik:', String(e?.message || e)); }
+      }
+
+      // Cadangan: nominal unik (harga + 100..999) dicocokkan lewat webhook Saweria
       const used = new Set<number>();
       const since = Date.now() - 25 * 60 * 60 * 1000;
       for (const c of Object.values(COLL)) {
@@ -73,13 +94,7 @@ export async function POST(req: Request) {
       for (let k = 100; k <= 999; k++) if (!used.has(rupiah + k)) free.push(rupiah + k);
       if (!free.length) return json({ error: 'Terlalu banyak pesanan, coba lagi beberapa menit', code: 'busy' }, 503);
       const total = free[Math.floor(Math.random() * free.length)];
-      const tag = kind === 'topup' ? 'T' : kind === 'promo' ? 'P' : 'M';
-      const sid = `SW${tag}-${Date.now().toString(36)}-${randomBytes(4).toString('hex')}`;
-      const data: Record<string, unknown> = { uid, name: uname || email || uid, status: 'pending', createdAt: Date.now(), amount: total, rupiah };
-      if (kind === 'topup') Object.assign(data, { currency, packId: (record as any).packId, gain: Number((record as any).amount) + Number((record as any).bonus) });
-      else if (kind === 'promo') Object.assign(data, { pack: (record as any).pack });
-      else Object.assign(data, { plan: (record as any).plan });
-      await db.ref(`${COLL[kind]}/${sid}`).set(data);
+      await db.ref(`${COLL[kind]}/${sid}`).set(mk(total));
       return json({ orderId: sid, qrUrl: '', redirectUrl: `https://saweria.co/${encodeURIComponent(saweriaUser)}`, rupiah: total, provider: 'saweria' });
     }
 

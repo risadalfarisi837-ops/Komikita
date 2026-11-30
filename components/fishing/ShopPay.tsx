@@ -113,7 +113,7 @@ export default function ShopPay({ px, font, packId, onClose, onPaid }: Props) {
                     ? <img src={order.qrUrl} alt="QRIS" onError={() => setQrMissing(true)} style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
                     : <span style={{ color: '#333', fontWeight: 700, fontSize: px(13), textAlign: 'center' }}>{order.redirectUrl ? `Di halaman Saweria, isi nominal PERSIS Rp ${idn(order.amount)}` : 'QR gagal dimuat'}</span>}
                 </div>
-                <div style={{ fontWeight: 800, fontSize: px(14), color: '#8a6d4a', marginTop: px(6) }}>QRIS · Duitku</div>
+                <div style={{ fontWeight: 800, fontSize: px(14), color: '#8a6d4a', marginTop: px(6) }}>QRIS</div>
               </div>
 
               <div style={{ flex: '1 1 340px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: px(6) }}>
