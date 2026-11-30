@@ -88,6 +88,42 @@ for (let y = 0; y < SH; y++) {
   }
 }
 
+// ---- Versi HD: sprite yang sama diperhalus 2x (Scale2x/EPX) supaya diagonal & lengkungan tidak bergerigi, tampilan tetap sama ----
+// Dipakai kalau kanvas karakter beresolusi 2x (lihat drawPlayer di art.ts); kalau tidak, pakai sprite 1x lama.
+let HR = 1;
+export function setHiRes(k: number) { HR = k; }
+const SW2 = SW * 2, SH2 = SH * 2;
+const ROWS2: string[] = (() => {
+  const at = (x: number, y: number) => (x < 0 || y < 0 || x >= SW || y >= SH ? '.' : ROWS[y][x] || '.');
+  const out: string[][] = Array.from({ length: SH2 }, () => new Array(SW2).fill('.'));
+  for (let y = 0; y < SH; y++) {
+    for (let x = 0; x < SW; x++) {
+      const P = at(x, y), A = at(x, y - 1), B = at(x + 1, y), C = at(x - 1, y), D = at(x, y + 1);
+      let p1 = P, p2 = P, p3 = P, p4 = P;
+      if (C === A && C !== D && A !== B) p1 = A;
+      if (A === B && A !== C && B !== D) p2 = B;
+      if (D === C && D !== B && C !== A) p3 = C;
+      if (B === D && B !== A && D !== C) p4 = D;
+      out[y * 2][x * 2] = p1; out[y * 2][x * 2 + 1] = p2;
+      out[y * 2 + 1][x * 2] = p3; out[y * 2 + 1][x * 2 + 1] = p4;
+    }
+  }
+  return out.map((r) => r.join(''));
+})();
+const LEG_ROW2 = LEG_ROW * 2, LEG_SPLIT2 = LEG_SPLIT * 2;
+const RUNS2: Run[] = [];
+for (let y = 0; y < SH2; y++) {
+  let x = 0;
+  while (x < SW2) {
+    const c = ROWS2[y][x];
+    if (c === '.') { x++; continue; }
+    let w = 1;
+    while (x + w < SW2 && ROWS2[y][x + w] === c && !(y >= LEG_ROW2 && x + w === LEG_SPLIT2)) w++;
+    RUNS2.push({ x, y, w, c, leg: y < LEG_ROW2 ? 0 : x < LEG_SPLIT2 ? 1 : 2 });
+    x += w;
+  }
+}
+
 // Warna bawaan Lemari (kalau masih ini, pakai warna asli referensi)
 const DEF_HAIR = ['#5a3a28', '#6b4426'], DEF_SKIN = '#fbd5bb', DEF_SHIRT = '#2f6fd0';
 const palCache = new WeakMap<Pal, Record<string, string>>();
@@ -126,6 +162,32 @@ export function drawHunterBody(ctx: CanvasRenderingContext2D, ox: number, oy: nu
   const px = (rx: number, ry: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(left + rx, top + ry, w, h); };
   const sx = (x: number, w: number) => (mirror ? x : SW - x - w);
 
+  if (HR > 1) {
+    // gerakan halus: badan condong & goyang pelan (kepala paling jauh, kaki tetap), kaki mengayun depan-belakang dari pinggul
+    // dan terangkat mulus, semua dikuantisasi ke 1/2 piksel supaya tetap tajam
+    const q = (v: number) => Math.round(v * 2) / 2;
+    const sn = moving ? Math.sin(th) : 0;
+    const now = performance.now() / 1000;
+    const sway = moving ? sn * 0.7 : Math.sin(now * 1.3) * 0.35;
+    const swing = mirror ? sn * 1.6 : 0;
+    const dirSign = mirror ? 1 : -1;
+    const hA = moving ? Math.max(0, cs) * 1.6 : 0, hB = moving ? Math.max(0, -cs) * 1.6 : 0;
+    for (const r of RUNS2) {
+      let dx = 0, dy = 0;
+      if (r.leg === 0) {
+        dx = sway * ((LEG_ROW2 - r.y) / LEG_ROW2) * dirSign;
+        dy = ub;
+      } else {
+        const t = (r.y - LEG_ROW2 + 1) / (SH2 - LEG_ROW2);
+        const front = r.leg === 1 ? (mirror ? 1 : -1) : (mirror ? -1 : 1);
+        dx = swing * front * t * dirSign;
+        dy = -(r.leg === 1 ? (mirror ? hA : hB) : (mirror ? hB : hA));
+      }
+      const x2 = mirror ? r.x : SW2 - r.x - r.w;
+      ctx.fillStyle = cols[r.c];
+      ctx.fillRect(left + x2 / 2 + q(dx), top + r.y / 2 + q(dy), r.w / 2, 0.5);
+    }
+  } else
   for (const r of RUNS) {
     const lift = r.leg === 1 ? (mirror ? liftA : liftB) : r.leg === 2 ? (mirror ? liftB : liftA) : 0;
     const dy = r.leg === 0 ? ub : -lift;

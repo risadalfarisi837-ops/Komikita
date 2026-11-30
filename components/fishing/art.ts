@@ -5,7 +5,7 @@ import type { MutationId } from '@/lib/weather';
 import { FISH_ART } from './fishArt';
 import type { FishArt } from './fishArt';
 import { drawLeoBody } from './leoSprite';
-import { drawHunterBody } from './hunterSprite';
+import { drawHunterBody, setHiRes } from './hunterSprite';
 
 export const TILE = 16;
 export type Dir = 'down' | 'up' | 'left' | 'right';
@@ -53,9 +53,10 @@ function mk(w: number, h: number): HTMLCanvasElement {
   c.height = h;
   return c;
 }
+let PSCALE = 1; // skala kanvas karakter (2 = HD, diisi drawPlayer)
 function R(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, col: string) {
   ctx.fillStyle = col;
-  ctx.fillRect(Math.round(x), Math.round(y), w, h);
+  ctx.fillRect(Math.round(x * PSCALE) / PSCALE, Math.round(y * PSCALE) / PSCALE, w, h); // PSCALE=1 normal, 2 saat karakter HD
 }
 
 
@@ -1799,20 +1800,24 @@ export const PAL_BAYU: Pal = { skin: '#e2b48a', skinD: '#c4936a', hair: '#d9d6cf
 
 export function drawPlayerRaw(ctx: CanvasRenderingContext2D, x: number, y: number, dir: Dir, moving: boolean, step: number, rod: boolean, rodShake = 0, pal: Pal = PAL_PLAYER, rodId = 'default', hold = false, armsUp = false) {
   // sprite 20x30 piksel gaya CHIBI: kepala besar bulat (14 lebar), badan gemuk bulat, tangan & kaki pendek mungil. Kaki menapak di y-1.
-  const ox = Math.round(x) - 10;
-  const oy = Math.round(y) - 30;
+  const K = PSCALE;
+  const qq = (v: number) => Math.round(v * K) / K; // posisi sub-piksel (1/K) kalau kanvas HD, bulat kalau biasa
+  const ox = qq(x) - 10;
+  const oy = qq(y) - 30;
   // animasi jalan: satu siklus langkah 0.64 detik. Kaki mengayun & terangkat bergantian, lengan berayun berlawanan,
   // badan naik-turun tiap langkah. Saat diam: badan "bernapas" naik-turun pelan.
   const th = moving ? (step * Math.PI * 2) / 0.64 : 0;
   const sn = moving ? Math.sin(th) : 0, cs = moving ? Math.cos(th) : 0;
-  const ub = moving ? (Math.abs(cs) > 0.55 ? -1 : 0) : (Math.sin(performance.now() / 1000 * 2.4) > 0.3 ? 1 : 0); // offset badan atas (kepala, perut, lengan)
+  const ub = K > 1
+    ? qq(moving ? -Math.abs(cs) * 1.3 : (Math.sin(performance.now() / 1000 * 2.4) + 1) * 0.45) // HD: naik-turun mulus
+    : moving ? (Math.abs(cs) > 0.55 ? -1 : 0) : (Math.sin(performance.now() / 1000 * 2.4) > 0.3 ? 1 : 0); // offset badan atas (kepala, perut, lengan)
   drawShadow(ctx, x, y - 1, 8, 2.6, 0.28);
   const flip = dir === 'right';
   ctx.save();
   if (flip) {
-    ctx.translate(Math.round(x), 0);
+    ctx.translate(qq(x), 0);
     ctx.scale(-1, 1);
-    ctx.translate(-Math.round(x), 0);
+    ctx.translate(-qq(x), 0);
   }
   const o = (cx: number, cy: number, w: number, h: number, c: string) => R(ctx, ox + cx, oy + cy, w, h, c);
   const u = (cx: number, cy: number, w: number, h: number, c: string) => R(ctx, ox + cx, oy + cy + ub, w, h, c); // bagian badan atas ikut ub
@@ -3371,24 +3376,32 @@ export function drawBigTree(ctx: CanvasRenderingContext2D, p: Prop) { drawBaked(
 let pScratch: HTMLCanvasElement | null = null;
 let pOutline: HTMLCanvasElement | null = null;
 const PS_W = 80, PS_H = 80, PS_AX = 40, PS_AY = 60;
+const PS_K = 2; // karakter digambar 2x lebih rapat (HD), lalu diperkecil lagi saat ditempel ke dunia
+const OUT_DIRS: [number, number][] = [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [1, -1], [-1, 1], [1, 1]];
 export function drawPlayer(ctx: CanvasRenderingContext2D, x: number, y: number, dir: Dir, moving: boolean, step: number, rod: boolean, rodShake = 0, pal: Pal = PAL_PLAYER, rodId = 'default', hold = false, armsUp = false) {
   if (!ART_FX.outline) { drawPlayerRaw(ctx, x, y, dir, moving, step, rod, rodShake, pal, rodId, hold, armsUp); return; }
-  if (!pScratch) { pScratch = mk(PS_W, PS_H); pOutline = mk(PS_W, PS_H); }
+  if (!pScratch) { pScratch = mk(PS_W * PS_K, PS_H * PS_K); pOutline = mk(PS_W * PS_K, PS_H * PS_K); }
+  const SWK = PS_W * PS_K, SHK = PS_H * PS_K;
   const sc = pScratch.getContext('2d') as CanvasRenderingContext2D;
   const oc = (pOutline as HTMLCanvasElement).getContext('2d') as CanvasRenderingContext2D;
   sc.setTransform(1, 0, 0, 1, 0, 0);
-  sc.clearRect(0, 0, PS_W, PS_H);
+  sc.clearRect(0, 0, SWK, SHK);
+  sc.setTransform(PS_K, 0, 0, PS_K, 0, 0);
   sc.imageSmoothingEnabled = false;
   const rx = Math.round(x), ry = Math.round(y);
-  drawPlayerRaw(sc, PS_AX + (x - rx), PS_AY + (y - ry), dir, moving, step, rod, rodShake, pal, rodId, hold, armsUp);
+  PSCALE = PS_K; setHiRes(PS_K);
+  try { drawPlayerRaw(sc, PS_AX + (x - rx), PS_AY + (y - ry), dir, moving, step, rod, rodShake, pal, rodId, hold, armsUp); }
+  finally { PSCALE = 1; setHiRes(1); }
+  sc.setTransform(1, 0, 0, 1, 0, 0);
+  oc.setTransform(1, 0, 0, 1, 0, 0);
   oc.globalCompositeOperation = 'source-over';
-  oc.clearRect(0, 0, PS_W, PS_H);
-  oc.drawImage(pScratch, -1, 0); oc.drawImage(pScratch, 1, 0); oc.drawImage(pScratch, 0, -1); oc.drawImage(pScratch, 0, 1);
+  oc.clearRect(0, 0, SWK, SHK);
+  for (const [dx, dy] of OUT_DIRS) oc.drawImage(pScratch, dx, dy); // garis tepi tipis 1 piksel (di grid 2x), sudut lebih halus
   oc.globalCompositeOperation = 'source-in';
   oc.fillStyle = '#14110f';
-  oc.fillRect(0, 0, PS_W, PS_H);
+  oc.fillRect(0, 0, SWK, SHK);
   oc.globalCompositeOperation = 'source-over';
   const dx = rx - PS_AX, dy = ry - PS_AY;
-  ctx.drawImage(pOutline as HTMLCanvasElement, dx, dy);
-  ctx.drawImage(pScratch, dx, dy);
+  ctx.drawImage(pOutline as HTMLCanvasElement, dx, dy, PS_W, PS_H);
+  ctx.drawImage(pScratch, dx, dy, PS_W, PS_H);
 }
