@@ -1562,6 +1562,7 @@ export class FishingEngine {
 
     // siluet ikan hitam
     const fy = ypx(r.fishPos);
+    const fishK = (mw * 0.95) / 44; // siluet ikan hampir selebar bar (sebelumnya 0.5 = kekecilan, susah dilihat); 44 = lebar sprite ikan
     if (this.fish) {
       const anyCtx = ctx as CanvasRenderingContext2D & { filter?: string };
       const hasF = 'filter' in anyCtx && !this.lowFx;
@@ -1572,11 +1573,11 @@ export class FishingEngine {
         for (let i = 0; i < 2; i++) {
           const dy = clamp(r.fishPos + Math.sin(r.time * (3 + i * 1.7) + i * 2.1) * 32, 4, 96);
           ctx.globalAlpha = 0.55;
-          drawFish(ctx, this.fish.species, mx + mw / 2, ypx(dy), 0.5, 0, false);
+          drawFish(ctx, this.fish.species, mx + mw / 2, ypx(dy), fishK, 0, false);
         }
       }
       ctx.globalAlpha = this.lowFx ? 0.35 : fogA;
-      drawFish(ctx, this.fish.species, mx + mw / 2, fy, 0.5, 0, false);
+      drawFish(ctx, this.fish.species, mx + mw / 2, fy, fishK, 0, false);
       ctx.globalAlpha = 1;
       if (hasF) anyCtx.filter = 'none';
       else if (this.lowFx) ctx.globalAlpha = 1;
