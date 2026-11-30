@@ -126,6 +126,7 @@ export class FishingEngine {
   private holding = false;
   private reel: Reel = { fishPos: 50, fishTarget: 50, tNext: 0, zone: 30, zoneV: 0, zoneH: 28, prog: 30, time: 0, diff: 1 };
   private catchT = 0;
+  private pullK = 0; // seberapa jauh ikan sudah ditarik mendekat ke karakter (0..~0.45), naik pelan mengikuti bar kemajuan
   private reelRip = 0;
   private nearShopNow = false;
   private ripples: Ripple[] = [];
@@ -572,7 +573,8 @@ export class FishingEngine {
     const gk: Partial<Record<Rarity, number>> = { legendary: 1, mythic: 1.2, divine: 1.4, secret: 1.6 };
     const k = gk[this.fish.species.rarity];
     if (k) this.reel.gm = { k, mode: 'idle', t: 0, next: 2.4 / k, slot: 0, toSlot: 0, fx: 0, name: '', fake: false, pend: '', burst: 0, shake: 0, invert: 0, shrink: 0, fog: 0, wave: 0, twin: 0, msg: 'Siap!', msgT: 1.1, msgAge: 0, flash: 0, line: 0, zh0: this.reel.zoneH };
-    if (this.reel.gm) this.reel.prog = 15; // mulai dari bawah, bukan sepertiga bar
+    this.pullK = 0;
+    if (this.reel.gm) { this.reel.prog = 15; this.reel.zoneH *= 0.72; this.reel.gm.zh0 = this.reel.zoneH; } // mulai dari bawah & zona hijau lebih sempit (menantang)
     this.holding = true;
     this.setPhase('reel');
   }
@@ -697,9 +699,16 @@ export class FishingEngine {
   }
 
   // joran naga: naga muncul saat ikan ditangkap, jadi tahap menangkap sedikit lebih lama
+  /** Titik tempat ikan/umpan berada: dari titik gigitan, ditarik pelan ke arah karakter sesuai kemajuan tarikan. */
+  private pullPoint(): { x: number; y: number } {
+    const tg = this.target;
+    if (!tg) return { x: this.px, y: this.py };
+    return { x: tg.wx + (this.px - tg.wx) * this.pullK, y: tg.wy + (this.py - 14 - tg.wy) * this.pullK };
+  }
+
   private catchDur() {
     const kd = rodCatchKind(this.profile.rodId || 'default');
-    return kd === 'dragon' || kd === 'seadragon' ? 1.4 : kd === 'tentacle' ? 1.1 : 0.9;
+    return kd === 'dragon' || kd === 'seadragon' ? 2.1 : kd === 'tentacle' ? 1.8 : 1.6; // pelan: ikan ditarik sampai ke tangan dulu baru dihitung tertangkap
   }
 
   private inputVec(): { x: number; y: number } {
@@ -884,14 +893,16 @@ export class FishingEngine {
     const inZone = r.fishPos >= r.zone && r.fishPos <= r.zone + r.zoneH;
     const e = this.ease;
     // ikan legendary ke atas (punya meter Tali): bar ngisi jauh lebih lambat (~0.4x, makin sulit di tier atas) dan turunnya sedikit lebih cepat
-    const slow = r.gm ? 0.42 / (1 + 0.15 * (r.gm.k - 1)) : 1;
-    r.prog = clamp(r.prog + (inZone ? 24 * (1 + 0.3 * e) * slow : -(12 + 6 * r.diff) * (1 - 0.3 * e) * (r.gm ? 1.1 : 1)) * dt, 0, 100);
+    const slow = r.gm ? 0.45 / (1 + 0.15 * (r.gm.k - 1)) : 1;
+    r.prog = clamp(r.prog + (inZone ? 24 * (1 + 0.3 * e) * slow : -(12 + 6 * r.diff) * (1 - 0.3 * e) * (r.gm ? 0.5 : 1)) * dt, 0, 100); // bar kuning turunnya dipelankan supaya tidak cepat habis
+    this.pullK += (0.45 * (r.prog / 100) - this.pullK) * Math.min(1, 2.2 * dt); // ikan ditarik mendekat pelan-pelan
 
     this.reelRip -= dt;
     if (this.reelRip <= 0) {
       this.reelRip = 0.22;
-      this.ripples.push({ x: this.target.wx + (Math.random() - 0.5) * 8, y: this.target.wy + (Math.random() - 0.5) * 4, t: 0.2 });
-      if (inZone) this.splash(this.target.wx, this.target.wy, 2);
+      const pp = this.pullPoint();
+      this.ripples.push({ x: pp.x + (Math.random() - 0.5) * 8, y: pp.y + (Math.random() - 0.5) * 4, t: 0.2 });
+      if (inZone) this.splash(pp.x, pp.y, 2);
     }
 
     if (r.prog >= 100) {
@@ -1058,9 +1069,19 @@ export class FishingEngine {
       showBobber = true;
       drawBobber(ctx, bx, by, 0, this.profile.rodId || 'default');
     } else if (tg && ph === 'reel') {
-      bx = tg.wx; by = tg.wy;
+      const pp = this.pullPoint();
+      bx = pp.x; by = pp.y;
       const rk = rodCatchKind(this.profile.rodId || 'default');
-      if (rk === 'dragon' || rk === 'seadragon') drawDragonPeek(ctx, tg.wx + 12, tg.wy + 2, t, rk);
+      if (rk === 'dragon' || rk === 'seadragon') drawDragonPeek(ctx, bx + 12, by + 2, t, rk);
+      if (this.fish) { // bayangan ikan di dalam air ikut ditarik mendekat
+        const ac = ctx as CanvasRenderingContext2D & { filter?: string };
+        const hf = 'filter' in ac && !this.lowFx;
+        if (hf) ac.filter = 'brightness(0)';
+        ctx.globalAlpha = this.lowFx ? 0.2 : 0.3;
+        drawFish(ctx, this.fish.species, bx, by + 1, 0.42, Math.sin(t * 7) * 0.12, this.px < bx);
+        ctx.globalAlpha = 1;
+        if (hf) ac.filter = 'none';
+      }
     }
 
     // objek berurutan menurut y
@@ -1132,15 +1153,16 @@ export class FishingEngine {
     if (ph === 'catching' && tg && this.fish) {
       const k = Math.min(1, this.catchT / this.catchDur());
       const kind = rodCatchKind(this.profile.rodId || 'default');
+      const sp0 = this.pullPoint(); // mulai dari posisi ikan terakhir saat ditarik
       if (kind === 'dragon' || kind === 'seadragon') {
         // naga muncul dari air, menggigit ikan lalu melengkung ke karakter
-        const [hx, hy] = drawDragon(ctx, tg.wx, tg.wy, this.px, this.py - 14, k, t, kind);
+        const [hx, hy] = drawDragon(ctx, sp0.x, sp0.y, this.px, this.py - 14, k, t, kind);
         const sgn = this.px >= tg.wx ? 1 : -1;
         drawFish(ctx, this.fish.species, hx + sgn * 8, hy + 1, 0.4, -0.3 * sgn + Math.sin(t * 14) * 0.15, this.px < tg.wx, this.fishMut);
       } else {
-        const x = tg.wx + (this.px - tg.wx) * k;
-        const y = tg.wy + (this.py - 14 - tg.wy) * k - Math.sin(k * Math.PI) * 26;
-        if (kind === 'tentacle') drawTentacles(ctx, tg.wx, tg.wy, x, y, k, t);
+        const x = sp0.x + (this.px - sp0.x) * k;
+        const y = sp0.y + (this.py - 14 - sp0.y) * k - Math.sin(k * Math.PI) * 26;
+        if (kind === 'tentacle') drawTentacles(ctx, sp0.x, sp0.y, x, y, k, t);
         drawFish(ctx, this.fish.species, x, y, 0.55, -0.9 + k * 1.8 + Math.sin(k * 20) * 0.1, this.px < tg.wx, this.fishMut);
       }
     }
