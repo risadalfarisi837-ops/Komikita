@@ -2402,8 +2402,8 @@ export const FISH_H = 28;
 const fishCache = new Map<string, HTMLCanvasElement>();
 
 // Ikan gambar asli (PNG transparan di /public/fish), bukan piksel buatan. Kanvas 4x kotak ikan biasa, gambar dimuat async.
-export const IMG_FISH: Record<string, string> = { hiurahang: '/fish/hiurahang.png', pausfosil: '/fish/pausfosil.png' };
-const IMG_SCALE = 4;
+export const IMG_FISH: Record<string, string> = { hiurahang: '/fish/hiurahang.png', pausfosil: '/fish/pausfosil.png', pausretak: '/fish/pausretak.png' };
+const IMG_SCALE = 12; // kanvas besar (HD) supaya piksel gambar tetap tajam saat ikan digedein
 function imageFish(id: string, url: string): HTMLCanvasElement {
   const c = mk(FISH_W * IMG_SCALE, FISH_H * IMG_SCALE);
   const g = c.getContext('2d') as CanvasRenderingContext2D;
@@ -2416,8 +2416,7 @@ function imageFish(id: string, url: string): HTMLCanvasElement {
       const pad = 2 * IMG_SCALE;
       const k = Math.min((c.width - pad * 2) / im.width, (c.height - pad * 2) / im.height);
       const w = im.width * k, h = im.height * k;
-      g.imageSmoothingEnabled = true;
-      g.imageSmoothingQuality = 'high';
+      g.imageSmoothingEnabled = false; // piksel tajam, tidak blur
       g.drawImage(im, (c.width - w) / 2, (c.height - h) / 2, w, h);
       cv.__done = true; res();
     };
@@ -2598,7 +2597,7 @@ function drawFishWave(ctx: CanvasRenderingContext2D, sp: Species, x: number, y: 
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(Math.sin(t * 1.6) * 0.025);
-  ctx.imageSmoothingEnabled = !!(s as any).__img;
+  ctx.imageSmoothingEnabled = false; // gaya pixel art tajam
   for (let i = 0; i < N; i++) {
     const u = i / (N - 1); // 0 = ekor, 1 = kepala
     const off = Math.sin(t * 3.2 - u * 4.2) * amp * (1.2 - u);
