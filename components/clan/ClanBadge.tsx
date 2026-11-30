@@ -155,7 +155,7 @@ const CrownShape = ({ cx, y, w }: { cx: number; y: number; w: number }) => {
 };
 
 // Badge pita (daftar, header, tingkat): lingkaran emblem + pita tag menunjuk ke kanan.
-export const ClanRibbon = memo(function ClanRibbon({ emblem, color, tag, level, height = 40, style, animate = false }: { emblem: number; color: number; tag: string; level: number; height?: number; style?: CSSProperties; animate?: boolean }) {
+export const ClanRibbon = memo(function ClanRibbon({ emblem, color, tag, level, height = 40, style }: { emblem: number; color: number; tag: string; level: number; height?: number; style?: CSSProperties }) {
   const c = CLAN_COLORS[((color % CLAN_COLORS.length) + CLAN_COLORS.length) % CLAN_COLORS.length];
   const t = tierOf(level);
   const gid = useId().replace(/:/g, '');
@@ -174,27 +174,13 @@ export const ClanRibbon = memo(function ClanRibbon({ emblem, color, tag, level, 
         <linearGradient id={'h' + gid} x1="0" y1="0" x2="1" y2="0">
           <stop offset="0" stopColor={c.dark} /><stop offset=".5" stopColor={c.main} /><stop offset="1" stopColor={c.light} />
         </linearGradient>
-        {animate && (
-          <>
-            <clipPath id={'k' + gid}><polygon points={band} /></clipPath>
-            <linearGradient id={'s' + gid} x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0" stopColor="#fff" stopOpacity="0" /><stop offset=".5" stopColor="#fff" stopOpacity=".65" /><stop offset="1" stopColor="#fff" stopOpacity="0" />
-            </linearGradient>
-          </>
-        )}
       </defs>
       {t.wings && <WingPair cx={36} cy={42} w={104} />}
       <polygon points={band} fill={bandFill} stroke={c.light} strokeWidth="2" strokeLinejoin="round" />
-      {animate && (
-        <g clipPath={`url(#k${gid})`}>
-          <rect className="clan-shine" x="20" y="22" width="46" height="40" fill={`url(#s${gid})`} />
-        </g>
-      )}
       {t.halo && <polygon points="168,36 176,42 168,48 164,42" fill="#ffd66b" />}
       {t.wings && <path d="M70 27l1.6 4.4 4.4 1.6-4.4 1.6L70 39l-1.6-4.4L64 33l4.4-1.6z" fill="#fff" opacity=".9" />}
       <text x={labelX} y="49" textAnchor="middle" fontSize="19" fontWeight="900" fill="#fff" style={{ letterSpacing: 0.5 }}>{label}</text>
       <g transform="translate(36 42)">
-        {animate && <circle className="clan-glow" r="30" fill="none" stroke={c.light} strokeWidth="3" />}
         <circle r="26" fill={c.dark} stroke={c.light} strokeWidth="4" />
         <g transform="scale(1.05)"><EmblemGlyph k={emblem} /></g>
       </g>

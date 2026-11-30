@@ -880,8 +880,7 @@ export class FishingEngine {
       r.tNext = (0.55 + Math.random() * 1.0) / r.diff;
     }
     const dp = r.fishTarget - r.fishPos;
-    const spd = r.gm && r.gm.k >= 1.6 ? 0.62 : 1; // ikan Secret diperlambat (sebelumnya terlalu cepat)
-    r.fishPos += Math.sign(dp) * Math.min(Math.abs(dp), 34 * r.diff * spd * (r.gm && r.gm.burst > 0 ? (spd < 1 ? 1.5 : 1.9) : 1) * dt);
+    r.fishPos += Math.sign(dp) * Math.min(Math.abs(dp), 34 * r.diff * (r.gm && r.gm.burst > 0 ? 1.9 : 1) * dt);
 
     // zona hijau: tahan = naik, lepas = turun
     r.zoneV = clamp(r.zoneV + ((this.holding !== !!(r.gm && r.gm.invert > 0)) ? 230 : -190) * dt, -85, 85); // 'Terbalik!' membalik tombol
@@ -1666,7 +1665,12 @@ export class FishingEngine {
         ctx.fillStyle = gm.line < 45 ? '#5ec0ff' : gm.line < 75 ? '#f2c230' : '#ee5a4a';
         this.rrect(mx, ly, Math.max(4, (lw * gm.line) / 100), 5, 3); ctx.fill();
       }
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; // tulisan "Tali xx%" dihapus, meter tetap ada
+      ctx.font = '700 10px "Pixelify Sans", ui-monospace, monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(20,20,24,0.85)';
+      ctx.strokeText('Tali ' + Math.round(gm.line) + '%', cxm, ly + 18);
+      ctx.fillStyle = '#e8f4ff';
+      ctx.fillText('Tali ' + Math.round(gm.line) + '%', cxm, ly + 18);
       const MC: Record<string, string> = { 'Siap!': '#ffe27a', 'Awas!': '#ff9a5a', 'Pindah!': '#ffb26b', 'Geser!': '#ffb26b', 'Balik!': '#ffb26b', 'Melaju!': '#ff7a7a', 'Goyang!': '#c9a7ff', 'Tipuan!': '#7df9ff', 'Terbalik!': '#ff9ae6', 'Kecil!': '#ffd27a', 'Kabut!': '#c4d2e2', 'Ombak!': '#6fd3ff', 'Kembar!': '#e0a0ff', 'Daratkan!': '#7dff9a', 'Ikuti': '#f1d9a0' };
       const pul = (1 + 0.06 * Math.sin(r.time * 12)) * (1 + 0.55 * Math.max(0, 1 - gm.msgAge / 0.22)); // muncul membesar lalu mengecil
       ctx.save();

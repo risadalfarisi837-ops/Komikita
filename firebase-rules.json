@@ -278,12 +278,6 @@
           ".write": "auth != null && (auth.uid === $uid || (auth.uid === $o && root.child('friends').child($uid).child($o).exists() && root.child('friends').child($o).child($uid).exists()))"
         }
       }
-    },
-    "presence": {
-      ".read": "root.child('users').child(auth.uid).child('role').val() === 'Developer'",
-      "$uid": {
-        ".write": "auth != null && auth.uid === $uid"
-      }
     }
   }
 }

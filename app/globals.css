@@ -186,10 +186,3 @@ html[data-perf="low"] { scroll-behavior: auto !important; }
 /* Biar terasa seperti APK: teks nggak bisa diblok/disalin, kecuali kolom ketik */
 html, body, body * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
-
-/* ── Title Clan beranimasi (sama gaya dengan pil di Pengumuman): kilau menyapu pita + cincin emblem berdenyut ── */
-@keyframes clanShine { 0%, 25% { transform: translateX(-70px) skewX(-18deg); } 100% { transform: translateX(210px) skewX(-18deg); } }
-@keyframes clanGlow { 0%, 100% { opacity: .1; } 50% { opacity: .85; } }
-.clan-shine { animation: clanShine 2.6s ease-in-out infinite; }
-.clan-glow { animation: clanGlow 2.2s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .clan-shine, .clan-glow { animation: none; } }

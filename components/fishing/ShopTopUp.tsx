@@ -6,12 +6,15 @@ import type { CSSProperties, ReactNode } from 'react';
 import { getFirebase } from '@/lib/firebase-client';
 import { TOPUP_PACKS as PACKS } from '@/lib/topupPacks';
 import type { QrOrder, TopUpCurrency, TopUpPoll } from '@/lib/topupPacks';
+import { PROMO_QRIS_NAME, PROMO_TTL, PROMO_WA, uniqueAmount } from '@/lib/promoPacks';
 export type { TopUpCurrency };
 
 type BuyResult = string | QrOrder | void | Promise<string | QrOrder | void>;
 
-// Pesanan via payment gateway (Duitku): QRIS dibuat server lewat /api/topup/create, status dicek lewat /api/topup/status.
-type GwOrder = { orderId: string; qrUrl: string; rupiah: number; total: number; cur: TopUpCurrency; expiresAt?: string };
+const WA_READY = /^\d{9,15}$/.test(PROMO_WA);
+
+// Pesanan top up manual (sama seperti Premium): QRIS statis /qris.png + nominal unik, admin menyetujui di Panel Developer.
+type ManualOrder = { id: string; amount: number; createdAt: number; claimed: boolean; cur: TopUpCurrency; total: number; ls: string };
 
 interface Props {
   px: (n: number) => number;
@@ -56,63 +59,102 @@ export default function ShopTopUp({ px, font, initial = 'gems', gems, crystal, g
   const [cur, setCur] = useState<TopUpCurrency>(initial);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState('');
-  const [qr, setQr] = useState<GwOrder | null>(null);
+  const [qr, setQr] = useState<ManualOrder | null>(null);
   const [paid, setPaid] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [qrMissing, setQrMissing] = useState(false);
+  const [name, setName] = useState('');
   const paidRef = useRef(false);
   const t = THEME[cur];
 
-  const token = async () => {
-    const f: any = await getFirebase();
-    const u = f.auth.currentUser;
-    return u ? String(await u.getIdToken()) : '';
-  };
-
-  // cek status ke server tiap 3 detik: saat lunas, saldo ditambah server dan layar berubah sendiri
+  // pantau pesanan tiap 4 detik: saat admin menyetujui, layar berubah sendiri dan saldo dimuat ulang
   useEffect(() => {
     if (!qr || paid) return;
     let alive = true;
     const tick = async () => {
       try {
-        const tk = await token();
-        const r = await fetch('/api/topup/status?orderId=' + encodeURIComponent(qr.orderId), { headers: { Authorization: 'Bearer ' + tk }, cache: 'no-store' });
-        const d: any = await r.json().catch(() => ({}));
-        if (!alive) return;
-        if (d.status === 'paid') { if (!paidRef.current) { paidRef.current = true; setPaid(true); onPaid?.(); } }
-        else if (d.status === 'failed') { setQr(null); setMsg('Pembayaran gagal atau kedaluwarsa. Pilih paket lagi untuk membuat pesanan baru.'); }
+        if (Date.now() - qr.createdAt > PROMO_TTL) {
+          try { localStorage.removeItem(qr.ls); } catch { /* abaikan */ }
+          if (alive) { setQr(null); setMsg('Pesanan kedaluwarsa. Pilih paket lagi untuk membuat pesanan baru.'); }
+          return;
+        }
+        const f: any = await getFirebase();
+        const o = (await f.db.ref('topupOrders/' + qr.id).get()).val();
+        if (!alive || !o) return;
+        if (o.status === 'approved') {
+          try { localStorage.removeItem(qr.ls); } catch { /* abaikan */ }
+          if (!paidRef.current) { paidRef.current = true; setPaid(true); onPaid?.(); }
+        } else if (o.status === 'rejected') {
+          try { localStorage.removeItem(qr.ls); } catch { /* abaikan */ }
+          setQr(null);
+          setMsg('Pembayaran belum ditemukan oleh admin. Kalau kamu sudah bayar, hubungi admin lewat WhatsApp.');
+        }
       } catch { /* coba lagi di putaran berikutnya */ }
     };
-    const id = setInterval(tick, 3000);
+    const id = setInterval(tick, 4000);
     return () => { alive = false; clearInterval(id); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [qr, paid, onPaid]);
   const icon = (c: TopUpCurrency, s: number) => (c === 'gems' ? gemIcon(s) : crystalIcon(s));
 
-  // buat transaksi di server (harga dicek ulang di server), lalu tampilkan QRIS
+  // buat pesanan baru (atau lanjutkan yang masih menunggu), lalu tampilkan QRIS
   const buy = async (pk: (typeof PACKS)[TopUpCurrency][number]) => {
     if (busy) return;
     setMsg('');
     setBusy(pk.id);
     try {
-      const tk = await token();
-      if (!tk) { setMsg('Masuk dulu lewat halaman Profil untuk top up.'); setBusy(''); return; }
-      const r = await fetch('/api/topup/create', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk }, body: JSON.stringify({ currency: cur, packId: pk.id }) });
-      const d: any = await r.json().catch(() => ({}));
-      if (!r.ok) { setMsg(d?.error || 'Gagal membuat pembayaran'); setBusy(''); return; }
+      const f: any = await getFirebase();
+      const u = f.auth.currentUser;
+      if (!u) { setMsg('Masuk dulu lewat halaman Profil untuk top up.'); setBusy(''); return; }
+      const nm = u.displayName || 'User';
+      setName(nm);
+      const total = pk.amount + pk.bonus;
+      const LS = `komikita-topup-order-${cur}-${pk.id}`;
+      let order: { id: string; amount: number; createdAt: number; claimed: boolean } | null = null;
+      try {
+        const oid = localStorage.getItem(LS);
+        if (oid) {
+          const o = (await f.db.ref('topupOrders/' + oid).get()).val();
+          if (o && o.uid === u.uid && o.currency === cur && o.packId === pk.id && o.status === 'pending' && Date.now() - o.createdAt < PROMO_TTL) {
+            order = { id: oid, amount: o.amount, createdAt: o.createdAt, claimed: !!o.claimed };
+          } else localStorage.removeItem(LS);
+        }
+      } catch { /* lanjut buat pesanan baru */ }
+      if (!order) {
+        const amount = uniqueAmount(pk.rupiah);
+        const ref = f.db.ref('topupOrders').push();
+        const createdAt = Date.now();
+        await ref.set({ uid: u.uid, name: nm, currency: cur, packId: pk.id, gain: total, amount, base: pk.rupiah, status: 'pending', createdAt });
+        try { localStorage.setItem(LS, String(ref.key)); } catch { /* abaikan */ }
+        order = { id: String(ref.key), amount, createdAt, claimed: false };
+      }
       paidRef.current = false;
       setPaid(false);
       setQrMissing(false);
-      if (d.qrUrl) {
-        setQr({ orderId: d.orderId, qrUrl: d.qrUrl, rupiah: d.rupiah || pk.rupiah, total: pk.amount + pk.bonus, cur, expiresAt: d.expiresAt });
-      } else if (d.redirectUrl) {
-        // cadangan: halaman bayar Duitku, layar ini tetap memantau status
-        window.open(d.redirectUrl, '_blank');
-        setQr({ orderId: d.orderId, qrUrl: '', rupiah: pk.rupiah, total: pk.amount + pk.bonus, cur });
-      }
+      setQr({ ...order, cur, total, ls: LS });
     } catch (e: any) {
       setMsg('Gagal membuat pesanan: ' + (e?.message || 'coba lagi'));
     }
     setBusy('');
+  };
+
+  const waUrl = () => {
+    if (!qr || !WA_READY) return '';
+    const teks = `Halo, saya sudah bayar top up ${THEME[qr.cur].name} di Komikita.\n\nJumlah: ${idn(qr.total)} ${THEME[qr.cur].name}\nNominal: Rp ${idn(qr.amount)}\nNama: ${name || 'User'}\nID pesanan: ${qr.id}\n\nBukti pembayaran saya kirim di chat ini.`;
+    return `https://wa.me/${PROMO_WA}?text=${encodeURIComponent(teks)}`;
+  };
+  const bukaWa = () => { const url = waUrl(); if (url) window.open(url, '_blank'); };
+  const sudahBayar = async () => {
+    if (!qr) return;
+    bukaWa(); // dibuka sebelum proses async supaya tidak diblokir browser
+    try {
+      const f: any = await getFirebase();
+      await f.db.ref(`topupOrders/${qr.id}/claimed`).set(true);
+      setQr({ ...qr, claimed: true });
+    } catch { setMsg('Gagal mengirim konfirmasi. Coba lagi.'); }
+  };
+  const salin = () => {
+    if (!qr) return;
+    try { navigator.clipboard.writeText(String(qr.amount)); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* abaikan */ }
   };
 
   const tabBtn = (c: TopUpCurrency): CSSProperties => {
@@ -139,44 +181,47 @@ export default function ShopTopUp({ px, font, initial = 'gems', gems, crystal, g
         {msg && <div style={{ flex: 'none', background: '#fde4df', color: '#9c2a18', borderBottom: '2px solid #f3b4a8', textAlign: 'center', fontWeight: 800, fontSize: px(15), padding: `${px(8)}px ${px(12)}px` }}>{msg}</div>}
         <div className="kk-scroll" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: px(14) }}>
           {qr ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: px(10), background: '#121214', borderRadius: px(18), padding: px(12), color: '#fff' }}>
-              <div style={{ borderRadius: px(20), padding: `${px(14)}px ${px(16)}px`, background: 'linear-gradient(135deg,#1565c0,#0d47a1)', boxShadow: '0 6px 24px rgba(21,101,192,.35)' }}>
-                <div style={{ fontWeight: 600, fontSize: px(14), opacity: 0.85 }}>{paid ? 'Pembayaran berhasil' : 'Menunggu pembayaran'}</div>
-                <div style={{ fontWeight: 800, fontSize: px(18), marginTop: px(2) }}>Total Bayar</div>
-                <div style={{ fontWeight: 800, fontSize: px(40), lineHeight: 1.1, marginTop: px(8) }}>{rupiah(qr.rupiah)}</div>
-                <div style={{ fontWeight: 600, fontSize: px(14), opacity: 0.85, marginTop: px(4) }}>{paid ? 'Saldo sudah masuk' : 'QRIS · otomatis terdeteksi'}</div>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: px(12), background: '#20202e', borderRadius: px(18), padding: `${px(10)}px ${px(14)}px` }}>
-                <div style={{ width: px(46), height: px(46), borderRadius: px(14), background: 'rgba(76,175,80,.14)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{icon(qr.cur, px(30))}</div>
-                <span style={{ fontWeight: 700, fontSize: px(17), flex: 1 }}>Kamu dapat</span>
-                <span style={{ fontWeight: 800, fontSize: px(20), color: '#43a047' }}>+{idn(qr.total)} {THEME[qr.cur].name}</span>
-              </div>
-
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: px(8), textAlign: 'center' }}>
               {paid ? (
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: px(8), padding: `${px(10)}px 0` }}>
-                  <div style={{ fontSize: px(46) }}>✅</div>
-                  <button onClick={onClose} style={{ marginTop: px(4), border: 0, cursor: 'pointer', fontFamily: font, fontWeight: 800, fontSize: px(19), color: '#fff', padding: `${px(10)}px ${px(44)}px`, borderRadius: 99, background: '#42a5f5' }}>Selesai</button>
-                </div>
-              ) : (
                 <>
-                  {qr.qrUrl ? (
-                    <div style={{ alignSelf: 'center', background: '#fff', borderRadius: px(18), padding: px(10), width: px(250), height: px(250), display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'content-box' }}>
-                      {qrMissing
-                        ? <span style={{ color: '#333', fontWeight: 700, fontSize: px(13), textAlign: 'center' }}>QR gagal dimuat. Tutup lalu coba lagi.</span>
-                        // eslint-disable-next-line @next/next/no-img-element
-                        : <img src={qr.qrUrl} alt="QRIS" onError={() => setQrMissing(true)} style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />}
-                    </div>
-                  ) : (
-                    <div style={{ background: '#20202e', borderRadius: px(18), padding: px(14), fontWeight: 700, fontSize: px(15), textAlign: 'center' }}>Halaman pembayaran dibuka di tab baru. Selesaikan pembayaran di sana, layar ini berubah sendiri.</div>
-                  )}
-                  <div style={{ background: '#20202e', borderRadius: px(18), padding: px(14), fontWeight: 600, fontSize: px(14), lineHeight: 1.55, color: '#cfd2dc' }}>
-                    1. Scan QRIS dengan DANA, GoPay, OVO atau e-wallet/m-banking apa saja<br />
-                    2. Bayar sesuai nominal di atas<br />
-                    3. Saldo masuk otomatis, tidak perlu kirim bukti
-                  </div>
-                  <button onClick={() => { setQr(null); setMsg(''); }} style={{ width: '100%', border: 0, cursor: 'pointer', fontFamily: font, fontWeight: 700, fontSize: px(16), color: '#42a5f5', padding: `${px(10)}px 0`, borderRadius: px(16), background: '#20202e' }}>Kembali</button>
+                  <div style={{ fontSize: px(46) }}>✅</div>
+                  <div style={{ fontWeight: 800, fontSize: px(24), color: '#1f7a30' }}>Pembayaran berhasil!</div>
+                  <div style={{ fontWeight: 800, fontSize: px(18), display: 'inline-flex', alignItems: 'center', gap: px(8) }}>+{idn(qr.total)} {THEME[qr.cur].name} {icon(qr.cur, px(26))}</div>
+                  <button onClick={onClose} style={{ marginTop: px(8), border: 0, cursor: 'pointer', fontFamily: font, fontWeight: 800, fontSize: px(19), color: '#fff', padding: `${px(8)}px ${px(40)}px`, borderRadius: px(12), background: 'linear-gradient(180deg,#58e89a,#1fa85a)', boxShadow: `0 ${px(3)}px 0 #167a40` }}>Selesai</button>
                 </>
+              ) : (
+                <div style={{ display: 'flex', gap: px(18), alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center', textAlign: 'left', width: '100%' }}>
+                  <div style={{ flex: 'none', textAlign: 'center' }}>
+                    <div style={{ background: '#fff', borderRadius: px(14), padding: px(8), border: `${px(3)}px solid ${THEME[qr.cur].card}`, width: px(250), height: px(250), display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'content-box' }}>
+                      {qrMissing
+                        ? <span style={{ color: '#333', fontWeight: 700, fontSize: px(13) }}>Gambar QRIS belum dipasang (public/qris.png)</span>
+                        // eslint-disable-next-line @next/next/no-img-element
+                        : <img src="/qris.png" alt="QRIS" onError={() => setQrMissing(true)} style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />}
+                    </div>
+                    <div style={{ fontWeight: 800, fontSize: px(14), color: '#8a6d4a', marginTop: px(6) }}>QRIS · {PROMO_QRIS_NAME}</div>
+                  </div>
+                  <div style={{ flex: '1 1 340px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: px(6) }}>
+                    <div style={{ fontWeight: 800, fontSize: px(14), color: '#8a6d4a' }}>Bayar TEPAT sebesar</div>
+                    <button onClick={salin} style={{ background: 'none', border: 0, padding: 0, textAlign: 'left', cursor: 'pointer', fontFamily: font, color: '#c47f10', fontWeight: 800, fontSize: px(40), lineHeight: 1.05 }}>Rp {idn(qr.amount)}</button>
+                    <div style={{ fontWeight: 700, fontSize: px(13), color: '#8a7a68', lineHeight: 1.35 }}>{copied ? 'Nominal disalin ✓' : 'Tap nominal untuk menyalin. 3 digit terakhir dipakai admin untuk mencocokkan pembayaranmu.'}</div>
+                    <div style={{ fontWeight: 800, fontSize: px(15), marginTop: px(2), display: 'flex', alignItems: 'center', gap: px(8) }}>Dapat: <span style={{ color: '#1f7a30', display: 'inline-flex', alignItems: 'center', gap: px(6) }}>{idn(qr.total)} {THEME[qr.cur].name} {icon(qr.cur, px(22))}</span></div>
+                    <div style={{ fontWeight: 700, fontSize: px(14), lineHeight: 1.5, color: '#6a5a48', marginTop: px(2) }}>
+                      1. Scan QRIS dengan DANA atau e-wallet apa saja<br />
+                      2. Isi nominal persis seperti di atas<br />
+                      {WA_READY ? <>3. Tap “Saya sudah bayar”, WhatsApp admin terbuka, kirim screenshot bukti bayarnya<br /></> : <>3. Tap “Saya sudah bayar”<br /></>}
+                      Admin mengecek lalu menambah saldo. Layar ini berubah sendiri.
+                    </div>
+                    {qr.claimed ? (
+                      <>
+                        <div style={{ fontWeight: 800, fontSize: px(16), color: '#1f7a30', marginTop: px(4) }}>✓ Menunggu persetujuan admin</div>
+                        {WA_READY && <button onClick={bukaWa} style={{ width: '100%', border: 0, cursor: 'pointer', fontFamily: font, fontWeight: 800, fontSize: px(18), color: '#06301a', padding: `${px(9)}px 0`, borderRadius: px(12), background: 'linear-gradient(180deg,#3ee07a,#1fa85a)', boxShadow: `0 ${px(3)}px 0 #167a40` }}>Kirim bukti ke WhatsApp</button>}
+                      </>
+                    ) : (
+                      <button onClick={sudahBayar} style={{ width: '100%', marginTop: px(4), border: 0, cursor: 'pointer', fontFamily: font, fontWeight: 800, fontSize: px(20), color: '#4a2f00', padding: `${px(9)}px 0`, borderRadius: px(12), background: 'linear-gradient(180deg,#ffd45a,#f5a623)', boxShadow: `0 ${px(3)}px 0 #b97a12` }}>Saya sudah bayar</button>
+                    )}
+                    <button onClick={() => { setQr(null); setMsg(''); }} style={{ width: '100%', border: 0, cursor: 'pointer', fontFamily: font, fontWeight: 800, fontSize: px(16), color: BROWN, padding: `${px(7)}px 0`, borderRadius: px(12), background: '#f5e6c8', boxShadow: 'inset 0 0 0 2px #e6d4b0' }}>Kembali (pesanan tetap tersimpan)</button>
+                  </div>
+                </div>
               )}
             </div>
           ) : (<>

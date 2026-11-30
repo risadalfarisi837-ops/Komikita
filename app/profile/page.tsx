@@ -28,7 +28,6 @@ import { sanitizeRods } from '@/lib/fishing';
 import { LevelPill } from '@/components/LevelPill';
 import ExpBar from '@/components/ExpBar';
 import TierIcon from '@/components/TierIcon';
-import RolePill from '@/components/RolePill';
 import ClanTag from '@/components/clan/ClanTag';
 import { nextTier, tierFor, nf as nfLv } from '@/lib/levelTiers';
 
@@ -1494,9 +1493,15 @@ export default function ProfilePage() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
               <ClanTag uid={user.uid} height={26} />
               <LevelPill level={level} admin={!!userData?.adminLevel} label="Lvl." fontSize="12.5px" iconSize={14} style={{ padding: '2px 10px 2px 6px' }} />
-              {isDev && <RolePill role="Developer" height={26} fontSize={12.5} />}
-              {isAdmin && <RolePill role="Admin" height={26} fontSize={12.5} />}
-              {isStreamer && <RolePill role="Streamer" height={26} fontSize={12.5} />}
+              {isDev && (
+                <span className="tier-shine dev-ring" style={{ background: 'linear-gradient(135deg,#0b1026,#1e1b6b 45%,#4338ca)', border: '1.5px solid #7dd3fc', color: '#e0f2fe', padding: '2px 10px', borderRadius: 99, fontSize: 11.5, fontWeight: 800, letterSpacing: 0.6 }}>DEVELOPER</span>
+              )}
+              {isAdmin && (
+                <span className="tier-shine adm-ring" style={{ background: 'linear-gradient(90deg,#B91C1C,#7f1d1d)', border: '1.5px solid #F5C84B', color: '#fff', padding: '2px 10px', borderRadius: 99, fontSize: 11.5, fontWeight: 800 }}>ADMIN</span>
+              )}
+              {isStreamer && (
+                <span className="tier-shine" style={{ background: 'linear-gradient(90deg,#a855f7,#d946ef,#ec4899)', border: '1.5px solid #f0abfc', color: '#fff', padding: '2px 10px', borderRadius: 99, fontSize: 11.5, fontWeight: 800 }}>STREAMER</span>
+              )}
               {isPremium && !isDev && (
                 <span style={{ background: GOLD, color: '#2E2615', padding: '3px 10px', borderRadius: 99, fontSize: 11.5, fontWeight: 800 }}>PREMIUM</span>
               )}

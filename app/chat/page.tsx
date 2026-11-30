@@ -9,7 +9,6 @@ import { Linkify, hasLink, isDeveloper, LINK_BLOCKED_MSG } from '@/lib/links';
 import { findLencana } from '@/lib/lencana';
 import { LevelPill } from '@/components/LevelPill';
 import { LencanaPill } from '@/components/LencanaBadge';
-import RolePill from '@/components/RolePill';
 import PremiumName from '@/components/PremiumName';
 import VerifiedBadge from '@/components/VerifiedBadge';
 import DevBadge from '@/components/DevBadge';
@@ -302,7 +301,6 @@ export default function ChatGlobalPage() {
                       <ClanTag uid={m.uid} height={26} />
                       {i.lencana && <span style={{ display: 'inline-flex', zoom: 0.62 } as React.CSSProperties}><LencanaPill l={i.lencana} /></span>}
                       <LevelPill level={i.level} admin={isStaffRole(i.role)} label="Lvl" fontSize="10.5px" iconSize={11} />
-                      {(i.role === 'Developer' || i.role === 'Admin' || i.role === 'Streamer') && <RolePill role={i.role} height={19} fontSize={10.5} />}
                       {i.hearts > 0 && (
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, height: 19, padding: '0 7px', borderRadius: 99, background: 'rgba(255,92,154,.22)', color: '#FF8FB8', fontSize: 10.5, fontWeight: 800 }}>
                           <svg width={10} height={10} viewBox="0 0 24 24" fill="#FF5C9A"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z" /></svg>{i.hearts}
