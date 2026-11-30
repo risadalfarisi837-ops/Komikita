@@ -62,7 +62,16 @@ export const SPECIES: Species[] = [
   { id: 'bass', name: 'Ikan Bass', rarity: 'rare', min: 0.8, max: 6, price: 135, shape: 'oval', body: '#5f7a4a', belly: '#cbd9b0', fin: '#3f5a30', pattern: 'stripes', accent: '#2f4220', zone: 'kolam', odds: 246 },
   { id: 'salmon', name: 'Salmon', rarity: 'rare', min: 1.5, max: 12, price: 150, shape: 'oval', body: '#ff7a5c', belly: '#ffb8a6', fin: '#e0553c', pattern: 'none', accent: '#c0402a', zone: 'kolam', odds: 329 },
   { id: 'arwana', name: 'Arwana', rarity: 'legendary', min: 1, max: 9, price: 1500, shape: 'long', body: '#e8b830', belly: '#fff0a8', fin: '#ff9a1f', pattern: 'spots', accent: '#fff8d6', glow: true, zone: 'kolam', odds: 2610 },
-  { id: 'koidewa', name: 'Koi Dewa Emas', rarity: 'divine', min: 7, max: 35, price: 5800, zone: 'kolam', odds: 10438, shape: 'oval', body: '#fffaf0', belly: '#ffffff', fin: '#ffe39a', pattern: 'spots', accent: '#ff7a2c', glow: true },
+  { id: 'koidewa', name: 'Koi Dewa Emas', rarity: 'divine', min: 7, max: 150, price: 5800, zone: 'kolam', odds: 10438, shape: 'oval', body: '#fffaf0', belly: '#ffffff', fin: '#ffe39a', pattern: 'spots', accent: '#ff7a2c', glow: true },
+  // ---- Divine baru (besar, bercahaya) ----
+  { id: 'malaikat', name: 'Ikan Malaikat Cahaya', rarity: 'divine', min: 12, max: 220, price: 7200, zone: 'kolam', odds: 14200, shape: 'flat', body: '#fff2b8', belly: '#ffffff', fin: '#bff9ff', pattern: 'none', accent: '#ffe9a0', glow: true },
+  { id: 'arwanadewa', name: 'Arwana Dewa', rarity: 'divine', min: 30, max: 380, price: 8800, zone: 'kolam', odds: 21000, shape: 'long', body: '#ffd24a', belly: '#fff3b0', fin: '#ff9a1f', pattern: 'spots', accent: '#fff8d6', glow: true },
+  { id: 'pariilahi', name: 'Pari Ilahi', rarity: 'divine', min: 60, max: 900, price: 10500, zone: 'kolam', odds: 29000, shape: 'flat', body: '#7df9ff', belly: '#e6ffff', fin: '#2ec0d9', pattern: 'spots', accent: '#ffffff', glow: true },
+  { id: 'kudalaut', name: 'Kuda Laut Surgawi', rarity: 'divine', min: 8, max: 160, price: 9400, zone: 'kolam', odds: 36000, shape: 'round', body: '#ffe9a0', belly: '#ffffff', fin: '#9ff0ff', pattern: 'stripes', accent: '#ffcf4a', glow: true },
+  // ---- Secret (sangat besar, aura gelap) ----
+  { id: 'bayangan', name: 'Ikan Bayangan Hampa', rarity: 'secret', min: 250, max: 2500, price: 32000, zone: 'kolam', odds: 90000, shape: 'shark', body: '#2c2152', belly: '#6a35d8', fin: '#a78bfa', pattern: 'none', accent: '#f0abfc', glow: true },
+  { id: 'nagakosmik', name: 'Naga Kosmik', rarity: 'secret', min: 800, max: 9000, price: 48000, zone: 'kolam', odds: 160000, shape: 'long', body: '#3b1d86', belly: '#c084fc', fin: '#e879f9', pattern: 'spots', accent: '#ffffff', glow: true },
+  { id: 'hiuvoid', name: 'Hiu Void', rarity: 'secret', min: 3000, max: 30000, price: 65000, zone: 'kolam', odds: 260000, shape: 'shark', body: '#0c0818', belly: '#4a35a8', fin: '#e879f9', pattern: 'none', accent: '#f0abfc', glow: true },
   // ---- Ikan event (gerombolan hiu & raksasa), tidak masuk undian biasa ----
   { id: 'hiu', name: 'Hiu Raksasa', rarity: 'legendary', min: 400, max: 1800, price: 2600, shape: 'shark', body: '#6b7f94', belly: '#eef3f7', fin: '#52657a', pattern: 'none', accent: '#3d4d5f', glow: true, eventOnly: true, zone: 'raksasa' },
   { id: 'pariraksasa', name: 'Pari Manta Raksasa', rarity: 'legendary', min: 20000, max: 50000, price: 9000, shape: 'flat', body: '#2d3a52', belly: '#e6ecf5', fin: '#1d2638', pattern: 'spots', accent: '#9fc4ff', glow: true, eventOnly: true, zone: 'raksasa', giant: true, gs: 3.8 },
@@ -140,10 +149,10 @@ export function rollGiant(rnd: () => number = Math.random): { species: Species; 
   return { species, weight: Math.round(raw * 100) / 100 };
 }
 // Syarat power joran per rarity (Buku Koleksi menampilkan "Butuh rod ⚡N").
-export const RARITY_POWER: Partial<Record<Rarity, number>> = { epic: 2, legendary: 3, divine: 4 };
+export const RARITY_POWER: Partial<Record<Rarity, number>> = { epic: 2, legendary: 3, divine: 4, secret: 5 };
 export const powerNeed = (r: Rarity): number => RARITY_POWER[r] ?? 0;
 // Seberapa besar luck joran menaikkan peluang tiap rarity (common tidak naik).
-const LUCK_BOOST: Record<Rarity, number> = { common: 0, uncommon: 0.3, rare: 0.8, epic: 1.2, legendary: 1.5, mythic: 0, divine: 1.5, secret: 0 };
+const LUCK_BOOST: Record<Rarity, number> = { common: 0, uncommon: 0.3, rare: 0.8, epic: 1.2, legendary: 1.5, mythic: 0, divine: 1.5, secret: 1.5 };
 
 // Satu lemparan: tiap ikan punya peluang 1/odds, ikan Epic ke atas butuh power joran tertentu.
 export function rollFish(level: number, luck: number = 0, rnd: () => number = Math.random, rodPower: number = 0): { species: Species; weight: number } {

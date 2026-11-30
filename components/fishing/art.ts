@@ -2545,14 +2545,14 @@ const GIANT_SCALE = 10.5; // ikan raksasa: selebar pulau
 export function showFishLift(sp: Species, weight: number): number {
   if (sp.giant) return 0;
   const ratio = sizeRatio(sp, weight);
-  const scale = Math.min(1.7, 0.5 + 0.8 * ratio + (sp.rarity === 'secret' ? 0.55 : sp.rarity === 'divine' ? 0.45 : sp.rarity === 'legendary' ? 0.3 : sp.rarity === 'epic' ? 0.15 : 0));
+  const scale = Math.min(sp.rarity === 'secret' ? 2.5 : sp.rarity === 'divine' ? 2.1 : 1.7, 0.5 + 0.8 * ratio + (sp.rarity === 'secret' ? 0.55 : sp.rarity === 'divine' ? 0.45 : sp.rarity === 'legendary' ? 0.3 : sp.rarity === 'epic' ? 0.15 : 0));
   return 6 + FISH_H * scale;
 }
 
 export function drawShowFish(ctx: CanvasRenderingContext2D, x: number, y: number, sp: Species, weight: number) {
   const t = performance.now() / 1000;
   const ratio = sizeRatio(sp, weight);
-  const scale = sp.giant ? (sp.gs || GIANT_SCALE) + ratio : Math.min(1.7, 0.5 + 0.8 * ratio + (sp.rarity === 'secret' ? 0.55 : sp.rarity === 'divine' ? 0.45 : sp.rarity === 'legendary' ? 0.3 : sp.rarity === 'epic' ? 0.15 : 0));
+  const scale = sp.giant ? (sp.gs || GIANT_SCALE) + ratio : Math.min(sp.rarity === 'secret' ? 2.5 : sp.rarity === 'divine' ? 2.1 : 1.7, 0.5 + 0.8 * ratio + (sp.rarity === 'secret' ? 0.55 : sp.rarity === 'divine' ? 0.45 : sp.rarity === 'legendary' ? 0.3 : sp.rarity === 'epic' ? 0.15 : 0));
   const fw = FISH_W * scale;
   const fh = FISH_H * scale;
   const cx = Math.round(x);
@@ -2566,6 +2566,30 @@ export function drawShowFish(ctx: CanvasRenderingContext2D, x: number, y: number
     ctx.beginPath();
     ctx.arc(cx, cy, Math.max(fw, fh) * 0.62, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
+  }
+  // RAYS_FX: efek khusus Divine (sinar cahaya) & Secret (pusaran gelap + bintang)
+  if (sp.rarity === 'divine' || sp.rarity === 'secret') {
+    const sec = sp.rarity === 'secret';
+    const R0 = Math.max(fw, fh) * 0.75;
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (sec) { ctx.globalAlpha = 0.38; ctx.fillStyle = '#12002a'; ctx.beginPath(); ctx.arc(0, 0, R0 * 0.95, 0, Math.PI * 2); ctx.fill(); }
+    ctx.globalAlpha = 0.4 + 0.15 * Math.sin(t * 4);
+    ctx.strokeStyle = sec ? '#e879f9' : '#e6ffff';
+    ctx.lineWidth = 2;
+    const rays = sec ? 10 : 14;
+    for (let i = 0; i < rays; i++) {
+      const a = t * (sec ? -0.8 : 0.6) + (i * Math.PI * 2) / rays;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * R0 * 0.72, Math.sin(a) * R0 * 0.72);
+      ctx.lineTo(Math.cos(a) * R0 * (1.12 + 0.08 * Math.sin(t * 5 + i)), Math.sin(a) * R0 * (1.12 + 0.08 * Math.sin(t * 5 + i)));
+      ctx.stroke();
+    }
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, R0 * (0.95 + 0.05 * Math.sin(t * 3)), 0, Math.PI * 2);
+    ctx.stroke();
     ctx.restore();
   }
   drawFish(ctx, sp, cx, cy, scale, Math.sin(t * 2.5) * 0.12, false);

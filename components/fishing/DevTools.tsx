@@ -30,7 +30,7 @@ export interface DevStats {
 export const EMPTY_STATS: DevStats = { catches: 0, rare: 0, xp: 0, sold: 0, since: 0, last: 0, best: '-', bestRank: -1, small: 0, mid: 0, big: 0 };
 
 const HUD = '"Fredoka", "Baloo 2", system-ui, sans-serif';
-const RARITIES: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'divine'];
+const RARITIES: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'divine', 'secret'];
 const GRAD = 'linear-gradient(90deg,#22d3ee,#818cf8,#e879f9)';
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
