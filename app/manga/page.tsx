@@ -13,7 +13,9 @@ import ClanTag from '@/components/clan/ClanTag';
 import { isPremiumRole, isStaffRole } from '@/lib/premium';
 import Image from 'next/image';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { Loader2, ChevronLeft, Heart, Send, ArrowLeft, Share2, MoreVertical, Bookmark, MessageSquare, Download, BookOpen, Search, ArrowUpDown, Star, X } from 'lucide-react';
+import { Loader2, ChevronLeft, Heart, Send, ArrowLeft, Share2, MoreVertical, Bookmark, MessageSquare, Download, BookOpen, Search, ArrowUpDown, Star, X, Check } from 'lucide-react';
+import { listDlLinks, deleteDl, downloadChapter, isCellular } from '@/lib/downloads';
+import { useSettings } from '@/lib/settings';
 import Link from 'next/link';
 import { useFavorites, useHistory } from '@/lib/store';
 import { getFirebase } from '@/lib/firebase-client';
@@ -338,6 +340,12 @@ function MangaDetailContent() {
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [menuOpen, setMenuOpen]       = useState(false);
   const [toast, setToast]             = useState('');
+  const [dlDone, setDlDone]           = useState<Set<string>>(new Set());
+  const [dlProg, setDlProg]           = useState<Record<string, number>>({});
+  const [dlAll, setDlAll]             = useState<{ done: number; total: number } | null>(null);
+  const dlAbort = useRef<AbortController | null>(null);
+  const wifiOnly = useSettings((s) => s.wifiOnly);
+  useEffect(() => { if (url) listDlLinks(url).then(setDlDone).catch(() => {}); }, [url]);
 
   const lastRead = history.find(h => h.mangaLink === url);
 
@@ -395,6 +403,61 @@ function MangaDetailContent() {
   const target = resumeChapter || firstChapter;
   const targetNum = chNumOf(target?.title || '') || target?.num || '';
   const youAt = resumeChapter ? (chNumOf(resumeChapter.title) || resumeChapter.num || '') : '';
+
+  // ── Unduhan (chapter disimpan di perangkat, dibaca offline) ──
+  const metaFor = (ch: any) => {
+    const idx = chapters.indexOf(ch); // daftar: terbaru di depan
+    const n = chNumOf(ch.title) || ch.num || '';
+    return { mangaLink: url as string, mangaTitle: detail.title || '', mangaThumb: detail.thumb || '', title: `${detail.title || ''} Chapter ${n}`.trim(), chapterNumber: String(n), prev: chapters[idx + 1]?.link ?? null, next: chapters[idx - 1]?.link ?? null };
+  };
+  const clearProg = (link: string) => setDlProg((s) => { const n = { ...s }; delete n[link]; return n; });
+  const saveOne = async (ch: any, signal?: AbortSignal) => {
+    try {
+      await downloadChapter(ch.link, metaFor(ch), (p) => setDlProg((s) => ({ ...s, [ch.link]: p })), signal);
+      setDlDone((s) => new Set(s).add(ch.link));
+    } finally { clearProg(ch.link); }
+  };
+  const tapOne = async (ch: any) => {
+    if (dlDone.has(ch.link)) {
+      await deleteDl(ch.link).catch(() => {});
+      setDlDone((s) => { const n = new Set(s); n.delete(ch.link); return n; });
+      setToast('Unduhan dihapus');
+      return;
+    }
+    if (dlProg[ch.link] !== undefined) return;
+    if (wifiOnly && isCellular()) { setToast('Setelan "Unduh hanya lewat Wi-Fi" aktif'); return; }
+    try { await saveOne(ch); setToast('Chapter terunduh'); }
+    catch (e: any) { setToast(e?.message || 'Gagal mengunduh'); }
+  };
+  const tapAll = async () => {
+    if (dlAll) { dlAbort.current?.abort(); return; } // lagi jalan -> hentikan
+    const todo = [...chapters].reverse().filter((c) => !dlDone.has(c.link)); // terlama dulu
+    if (!todo.length) { setToast('Semua chapter sudah terunduh'); return; }
+    if (wifiOnly && isCellular()) { setToast('Setelan "Unduh hanya lewat Wi-Fi" aktif'); return; }
+    const pages = todo.reduce((a, c) => a + (Number(c.pages) || 0), 0);
+    const mb = Math.max(1, Math.round(pages * 0.35));
+    if (!window.confirm(`Unduh ${todo.length} chapter${pages ? ` (±${mb} MB)` : ''}? Tap tombol unduh lagi untuk menghentikan.`)) return;
+    const ac = new AbortController();
+    dlAbort.current = ac;
+    setDlAll({ done: 0, total: todo.length });
+    let ok = 0, fail = 0, full = false;
+    for (const ch of todo) {
+      if (ac.signal.aborted) break;
+      try { await saveOne(ch, ac.signal); ok++; }
+      catch (e: any) {
+        if (ac.signal.aborted) break;
+        fail++;
+        if (/penuh/i.test(e?.message || '')) { full = true; break; }
+      }
+      setDlAll({ done: ok + fail, total: todo.length });
+      await new Promise((r) => setTimeout(r, 1200)); // jeda supaya tidak kena batas permintaan MangaDex
+    }
+    const stopped = ac.signal.aborted;
+    dlAbort.current = null;
+    setDlAll(null);
+    setDlProg({});
+    setToast(full ? `Penyimpanan penuh (${ok} chapter terunduh)` : stopped ? `Dihentikan (${ok} chapter terunduh)` : fail ? `${ok} terunduh, ${fail} gagal` : `${ok} chapter terunduh`);
+  };
 
   const q = chQuery.trim().toLowerCase();
   let list = q ? chapters.filter(ch => ch.title.toLowerCase().includes(q)) : chapters;
@@ -496,7 +559,7 @@ function MangaDetailContent() {
               aria-label="Simpan" className="flex-1 flex items-center justify-center" style={{ height: 46 }}
             ><Bookmark style={{ width: 20, height: 20, color: isFav ? CORAL : '#fff', fill: isFav ? CORAL : 'transparent' }} /></button>
             <button onClick={() => setCommentsOpen(true)} aria-label="Komentar" className="flex-1 flex items-center justify-center" style={{ height: 46 }}><MessageSquare style={{ width: 20, height: 20 }} /></button>
-            <button onClick={() => setToast('Fitur unduh segera hadir')} aria-label="Unduh" className="flex-1 flex items-center justify-center" style={{ height: 46 }}><Download style={{ width: 20, height: 20 }} /></button>
+            <button onClick={tapAll} aria-label="Unduh semua chapter" className="flex-1 flex items-center justify-center" style={{ height: 46, gap: 6 }}>{dlAll ? (<><Loader2 className="animate-spin" style={{ width: 18, height: 18 }} /><span style={{ fontSize: 12, fontWeight: 800 }}>{dlAll.done}/{dlAll.total}</span></>) : (<Download style={{ width: 20, height: 20 }} />)}</button>
           </div>
         </div>
 
@@ -557,7 +620,7 @@ function MangaDetailContent() {
                   </div>
                   <p className="truncate" style={{ marginTop: 1, fontSize: 12, lineHeight: '17px', fontWeight: 400, color: MUTE }}>{fmtDate(ch.at) || ch.date}{ch.pages ? ` · ${ch.pages} hlm` : ''}</p>
                 </div>
-                <span onClick={(e) => { e.preventDefault(); e.stopPropagation(); setToast('Fitur unduh segera hadir'); }} className="flex items-center justify-center" style={{ width: 36, height: 36, color: 'rgba(255,255,255,.5)' }}><Download style={{ width: 18, height: 18 }} /></span>
+                <span onClick={(e) => { e.preventDefault(); e.stopPropagation(); tapOne(ch); }} className="flex items-center justify-center" style={{ width: 36, height: 36, color: dlDone.has(ch.link) ? '#2ecc71' : 'rgba(255,255,255,.5)' }}>{dlDone.has(ch.link) ? <Check style={{ width: 18, height: 18 }} /> : dlProg[ch.link] !== undefined ? <span style={{ fontSize: 11, fontWeight: 800 }}>{Math.round(dlProg[ch.link] * 100)}%</span> : <Download style={{ width: 18, height: 18 }} />}</span>
               </Link>
             );
           })}

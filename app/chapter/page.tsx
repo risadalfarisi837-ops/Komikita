@@ -1,6 +1,7 @@
 'use client';
 
 import { Suspense, useEffect, useState, useCallback, useRef } from 'react';
+import { getDl } from '@/lib/downloads';
 import WallpaperBg from '@/components/WallpaperBg';
 import { numericId } from '@/lib/utils';
 import { Linkify, hasLink, isDeveloper, LINK_BLOCKED_MSG } from '@/lib/links';
@@ -690,6 +691,8 @@ function ChapterContent() {
 
     // Comment state
     const [showComments, setShowComments] = useState(false);
+    const offlineUrls = useRef<string[]>([]);
+    useEffect(() => () => { offlineUrls.current.forEach((u) => URL.revokeObjectURL(u)); }, []);
 
     useEffect(() => {
         if (!url) return;
@@ -701,8 +704,18 @@ function ChapterContent() {
         async function fetchChapter() {
             try {
                 window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-                const res = await fetch(`/api/manga/chapter?url=${encodeURIComponent(url as string)}`);
-                const json = await res.json();
+                // Kalau chapter sudah diunduh, baca dari penyimpanan (offline & hemat kuota)
+                offlineUrls.current.forEach((u) => URL.revokeObjectURL(u));
+                offlineUrls.current = [];
+                let json: any;
+                const dl = await getDl(url as string).catch(() => null);
+                if (dl) {
+                    offlineUrls.current = dl.pages.map((b) => URL.createObjectURL(b));
+                    json = { success: true, data: { title: dl.title, chapterNumber: dl.chapterNumber, mangaTitle: dl.mangaTitle, mangaThumb: dl.mangaThumb, images: offlineUrls.current, prev: dl.prev, next: dl.next, mangaLink: dl.mangaLink } };
+                } else {
+                    const res = await fetch(`/api/manga/chapter?url=${encodeURIComponent(url as string)}`);
+                    json = await res.json();
+                }
                 if (json.success) {
                     setChapter(json.data);
                     addHistory({

@@ -425,7 +425,7 @@ async function navList(mangaId: string, lang: string, fresh = false): Promise<Na
     return list;
 }
 
-export async function getChapter(url: string) {
+export async function getChapter(url: string, opts: { lite?: boolean } = {}) {
     const id = idFromLink(url);
     const [chRes, server] = await Promise.all([
         md(`/chapter/${id}`, { 'includes[]': ['manga'] }),
@@ -446,7 +446,7 @@ export async function getChapter(url: string) {
     // prev/next: ambil daftar chapter manga ini dalam bahasa yang sama dengan chapter yang dibuka
     let prev: string | null = null;
     let next: string | null = null;
-    if (mangaId) {
+    if (mangaId && !opts.lite) { // lite = untuk unduhan massal: lewati prev/next supaya hemat permintaan ke MangaDex
         try {
             let list = await navList(mangaId, a.translatedLanguage);
             let i = list.findIndex((c) => c.ids.includes(id));
