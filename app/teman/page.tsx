@@ -57,6 +57,8 @@ export default function TemanPage() {
   const [busy, setBusy] = useState('');
   const [toast, setToast] = useState('');
   const [search, setSearch] = useState(false);
+  const [q, setQ] = useState('');
+  const lp = useRef<any>(null);
   const dbRef = useRef<any>(null);
   const asked = useRef<Set<string>>(new Set());
 
@@ -117,32 +119,33 @@ export default function TemanPage() {
   const reqCount = incoming.length + sent.length;
   const goUser = (uid: string) => router.push(`/user?uid=${uid}`);
 
-  const Person = ({ uid, sub, children }: { uid: string; sub?: string; children?: React.ReactNode }) => {
+  const Person = ({ uid, sub, children, big, right }: { uid: string; sub?: string; children?: React.ReactNode; big?: boolean; right?: React.ReactNode }) => {
     const p = profiles[uid] || {};
     const role: string = p.role || 'Member';
     const nr = nameRoleOf(role, Number(p.premiumUntil) || 0);
     const lk = findLencana(p.lencana);
     return (
-      <div style={{ background: CARD, border: `1px solid ${LINE}`, borderRadius: 20, padding: '14px 16px', display: 'flex', gap: 14, alignItems: 'flex-start' }}>
+      <div style={{ background: CARD, border: `1px solid ${LINE}`, borderRadius: 20, padding: big ? '14px 16px' : '14px 16px', display: 'flex', gap: 14, alignItems: big ? 'center' : 'flex-start' }}>
         <button onClick={() => goUser(uid)} aria-label="Lihat profil" style={{ flex: '0 0 auto', background: 'none', border: 0, padding: 0 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={p.photoURL || 'https://placehold.co/46/2A2931/fff?text=?'} alt="" referrerPolicy="no-referrer" style={{ width: 46, height: 46, borderRadius: '50%', objectFit: 'cover', background: '#2A2931', display: 'block' }} />
+          <img src={p.photoURL || 'https://placehold.co/46/2A2931/fff?text=?'} alt="" referrerPolicy="no-referrer" style={{ width: big ? 64 : 46, height: big ? 64 : 46, borderRadius: '50%', objectFit: 'cover', background: '#2A2931', display: 'block' }} />
         </button>
         <div style={{ flex: 1, minWidth: 0 }}>
           <button onClick={() => goUser(uid)} style={{ background: 'none', border: 0, padding: 0, color: '#fff', textAlign: 'left', display: 'flex', alignItems: 'center', gap: 6, maxWidth: '100%' }}>
-            <PremiumName premium={nr === 'premium'} dev={nr === 'dev'} admin={nr === 'admin'} streamer={role === 'Streamer'} style={{ fontSize: 16, fontWeight: 800, letterSpacing: -0.4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.displayName || 'User'}</PremiumName>
+            <PremiumName premium={nr === 'premium'} dev={nr === 'dev'} admin={nr === 'admin'} streamer={role === 'Streamer'} style={{ fontSize: big ? 20 : 16, fontWeight: 800, letterSpacing: -0.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.displayName || 'User'}</PremiumName>
             {nr === 'premium' && <VerifiedBadge size={16} />}
             {nr === 'dev' && <DevBadge size={18} />}
             {nr === 'admin' && <AdminBadge size={18} />}
             {role === 'Streamer' && <StreamerBadge size={18} />}
           </button>
-          <div style={{ fontSize: 13, fontWeight: 600, color: MUTED, marginTop: 2 }}>{formatShortId(p.shortId, uid)}{sub ? ` · ${sub}` : ''}</div>
+          <div style={{ fontSize: big ? 16 : 13, fontWeight: 600, color: MUTED, marginTop: 2 }}>{formatShortId(p.shortId, uid)}{sub ? ` · ${sub}` : ''}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
             {lk && <span style={{ display: 'inline-flex', zoom: 0.8 } as React.CSSProperties}><LencanaPill l={lk} /></span>}
             <LevelPill level={Number(p.level) || 1} admin={isStaffRole(role)} label="Lvl." fontSize="12.5px" iconSize={14} />
           </div>
           {children && <div style={{ display: 'flex', gap: 10, marginTop: 12, flexWrap: 'wrap' }}>{children}</div>}
         </div>
+        {right}
       </div>
     );
   };
@@ -170,7 +173,7 @@ export default function TemanPage() {
 
       {/* Tab */}
       <div style={{ display: 'flex', marginTop: 12 }}>
-        {([['teman', 'Teman'], ['req', `Permintaan (${reqCount})`]] as const).map(([k, l]) => (
+        {([['teman', `Teman (${friends.length})`], ['req', reqCount ? `Permintaan (${reqCount})` : 'Permintaan']] as const).map(([k, l]) => (
           <button key={k} onClick={() => setTab(k)} style={{ flex: 1, background: 'none', border: 0, padding: '12px 0 0', color: tab === k ? '#fff' : MUTED, fontSize: 18, fontWeight: 500 }}>
             <span style={{ display: 'inline-block', paddingBottom: 9, borderBottom: `3.5px solid ${tab === k ? '#fff' : 'transparent'}`, borderRadius: 2 }}>{l}</span>
           </button>
@@ -188,17 +191,44 @@ export default function TemanPage() {
               <button onClick={() => { if (me) setSearch(true); }} style={{ marginTop: 20, height: 46, padding: '0 40px', borderRadius: 99, border: 0, background: BLUE, color: '#fff', fontSize: 17, fontWeight: 800 }}>Cari teman</button>
             </div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              {friends.map((f) => (
-                <Person key={f.uid} uid={f.uid}>
-                  <button onClick={() => router.push(`/chat/dm?uid=${f.uid}`)} style={btn(true)}>Chat</button>
-                  <button disabled={!!busy} onClick={() => { if (confirm('Hapus dari daftar teman?')) act('rm' + f.uid, () => removeFriend(dbRef.current, me.uid, f.uid), 'Teman dihapus'); }} style={btn(false)}>Hapus</button>
-                </Person>
-              ))}
-            </div>
+            <>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, height: 56, borderRadius: 20, border: `1px solid ${LINE}`, background: BG, padding: '0 18px', marginBottom: 14 }}>
+                <svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke={MUTED} strokeWidth={2.2} strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama atau ID" style={{ flex: 1, minWidth: 0, background: 'none', border: 0, outline: 'none', color: '#fff', fontSize: 18, fontWeight: 500 }} />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                {friends.filter((f) => {
+                  const t = q.trim().toLowerCase().replace(/^#/, '');
+                  if (!t) return true;
+                  const p = profiles[f.uid] || {};
+                  return String(p.displayName || '').toLowerCase().includes(t) || formatShortId(p.shortId, f.uid).toLowerCase().replace('#', '').includes(t);
+                }).map((f) => (
+                  <div
+                    key={f.uid}
+                    onContextMenu={(e) => e.preventDefault()}
+                    onTouchStart={() => { clearTimeout(lp.current); lp.current = setTimeout(() => { if (confirm('Hapus dari daftar teman?')) act('rm' + f.uid, () => removeFriend(dbRef.current, me.uid, f.uid), 'Teman dihapus'); }, 800); }}
+                    onTouchEnd={() => clearTimeout(lp.current)}
+                    onTouchMove={() => clearTimeout(lp.current)}
+                  >
+                    <Person
+                      uid={f.uid}
+                      big
+                      right={
+                        <button onClick={() => router.push(`/chat/dm?uid=${f.uid}`)} aria-label="Chat" style={{ flex: '0 0 auto', width: 62, height: 62, borderRadius: '50%', border: 0, background: '#1E88E5', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <svg width={30} height={30} viewBox="0 0 24 24"><path fill="#fff" d="M20 2H4a2 2 0 00-2 2v18l4-4h14a2 2 0 002-2V4a2 2 0 00-2-2z" /><path d="M7 8h10M7 12h7" stroke="#1E88E5" strokeWidth={2} strokeLinecap="round" /></svg>
+                        </button>
+                      }
+                    />
+                  </div>
+                ))}
+              </div>
+            </>
           )
         ) : reqCount === 0 ? (
-          <div style={{ textAlign: 'center', color: MUTED, fontWeight: 700, padding: '160px 24px' }}>Belum ada permintaan.</div>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 220 }}>
+            <span style={{ width: 84, height: 84, borderRadius: '50%', background: '#26272B', border: `2px solid ${LINE}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><PeopleIcon /></span>
+            <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: -0.5, marginTop: 18 }}>Nggak ada permintaan</div>
+          </div>
         ) : (
           <>
             {incoming.length > 0 && (
