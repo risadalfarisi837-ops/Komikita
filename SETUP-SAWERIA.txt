@@ -17,6 +17,6 @@ user bayar PERSIS nominal itu di Saweria, webhook mencocokkan nominal -> saldo/i
 
 
 --- UPDATE: QRIS tampil di dalam game (nominal pas) ---
-- Memakai library tidak resmi `qris-saweria` (sudah ada di package.json, Vercel install otomatis).
+- Memakai endpoint backend Saweria langsung (tidak resmi, tanpa library/dependency baru). Opsional: env SAWERIA_USER_ID.
 - Kalau library gagal, otomatis pakai alur lama (nominal unik + halaman Saweria). Penyebabnya tercatat di Vercel > Logs: "saweria-qr gagal".
 - Matikan fitur QR dengan env SAWERIA_QR=off.

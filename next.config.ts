@@ -2,8 +2,6 @@ import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
-  // Library QRIS Saweria dipakai di server saja dan tidak boleh di-bundle
-  serverExternalPackages: ['qris-saweria'],
   // Tidak mengirim source map asli ke publik: kode di browser tetap bisa dibaca (itu wajar untuk web),
   // tapi tidak ada peta yang memudahkan orang membaca ulang file/baris kode sumber aslinya.
   productionBrowserSourceMaps: false,
