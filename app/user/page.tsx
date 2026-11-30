@@ -19,6 +19,7 @@ import DevBadge from '@/components/DevBadge';
 import AdminBadge from '@/components/AdminBadge';
 import StreamerBadge from '@/components/StreamerBadge';
 import PremiumName from '@/components/PremiumName';
+import RolePill from '@/components/RolePill';
 import ClanTag from '@/components/clan/ClanTag';
 import { isPremiumRole } from '@/lib/premium';
 import { Rel, getRel, countFriends, sendRequest, cancelRequest, declineRequest, acceptRequest, removeFriend } from '@/lib/friends';
@@ -266,8 +267,9 @@ function UserContent() {
             <div style={{ marginTop: 14, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <ClanTag uid={uid} height={34} />
               <LevelPill level={level} admin={!!prof.adminLevel} label="Lvl." fontSize="15px" iconSize={17} style={{ height: 29, padding: '0 14px 0 9px' }} />
-              {prof.role && prof.role !== 'Member' && (
-                <span className={admin ? 'tier-shine adm-pill adm-d3' : dev ? 'tier-shine dev-ring' : streamer ? 'tier-shine' : undefined} style={{ display: 'inline-flex', alignItems: 'center', height: 29, padding: '0 13px', borderRadius: 99, background: dev ? 'linear-gradient(135deg,#0b1026,#1e1b6b 45%,#4338ca)' : admin ? 'linear-gradient(90deg,#e5383b,#9b111e)' : streamer ? 'linear-gradient(90deg,#a855f7,#d946ef,#ec4899)' : 'rgba(255,255,255,.14)', border: admin ? '1.5px solid #ff8a8a' : dev ? '1.5px solid #7dd3fc' : streamer ? '1.5px solid #f0abfc' : undefined, boxSizing: 'border-box', color: dev ? '#e0f2fe' : '#fff', fontSize: 13, fontWeight: 800 }}>{dev ? 'DEVELOPER' : admin ? 'ADMIN' : streamer ? 'STREAMER' : prof.role}</span>
+              {(dev || admin || streamer) && <RolePill role={dev ? 'Developer' : admin ? 'Admin' : 'Streamer'} height={29} fontSize={14} />}
+              {!dev && !admin && !streamer && prof.role && prof.role !== 'Member' && (
+                <span style={{ display: 'inline-flex', alignItems: 'center', height: 29, padding: '0 13px', borderRadius: 99, background: 'rgba(255,255,255,.14)', color: '#fff', fontSize: 13, fontWeight: 800 }}>{prof.role}</span>
               )}
             </div>
           </div>
