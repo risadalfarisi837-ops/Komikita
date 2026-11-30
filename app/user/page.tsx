@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmDialog } from '@/components/Dialog';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -314,7 +315,7 @@ function UserContent() {
                   <button onClick={() => router.push('/chat/dm?uid=' + uid)} style={{ ...friendBtn, background: 'linear-gradient(180deg,#2F9BFF,#1E7FE8)' }}>
                     <svg width={22} height={22} viewBox="0 0 24 24" fill="#fff"><path d="M4 4h16a2 2 0 012 2v10a2 2 0 01-2 2H8l-5 4V6a2 2 0 012-2z" /></svg> Kirim Pesan
                   </button>
-                  <button disabled={relBusy} aria-label="Hapus teman" onClick={() => { if (confirm('Hapus ' + name + ' dari daftar teman?')) relAct((db, me) => removeFriend(db, me, uid), 'Teman dihapus'); }} style={{ ...friendBtn, flex: '0 0 52px', width: 52, padding: 0, background: 'rgba(255,255,255,.16)', border: '1.5px solid rgba(255,255,255,.3)', opacity: relBusy ? 0.7 : 1 }}>
+                  <button disabled={relBusy} aria-label="Hapus teman" onClick={async () => { if (await confirmDialog({ title: 'Hapus teman?', message: name + ' akan dihapus dari daftar temanmu.', okText: 'Hapus', danger: true })) relAct((db, me) => removeFriend(db, me, uid), 'Teman dihapus'); }} style={{ ...friendBtn, flex: '0 0 52px', width: 52, padding: 0, background: 'rgba(255,255,255,.16)', border: '1.5px solid rgba(255,255,255,.3)', opacity: relBusy ? 0.7 : 1 }}>
                     <svg width={22} height={22} viewBox="0 0 24 24" fill="#fff"><path d="M15 12a4 4 0 100-8 4 4 0 000 8zm-9-2v2h6v-2H6zm9 4c-2.7 0-8 1.3-8 4v2h16v-2c0-2.7-5.3-4-8-4z" /></svg>
                   </button>
                 </>

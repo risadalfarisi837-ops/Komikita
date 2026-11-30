@@ -10,7 +10,7 @@ export async function GET(request: Request) {
     }
 
     try {
-        const data = await getChapter(url);
+        const data = await getChapter(url, { lite: searchParams.get('lite') === '1' });
         // Alamat gambar MangaDex@Home bersifat sementara, jadi jangan di-cache lama
         return NextResponse.json({ success: true, data }, {
             headers: {

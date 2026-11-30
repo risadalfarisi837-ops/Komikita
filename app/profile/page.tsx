@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmDialog } from '@/components/Dialog';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { X, Check, Bell, Pencil, Crown, Gift, Bug, ChevronRight, BookOpen, Moon, Lock, ShoppingBag, Target, Users, MessageCircle, Trash2, Send, MoreVertical } from 'lucide-react';
@@ -332,13 +333,13 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
   const approvePromo = async (o: any) => {
     const pack = PROMO_PACKS[o.pack as PromoPackId];
     if (!pack) { showToast('Paket promo tidak dikenal.', 'error'); return; }
-    if (!window.confirm(`Setujui ${o.name} · ${pack.nama} · Rp ${Number(o.amount).toLocaleString('id-ID')}? Pastikan dana sudah masuk di DANA.`)) return;
+    if (!await confirmDialog(`Setujui ${o.name} · ${pack.nama} · Rp ${Number(o.amount).toLocaleString('id-ID')}? Pastikan dana sudah masuk di DANA.`)) return;
     setSaving(true);
     try {
       const u = (await db.ref('users/' + o.uid).get()).val() || {};
       const now = Date.now();
       const bought = Number(u.fishing?.promo?.[pack.id]) || 0;
-      if (packLocked(pack, bought) && !window.confirm('User ini sudah memakai batas beli paket ini. Tetap setujui dan beri hadiah lagi?')) { setSaving(false); return; }
+      if (packLocked(pack, bought) && !await confirmDialog('User ini sudah memakai batas beli paket ini. Tetap setujui dan beri hadiah lagi?')) { setSaving(false); return; }
       const upd: Record<string, any> = {};
       if (pack.gems) upd[`users/${o.uid}/gems`] = (Number(u.gems) || 0) + pack.gems;
       if (pack.crystal) upd[`users/${o.uid}/koin`] = (Number(u.koin) || 0) + pack.crystal;
@@ -368,7 +369,7 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
     const gain = Number(o.gain) || 0;
     const nama = o.currency === 'gems' ? 'Gems' : 'Crystal';
     if (!field || gain <= 0) { showToast('Data top up tidak valid.', 'error'); return; }
-    if (!window.confirm(`Setujui ${o.name} · ${gain.toLocaleString('id-ID')} ${nama} · Rp ${Number(o.amount).toLocaleString('id-ID')}? Pastikan dana sudah masuk di DANA.`)) return;
+    if (!await confirmDialog(`Setujui ${o.name} · ${gain.toLocaleString('id-ID')} ${nama} · Rp ${Number(o.amount).toLocaleString('id-ID')}? Pastikan dana sudah masuk di DANA.`)) return;
     setSaving(true);
     try {
       const u = (await db.ref('users/' + o.uid).get()).val() || {};
@@ -394,7 +395,7 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
     if (o.kind === 'topup') return approveTopup(o);
     const plan = DEV_PLAN_DAYS[o.plan];
     if (!plan) { showToast('Paket tidak dikenal.', 'error'); return; }
-    if (!window.confirm(`Setujui ${o.name} · Rp ${Number(o.amount).toLocaleString('id-ID')}? Pastikan dana sudah masuk di DANA.`)) return;
+    if (!await confirmDialog(`Setujui ${o.name} · Rp ${Number(o.amount).toLocaleString('id-ID')}? Pastikan dana sudah masuk di DANA.`)) return;
     setSaving(true);
     try {
       const u = (await db.ref('users/' + o.uid).get()).val() || {};
@@ -422,7 +423,7 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
   };
 
   const rejectOrder = async (o: any) => {
-    if (!window.confirm(`Tolak pesanan ${o.name}?`)) return;
+    if (!await confirmDialog(`Tolak pesanan ${o.name}?`)) return;
     setSaving(true);
     try {
       const now = Date.now();
@@ -522,7 +523,7 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
     }
     // hapus data user
     if (target.uid === uid) { showToast('Data akun developer sendiri nggak bisa dihapus dari sini.', 'error'); return; }
-    if (!window.confirm('Hapus SEMUA data ' + target.name + ' (level, crystal, item, peringkat)? Tidak bisa dibatalkan.')) return;
+    if (!await confirmDialog('Hapus SEMUA data ' + target.name + ' (level, crystal, item, peringkat)? Tidak bisa dibatalkan.')) return;
     setSaving(true);
     try {
       await db.ref('users/' + target.uid).remove();
@@ -576,9 +577,9 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
     run(() => ({ adminLevel: on }), on ? 'Lvl Admin diaktifkan.' : 'Lvl Admin dilepas, balik ke level biasa.');
   };
 
-  const applyRole = () => {
+  const applyRole = async () => {
     if (target?.uid === uid && rolePick !== 'Developer' && rolePick !== 'Admin') { showToast('Role Developer akun sendiri nggak bisa dicabut dari sini.', 'error'); return; }
-    if (target?.uid === uid && rolePick === 'Admin' && !window.confirm('Akun sendiri bakal turun dari Developer ke Admin, panel dev ini bakal ilang dari akun ini. Lanjut?')) return;
+    if (target?.uid === uid && rolePick === 'Admin' && !await confirmDialog('Akun sendiri bakal turun dari Developer ke Admin, panel dev ini bakal ilang dari akun ini. Lanjut?')) return;
     // Komikita Premium + jumlah bulan: ditumpuk ke sisa masa aktif kalau premiumnya masih jalan (1 bulan = 30 hari, sama seperti paket)
     const bulan = Math.floor(Number(premMonths) || 0);
     if (rolePick === 'Komikita Premium' && bulan > 0) {
@@ -1115,7 +1116,7 @@ function Announcements({ uid, role }: { uid: string; role: string }) {
   };
 
   const remove = async (id: string) => {
-    if (!confirm('Hapus pengumuman ini?')) return;
+    if (!await confirmDialog('Hapus pengumuman ini?')) return;
     try {
       const { db } = await getFirebase();
       await db.ref(`pengumuman/${id}`).remove();

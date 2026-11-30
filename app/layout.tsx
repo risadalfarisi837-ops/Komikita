@@ -11,6 +11,7 @@ import GiftWatcher from '@/components/GiftWatcher';
 import NoPageZoom from '@/components/NoPageZoom';
 import PerfInit from '@/components/PerfInit';
 import { LevelSheetHost } from '@/components/LevelPill';
+import { DialogHost } from '@/components/Dialog';
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ['latin'], weight: ['500', '700', '800'], display: 'swap', variable: '--font-jakarta' });
 
@@ -50,6 +51,7 @@ export default function RootLayout({children}: {children: React.ReactNode}) {
           <GiftWatcher />
           <NoPageZoom />
           <LevelSheetHost />
+          <DialogHost />
         </div>
       </body>
     </html>

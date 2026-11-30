@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmDialog } from '@/components/Dialog';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent as RPointerEvent, ReactNode } from 'react';
 import { FishingEngine } from './engine';
@@ -851,7 +852,7 @@ export default function FishingGame(props: Props) {
   };
   const sellAll = async () => {
     const risky = bag.some((b) => { const s = SPECIES_BY_ID[b.s]; return s && isShowoff(s, b.w); });
-    if (risky && !window.confirm('Ada ikan XL/Epik/Legendary di ransel. Tetap jual semua?')) return;
+    if (risky && !await confirmDialog('Ada ikan XL/Epik/Legendary di ransel. Tetap jual semua?')) return;
     await sell(bag.map((b) => b.id));
     setBagOpen(false);
   };
@@ -1322,7 +1323,7 @@ export default function FishingGame(props: Props) {
                 </span>
                 <span style={{ marginLeft: 'auto' }} />
                 <button onClick={() => { const n = bagSort === 'baru' ? 'nilai' : 'baru'; setBagSort(n); say(n === 'nilai' ? 'Urut: termahal' : 'Urut: terbaru'); }} style={cb()}>Urutkan</button>
-                <button onClick={async () => { if (!small.length) { say('Tidak ada ikan biasa'); return; } if (window.confirm('Buang (jual) ' + small.length + ' ikan biasa? Ikan XL/Epik/Legendary aman.')) await sell(small.map((x) => x.id)); }} style={cb()}>
+                <button onClick={async () => { if (!small.length) { say('Tidak ada ikan biasa'); return; } if (await confirmDialog('Buang (jual) ' + small.length + ' ikan biasa? Ikan XL/Epik/Legendary aman.')) await sell(small.map((x) => x.id)); }} style={cb()}>
                   <svg width={px(14)} height={px(15)} viewBox="0 0 24 24" fill="none" stroke="#6b4a2a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" /></svg>Buang cepat
                 </button>
                 <button onClick={() => say('Nilai isi tas 💎' + formatNum(total) + ' · jual di Toko Mancing')} aria-label="Bantuan" style={cb({ width: px(34), padding: 0, justifyContent: 'center', fontSize: px(16), color: '#1478e8' })}>?</button>

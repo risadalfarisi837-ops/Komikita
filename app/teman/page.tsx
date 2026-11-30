@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmDialog } from '@/components/Dialog';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getFirebase } from '@/lib/leaderboard';
@@ -206,7 +207,7 @@ export default function TemanPage() {
                   <div
                     key={f.uid}
                     onContextMenu={(e) => e.preventDefault()}
-                    onTouchStart={() => { clearTimeout(lp.current); lp.current = setTimeout(() => { if (confirm('Hapus dari daftar teman?')) act('rm' + f.uid, () => removeFriend(dbRef.current, me.uid, f.uid), 'Teman dihapus'); }, 800); }}
+                    onTouchStart={() => { clearTimeout(lp.current); lp.current = setTimeout(async () => { if (await confirmDialog({ title: 'Hapus teman?', message: 'Dia akan dihapus dari daftar temanmu.', okText: 'Hapus', danger: true })) act('rm' + f.uid, () => removeFriend(dbRef.current, me.uid, f.uid), 'Teman dihapus'); }, 800); }}
                     onTouchEnd={() => clearTimeout(lp.current)}
                     onTouchMove={() => clearTimeout(lp.current)}
                   >

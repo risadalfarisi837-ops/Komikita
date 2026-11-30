@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmDialog } from '@/components/Dialog';
 import { Suspense, useEffect, useState, useRef, useCallback } from 'react';
 import WallpaperBg from '@/components/WallpaperBg';
 import { numericId } from '@/lib/utils';
@@ -233,7 +234,7 @@ function ReviewsTab({ mangaUrl, mangaTitle }: { mangaUrl: string; mangaTitle: st
 
   const deleteComment = async (id: string) => {
     if (!currentUser || !dbRef.current) return;
-    if (!window.confirm('Hapus komentar ini?')) return;
+    if (!await confirmDialog({ title: 'Hapus komentar?', message: 'Komentar ini akan dihapus permanen.', okText: 'Hapus', danger: true })) return;
     try {
       await dbRef.current.ref(`mangaComments/${mangaKey}/${id}`).remove();
     } catch (e: any) {
@@ -436,7 +437,7 @@ function MangaDetailContent() {
     if (wifiOnly && isCellular()) { setToast('Setelan "Unduh hanya lewat Wi-Fi" aktif'); return; }
     const pages = todo.reduce((a, c) => a + (Number(c.pages) || 0), 0);
     const mb = Math.max(1, Math.round(pages * 0.35));
-    if (!window.confirm(`Unduh ${todo.length} chapter${pages ? ` (±${mb} MB)` : ''}? Tap tombol unduh lagi untuk menghentikan.`)) return;
+    if (!await confirmDialog({ title: 'Unduh semua chapter?', message: `${todo.length} chapter${pages ? ` · ±${mb >= 1024 ? (mb / 1024).toFixed(1).replace('.', ',') + ' GB' : mb + ' MB'}` : ''} akan disimpan di perangkat ini dan bisa dibaca tanpa internet.\n\nTap tombol unduh lagi kapan saja untuk menghentikan.`, okText: 'Unduh' })) return;
     const ac = new AbortController();
     dlAbort.current = ac;
     setDlAll({ done: 0, total: todo.length });

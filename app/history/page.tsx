@@ -3,6 +3,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { useHistory, useFavorites, HistoryItem, FavoriteItem } from '@/lib/store';
+import { listDlAll } from '@/lib/downloads';
 import { Clock, Heart, Download, Search, ArrowUpDown, List, LayoutGrid, Check } from 'lucide-react';
 
 function formatDate(ts: number): string {
@@ -216,9 +217,11 @@ export default function HistoryPage() {
   const [mode, setMode] = useState<'grid' | 'list'>('grid');
   const [meta, setMeta] = useState<Record<string, Meta>>({});
   const [mounted, setMounted] = useState(false);
+  const [dlCount, setDlCount] = useState(0);
 
   useEffect(() => {
     setMounted(true);
+    listDlAll().then(a => setDlCount(a.length)).catch(() => {});
     try { setMeta(JSON.parse(localStorage.getItem(META_KEY) || '{}')); } catch { /* abaikan */ }
   }, []);
 
@@ -343,6 +346,10 @@ export default function HistoryPage() {
           </button>
         )}
       </div>
+
+      <Link href="/unduhan" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginTop: 14, height: 36, padding: '0 16px', borderRadius: 99, background: '#2A2931', fontSize: 14, fontWeight: 700 }}>
+        <Download style={{ width: 16, height: 16 }} /> Unduhan{dlCount > 0 && <span style={{ color: '#8F8D9B', fontWeight: 600 }}>· {dlCount} chapter</span>}
+      </Link>
 
       {favorites.length === 0 ? (
         <EmptyState tab="favorite" />

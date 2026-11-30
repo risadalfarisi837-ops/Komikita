@@ -2,6 +2,7 @@
 
 // Dev Tools untuk game Mancing (hanya dirender kalau role user = Developer, lihat FishingGame -> props.dev).
 // Dua bagian: <DevFab> (lingkaran yang bisa digeser) dan <DevTools> (panel melayang yang bisa digeser, dilipat, dan tidak menggelapkan game).
+import { confirmDialog } from '@/components/Dialog';
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent as RPointerEvent, ReactNode } from 'react';
 import type { FishingEngine } from './engine';
@@ -423,7 +424,7 @@ export default function DevTools(p: Props) {
                   <button style={{ ...small(false), flex: 1 }} onClick={() => setLv(lv.level + 1)}>+ 1 Lv</button>
                   <button style={{ ...small(false), flex: 1 }} onClick={() => setLv(MAX_LEVEL)}>Maks</button>
                 </div>
-                <button style={{ ...small(false), marginTop: px(8) }} onClick={() => { if (window.confirm('Reset XP ke 0 (Level 1)?')) setXp(0); }}>↺ Reset ke Lv 1</button>
+                <button style={{ ...small(false), marginTop: px(8) }} onClick={async () => { if (await confirmDialog('Reset XP ke 0 (Level 1)?')) setXp(0); }}>↺ Reset ke Lv 1</button>
                 <div style={{ fontSize: px(10.5), color: '#8a96b8', marginTop: px(5), lineHeight: 1.35 }}>Level dihitung dari total XP, jadi set level = set XP ke awal level itu. Tersimpan ke akun.</div>
               </>
             );
