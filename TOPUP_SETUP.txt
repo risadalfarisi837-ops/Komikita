@@ -7,3 +7,7 @@ Setup top up (Duitku)
    FIREBASE_SERVICE_ACCOUNT (isi JSON service account, satu baris)
 2. Duitku Dashboard > Proyek > Callback URL: https://DOMAIN-KAMU/api/topup/webhook
 3. Redeploy.
+
+Catatan: Top Up Gems/Crystal, Paket Promo, dan Premium sekarang SEMUA lewat Duitku (/api/topup/create, kind: topup | promo | premium).
+Pesanan tersimpan di Firebase node "topups/". Saldo/hadiah masuk otomatis dari server (callback + cek status tiap 3 detik).
+Layar error "DUITKU_MERCHANT_CODE / DUITKU_API_KEY belum diisi di server" = env di Vercel belum diisi / belum redeploy.

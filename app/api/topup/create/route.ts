@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { randomBytes, createHash } from 'crypto';
 import { adminAuth, adminDb } from '@/lib/firebase-admin';
 import { findPack } from '@/lib/topupPacks';
+import { PROMO_PACKS, isPromoPackId, rewardText } from '@/lib/promoPacks';
+import { getPremiumPlan } from '@/lib/premiumPlans';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -9,7 +11,7 @@ export const dynamic = 'force-dynamic';
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status });
 const md5 = (s: string) => createHash('md5').update(s).digest('hex');
 
-// Buat transaksi untuk satu paket top up lewat Duitku (API v2 inquiry). Harga diambil dari server, bukan dari klien.
+// Buat transaksi (top up Gems/Crystal, Paket Promo, atau Premium) lewat Duitku (API v2 inquiry). Harga diambil dari server, bukan dari klien.
 // Utama: QRIS (kode QR tampil di game). Cadangan: halaman bayar Duitku (paymentUrl).
 export async function POST(req: Request) {
   try {
@@ -25,18 +27,41 @@ export async function POST(req: Request) {
     try { const d = await adminAuth().verifyIdToken(token); uid = d.uid; email = d.email || ''; } catch { return json({ error: 'Sesi login tidak valid' }, 401); }
 
     const body: any = await req.json().catch(() => ({}));
-    const pack = findPack(body?.currency, body?.packId);
-    if (!pack) return json({ error: 'Paket tidak ditemukan' }, 400);
-    const currency = body.currency as 'gems' | 'crystal';
+    const kind: 'topup' | 'promo' | 'premium' = body?.kind === 'promo' ? 'promo' : body?.kind === 'premium' ? 'premium' : 'topup';
+
+    // harga & isi pesanan selalu ditentukan server, bukan klien
+    let rupiah = 0;
+    let label = '';
+    let currency: 'gems' | 'crystal' | undefined;
+    let record: Record<string, unknown> = {};
+    if (kind === 'topup') {
+      const pack = findPack(body?.currency, body?.packId);
+      if (!pack) return json({ error: 'Paket tidak ditemukan' }, 400);
+      currency = body.currency as 'gems' | 'crystal';
+      rupiah = pack.rupiah;
+      label = `${(pack.amount + pack.bonus).toLocaleString('id-ID')} ${currency === 'gems' ? 'Gems' : 'Crystal'}`;
+      record = { currency, packId: pack.id, amount: pack.amount, bonus: pack.bonus };
+    } else if (kind === 'promo') {
+      if (!isPromoPackId(body?.packId)) return json({ error: 'Paket promo tidak ditemukan' }, 400);
+      const pk = PROMO_PACKS[body.packId as keyof typeof PROMO_PACKS];
+      rupiah = pk.rupiah;
+      label = `${pk.nama} (${rewardText(pk)})`;
+      record = { pack: pk.id };
+    } else {
+      const plan = getPremiumPlan(String(body?.planId || ''));
+      if (!plan) return json({ error: 'Paket premium tidak ditemukan' }, 400);
+      rupiah = plan.harga;
+      label = `Komikita Premium ${plan.nama}`;
+      record = { plan: plan.id };
+    }
 
     const orderId = `TU-${Date.now().toString(36)}-${randomBytes(4).toString('hex')}`;
     const ref = adminDb().ref('topups/' + orderId);
-    await ref.set({ uid, currency, packId: pack.id, amount: pack.amount, bonus: pack.bonus, rupiah: pack.rupiah, status: 'pending', createdAt: Date.now() });
+    await ref.set({ uid, kind, ...record, rupiah, status: 'pending', createdAt: Date.now() });
 
     const prod = process.env.DUITKU_IS_PRODUCTION === 'true';
     const host = prod ? 'https://passport.duitku.com' : 'https://sandbox.duitku.com';
     const origin = new URL(req.url).origin;
-    const label = `${(pack.amount + pack.bonus).toLocaleString('id-ID')} ${currency === 'gems' ? 'Gems' : 'Crystal'}`;
     const method = process.env.DUITKU_QRIS_METHOD || 'SP'; // kode metode QRIS di akun Duitku kamu (cek di dashboard)
 
     const inquiry = async (paymentMethod: string) => {
@@ -45,15 +70,15 @@ export async function POST(req: Request) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           merchantCode,
-          paymentAmount: pack.rupiah,
+          paymentAmount: rupiah,
           paymentMethod,
           merchantOrderId: orderId,
           productDetails: label.slice(0, 200),
           email: email || 'user@komikita.app',
           customerVaName: 'Komikita',
           callbackUrl: process.env.DUITKU_CALLBACK_URL || `${origin}/api/topup/webhook`,
-          returnUrl: `${origin}/komikstore/mancing?order_id=${orderId}`,
-          signature: md5(merchantCode + orderId + pack.rupiah + apiKey),
+          returnUrl: `${origin}${kind === 'premium' ? '/premium' : '/komikstore/mancing'}?order_id=${orderId}`,
+          signature: md5(merchantCode + orderId + rupiah + apiKey),
           expiryPeriod: 15,
         }),
       });
@@ -70,7 +95,7 @@ export async function POST(req: Request) {
     await ref.update({ method, reference: data.reference || '' });
     // QR digambar dari qrString (tanpa library tambahan)
     const qrUrl = data.qrString ? `https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=0&data=${encodeURIComponent(data.qrString)}` : '';
-    return json({ orderId, qrUrl, redirectUrl: data.paymentUrl || '', rupiah: pack.rupiah });
+    return json({ orderId, qrUrl, redirectUrl: data.paymentUrl || '', rupiah });
   } catch {
     return json({ error: 'Terjadi kesalahan server', code: 'server' }, 500);
   }

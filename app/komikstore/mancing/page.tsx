@@ -554,7 +554,7 @@ export default function MancingPage() {
     } catch { return 'Gagal membuat pembayaran, cek koneksi'; }
   }, []);
 
-  // cek status QRIS (server menanyakan ke Midtrans dan menambah saldo kalau lunas)
+  // cek status QRIS (server menanyakan ke Duitku dan menambah saldo kalau lunas)
   const onTopUpPoll = useCallback(async (orderId: string): Promise<TopUpPoll> => {
     try {
       const user = fb.current?.auth?.currentUser;
