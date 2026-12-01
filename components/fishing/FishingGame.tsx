@@ -429,6 +429,7 @@ export default function FishingGame(props: Props) {
   const [nearShop, setNearShop] = useState(false);
   const [rodOpen, setRodOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [profileView, setProfileView] = useState<'profil' | 'lemari'>('profil');
   const [bookOpen, setBookOpen] = useState(false);
   const [upgrading, setUpgrading] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
@@ -973,7 +974,7 @@ export default function FishingGame(props: Props) {
       {/* kiri atas: kartu pemain + pulau, lalu deretan tombol (chat, mic, headset, emoji) */}
       <div style={{ position: 'absolute', left: `calc(var(--sal, 0px) + ${hx(14)}px)`, top: `calc(var(--sat, 0px) + ${hx(11.5)}px)`, display: fishing ? 'none' : 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: hx(7) }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: hx(7) }}>
-          <div role="button" aria-label="Buka profil" onClick={() => setProfileOpen(true)} style={{ ...pillBox, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: hx(8), width: hx(186), height: hx(53), boxSizing: 'border-box', padding: `${hx(4)}px ${hx(8)}px ${hx(4)}px ${hx(5)}px`, borderRadius: hx(27) }}>
+          <div role="button" aria-label="Buka profil" onClick={() => { setProfileView('profil'); setProfileOpen(true); }} style={{ ...pillBox, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: hx(8), width: hx(186), height: hx(53), boxSizing: 'border-box', padding: `${hx(4)}px ${hx(8)}px ${hx(4)}px ${hx(5)}px`, borderRadius: hx(27) }}>
             <div style={{ width: hx(34), height: hx(34), borderRadius: '50%', overflow: 'hidden', border: `${hx(2)}px solid ${CREAM_EDGE}`, boxSizing: 'border-box', background: '#35405c', flex: '0 0 auto' }}>
               {photo ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -1019,7 +1020,7 @@ export default function FishingGame(props: Props) {
           { k: 'hadiah', icon: 'hadiah', label: 'Hadiah', act: () => say('Belum ada hadiah hari ini 🎁') },
           { k: 'buku', icon: 'buku', label: 'Buku', act: () => setBookOpen(true) },
           { k: 'peringkat', icon: 'peringkat', label: 'Peringkat', act: go('/ranking') },
-          { k: 'lemari', icon: 'lemari', label: 'Lemari', act: soon },
+          { k: 'lemari', icon: 'lemari', label: 'Lemari', act: () => { setProfileView('lemari'); setProfileOpen(true); } },
           { k: 'skill', icon: 'skill', label: 'Skill', act: soon },
           { k: 'surat', icon: 'surat', label: 'Surat', act: soon },
         ];
@@ -1416,7 +1417,7 @@ export default function FishingGame(props: Props) {
       {profileOpen && (
         <ProfileModal
           px={(n: number) => px(n * 0.64)} font={HUD} name={name || 'Tamu'} photo={photo} xp={xp} crystal={crystal} bag={bag} rods={rods}
-          outfit={outfit} limitedOwned={props.limitedOwned} dev={!!props.dev} role={cleanNameRole(props.role)} onSave={(o) => props.onSaveOutfit?.(o)} onClose={() => setProfileOpen(false)}
+          outfit={outfit} limitedOwned={props.limitedOwned} dev={!!props.dev} role={cleanNameRole(props.role)} onSave={(o) => props.onSaveOutfit?.(o)} onClose={() => setProfileOpen(false)} initialView={profileView}
           caught={props.caught ?? {}} best={props.best ?? {}}
         />
       )}

@@ -50,6 +50,8 @@ interface Props {
   bonus?: { luck: number; xp: number; gem: number };
   onSave: (o: Outfit) => void;
   onClose: () => void;
+  /** Layar yang dibuka pertama kali. 'lemari' = langsung ke Lemari (dari menu game); tombol tutup lalu menutup semuanya. */
+  initialView?: 'profil' | 'lemari' | 'title';
 }
 
 type View = 'profil' | 'lemari' | 'title';
@@ -164,7 +166,7 @@ function HeadThumb({ outfit, k }: { outfit: Outfit; k: number }) {
 
 export default function ProfileModal(p: Props) {
   const { px, font } = p;
-  const [view, setView] = useState<View>('profil');
+  const [view, setView] = useState<View>(p.initialView ?? 'profil');
   const [tab, setTab] = useState<Tab>('tubuh');
   const [dir, setDir] = useState<Dir>('down');
   const [kolTab, setKolTab] = useState('rumah');
@@ -577,7 +579,7 @@ export default function ProfileModal(p: Props) {
   const lmScroll = `.lm-scroll{scrollbar-width:thin;scrollbar-color:#cdbb92 transparent}.lm-scroll::-webkit-scrollbar{width:${px(8)}px}.lm-scroll::-webkit-scrollbar-thumb{background:#cdbb92;border-radius:99px}.lm-scroll::-webkit-scrollbar-track{background:transparent}`;
 
   return shell(
-    header(<ItemIcon kind="kemeja" color="#2f9bd0" size={px(32)} dim={false} />, 'Lemari', () => setView('profil')),
+    header(<ItemIcon kind="kemeja" color="#2f9bd0" size={px(32)} dim={false} />, 'Lemari', () => (p.initialView === 'lemari' ? p.onClose() : setView('profil'))),
     <>
       <style>{lmScroll}</style>
       {/* sidebar tab */}
