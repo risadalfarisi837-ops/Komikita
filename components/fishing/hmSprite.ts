@@ -5,6 +5,7 @@
 // Titik tengah kaki = kolom 13, kaki menapak di baris 47 -> posisi joran, bayangan, & nama tidak bergeser.
 // Warna bawaan = tampilan referensi; kalau pemain memilih warna lain di Lemari (kulit / rambut / baju / topi), bagian itu ikut berubah.
 import type { Pal, Dir } from './art';
+import { limitedPixels } from './limitedOverlay';
 
 function mixHex(a: string, b: string, t: number): string {
   const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
@@ -790,6 +791,16 @@ function build(pal: Pal, kind: Kind, mirror: boolean, frame: number, armsUp: boo
       cu.fillStyle = cl.fillStyle = col[ch];
       if (y < CUT) cu.fillRect(x, TOP + y, 1, 1);
       if (y >= CUT - OVL) cl.fillRect(x, y - (CUT - OVL), 1, 1);
+    }
+  }
+  // Baju Limited: bentuk bajunya (armor / jubah api / jas kurir) digambar di atas badan, bukan cuma ganti warna
+  if (pal.ltd) {
+    for (const p of limitedPixels(pal.ltd, kind, FRAMES[kind][frame])) {
+      if (armsUp && kind !== 'side' && p.y >= 22 && p.y <= 33 && (p.x <= 5 || p.x >= SW - 6)) continue;
+      const x = flip ? SW - 1 - p.x : p.x;
+      cu.fillStyle = cl.fillStyle = p.c;
+      if (p.y < CUT) cu.fillRect(x, TOP + p.y, 1, 1);
+      if (p.y >= CUT - OVL) cl.fillRect(x, p.y - (CUT - OVL), 1, 1);
     }
   }
   if (armsUp) {
