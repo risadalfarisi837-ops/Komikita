@@ -14,9 +14,18 @@ export type Clan = {
   xp: number; treasury: number; members: number; minLevel: number; join: JoinMode;
   createdAt: number; announce: string; pin?: string; pinBy?: string;
 };
+export type Role = 'leader' | 'vice' | 'admiral' | 'officer' | 'member';
+export const ROLES: Record<Role, { label: string; bonus: number; color: string; bg: string; desc: string }> = {
+  leader: { label: 'LEADER', bonus: 0.25, color: '#2a1d00', bg: '#f5b800', desc: 'Pemilik clan. Atur peran anggota, pengumuman, mode gabung, review request, dan kick.' },
+  vice: { label: 'VICE LEADER', bonus: 0.2, color: '#ffffff', bg: '#8b5cf6', desc: 'Wakil leader yang membantu menjaga clan tetap rapi.' },
+  admiral: { label: 'ADMIRAL', bonus: 0.15, color: '#2a1600', bg: '#f08a3a', desc: 'Pengurus senior untuk membantu member dan menjaga aktivitas clan.' },
+  officer: { label: 'OFFICER', bonus: 0.1, color: '#032a2a', bg: '#2dd4bf', desc: 'Pengurus harian yang membantu menjaga suasana clan.' },
+  member: { label: 'MEMBER', bonus: 0, color: '#e6ecf2', bg: '#5b6b7a', desc: 'Member utama clan. Fokus ikut aktivitas, donasi, dan naik bareng clan.' },
+};
+export const ROLE_ORDER: Role[] = ['leader', 'vice', 'admiral', 'officer', 'member'];
 export type Member = {
-  uid: string; name: string; photo: string; role: 'leader' | 'member'; joinedAt: number;
-  donated: number; lv: number; dDay: string; dAmt: number; cDay: string;
+  uid: string; name: string; photo: string; role: Role; joinedAt: number;
+  donated: number; lv: number; dDay: string; dAmt: number; cDay: string; wKey: string; wAmt: number;
 };
 export type Me = { uid: string; name: string; photo: string };
 
@@ -79,12 +88,20 @@ export function gradeOf(donatedToday: number) {
   const cur = GRADES[i], nx = GRADES[i + 1] || null;
   return { cur, next: nx, left: nx ? nx.min - donatedToday : 0 };
 }
-export const claimReward = (clanLevel: number, donatedToday: number) => Math.round(Math.max(50, clanLevel * 3) * (1 + gradeOf(donatedToday).cur.bonus));
+export const claimReward = (clanLevel: number, donatedToday: number, roleBonus = 0) => Math.round(Math.max(50, clanLevel * 3) * (1 + gradeOf(donatedToday).cur.bonus + roleBonus));
 export const claimTarget = (reward: number) => Math.ceil(reward * 0.5);
 
 export const dayKey = (t = Date.now()) => {
   const d = new Date(t + 7 * 3600000); // hari mengikuti WIB
   return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
+};
+
+// Minggu mulai hari Senin (WIB)
+export const weekKey = (t = Date.now()) => {
+  const d = new Date(t + 7 * 3600000);
+  const back = (d.getUTCDay() + 6) % 7;
+  const m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - back));
+  return m.getUTCFullYear() + '-' + String(m.getUTCMonth() + 1).padStart(2, '0') + '-' + String(m.getUTCDate()).padStart(2, '0');
 };
 
 export const nf = (n: number) => Math.round(Number(n) || 0).toLocaleString('id-ID');
@@ -165,10 +182,11 @@ export async function loadMembers(db: any, id: string): Promise<Member[]> {
   const v = (await db.ref('clanMembers/' + id).get()).val() || {};
   return Object.keys(v).map((uid): Member => ({
     uid, name: String(v[uid]?.name || 'User'), photo: String(v[uid]?.photo || ''),
-    role: v[uid]?.role === 'leader' ? 'leader' : 'member', joinedAt: Number(v[uid]?.joinedAt) || 0,
+    role: (ROLE_ORDER as string[]).includes(v[uid]?.role) ? (v[uid].role as Role) : 'member', joinedAt: Number(v[uid]?.joinedAt) || 0,
     donated: Number(v[uid]?.donated) || 0, lv: Number(v[uid]?.lv) || 1,
     dDay: String(v[uid]?.dDay || ''), dAmt: Number(v[uid]?.dAmt) || 0, cDay: String(v[uid]?.cDay || ''),
-  })).sort((a, b) => (a.role === 'leader' ? -1 : 0) - (b.role === 'leader' ? -1 : 0) || b.donated - a.donated);
+    wKey: String(v[uid]?.wKey || ''), wAmt: Number(v[uid]?.wAmt) || 0,
+  })).sort((a, b) => ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role) || b.donated - a.donated);
 }
 export type SortBy = 'xp' | 'members' | 'createdAt';
 export async function topClans(db: any, by: SortBy, n = 100): Promise<Clan[]> {
@@ -269,6 +287,21 @@ export async function acceptRequest(db: any, clan: Clan, r: { uid: string; name:
     return fail('Gagal menerima (cek Rules Firebase sudah dipublish), coba lagi');
   }
 }
+export async function setRole(db: any, clan: Clan, uid: string, role: Role): Promise<R> {
+  if (uid === clan.owner || role === 'leader') return fail('Peran Leader tidak bisa diubah di sini');
+  try { await db.ref('clanMembers/' + clan.id + '/' + uid + '/role').set(role); return { ok: true, msg: 'Peran diubah ke ' + ROLES[role].label }; }
+  catch { return fail('Gagal mengubah peran'); }
+}
+export async function kickMember(db: any, clan: Clan, uid: string): Promise<R> {
+  if (uid === clan.owner) return fail('Leader tidak bisa dikeluarkan');
+  clearClanTagCache();
+  try {
+    await db.ref('clanMembers/' + clan.id + '/' + uid).remove();
+    await db.ref('userClan/' + uid).remove();
+    await db.ref('clans/' + clan.id + '/members').transaction((c: any) => Math.max(0, (Number(c) || 1) - 1));
+    return { ok: true, msg: 'Anggota dikeluarkan' };
+  } catch { return fail('Gagal mengeluarkan anggota'); }
+}
 export const rejectRequest = (db: any, id: string, uid: string) => db.ref('clanReq/' + id + '/' + uid).remove();
 
 export async function leaveClan(db: any, uid: string, clan: Clan): Promise<R> {
@@ -305,7 +338,8 @@ export async function donate(db: any, uid: string, clan: Clan, m: Member, amount
     const cx = await db.ref('clans/' + clan.id + '/xp').transaction((cur: any) => (typeof cur === 'number' ? cur : 0) + amt);
     await db.ref('clans/' + clan.id + '/treasury').transaction((cur: any) => (typeof cur === 'number' ? cur : 0) + amt);
     const mref = db.ref('clanMembers/' + clan.id + '/' + uid);
-    await mref.update({ donated: m.donated + amt, dDay: today, dAmt: already + amt });
+    const wk = weekKey();
+    await mref.update({ donated: m.donated + amt, dDay: today, dAmt: already + amt, wKey: wk, wAmt: (m.wKey === wk ? m.wAmt : 0) + amt });
     return { ok: true, msg: '+' + nf(amt) + ' XP untuk clan', clan: { xp: Number(cx.snapshot.val()) || clan.xp + amt, treasury: clan.treasury + amt }, dAmt: already + amt };
   } catch {
     await refund(db, uid, amt);
@@ -317,7 +351,7 @@ export async function claimDaily(db: any, uid: string, clan: Clan, m: Member): P
   const today = dayKey();
   if (m.cDay === today) return fail('Sudah diklaim hari ini');
   const done = m.dDay === today ? m.dAmt : 0;
-  const reward = claimReward(levelOf(clan.xp).level, done);
+  const reward = claimReward(levelOf(clan.xp).level, done, ROLES[m.role].bonus);
   const need = claimTarget(reward);
   if (done < need) return fail('Donasi dulu ' + nf(need - done) + ' lagi');
   try {

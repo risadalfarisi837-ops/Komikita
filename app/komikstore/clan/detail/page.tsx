@@ -5,10 +5,10 @@ import type { CSSProperties, ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { loginWithGoogle } from '@/lib/firebase-client';
 import {
-  CLAN_COLORS, DAILY_CAP, DONATE_STEPS, TIER_AT, acceptRequest, claimDaily, claimReward, claimTarget, crystalOf, dayKey, donate, fb, gradeOf,
+  CLAN_COLORS, DAILY_CAP, DONATE_STEPS, ROLES, ROLE_ORDER, TIER_AT, acceptRequest, kickMember, setRole, weekKey, claimDaily, claimReward, claimTarget, crystalOf, dayKey, donate, fb, gradeOf,
   joinClan, leaveClan, levelOf, loadClan, loadMembers, loadRequests, memberCap, myClanId, myLevel, nf, rankOf, rejectRequest, saveSettings, syncLevel, devSetClanLevel, tierOf, xpShort,
 } from '@/lib/clan';
-import type { Clan, JoinMode, Member } from '@/lib/clan';
+import type { Clan, JoinMode, Member, Role } from '@/lib/clan';
 import { ClanRibbon } from '@/components/clan/ClanBadge';
 import { BLUE, CSS, Gem, MUTED, Sheet, Toast, field } from '@/components/clan/ui';
 
@@ -56,7 +56,7 @@ function DetailInner() {
   const [lvMe, setLvMe] = useState(1);
   const [hasClan, setHasClan] = useState(false);
   const [toast, setToast] = useState<{ t: string; k: number } | null>(null);
-  const [sheet, setSheet] = useState<'' | 'donasi' | 'menu' | 'tier' | 'peran' | 'tutorial' | 'devlv'>('');
+  const [sheet, setSheet] = useState<'' | 'donasi' | 'menu' | 'tier' | 'peran' | 'tutorial' | 'devlv' | 'member'>('');
   const [isDev, setIsDev] = useState(false);
   const [devLv, setDevLv] = useState('');
   const [amt, setAmt] = useState('');
@@ -68,6 +68,13 @@ function DetailInner() {
   const [sMin, setSMin] = useState('1');
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [sPin, setSPin] = useState('');
+  const [members, setMembers] = useState<Member[]>([]);
+  const [tab, setTab] = useState<'anggota' | 'donasi'>('anggota');
+  const [q, setQ] = useState('');
+  const [filt, setFilt] = useState<'all' | 'no' | 'tgt'>('all');
+  const [roleF, setRoleF] = useState<'all' | Role>('all');
+  const [pick, setPick] = useState<Member | null>(null);
+  const [kickAsk, setKickAsk] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const u = useU();
   const say = (t: string) => setToast({ t, k: Date.now() });
@@ -81,14 +88,15 @@ function DetailInner() {
       setState('ok');
       setSAnn(c.announce); setSPin(c.pin || ''); setSJoin(c.join); setSMin(String(c.minLevel));
       rankOf(db, id).then(setRank).catch(() => {});
+      let ms: Member[] = [];
+      if (uid) { try { ms = await loadMembers(db, id); } catch {} }
+      setMembers(ms);
       if (!uid) return;
       try { setIsDev((await db.ref('users/' + uid + '/role').get()).val() === 'Developer'); } catch {}
       setLvMe(await myLevel(db, uid));
       setCrystal(await crystalOf(db, uid));
       const own = await myClanId(db, uid);
       setHasClan(!!own);
-      let ms: Member[] = [];
-      try { ms = await loadMembers(db, id); } catch {}
       const me = ms.find((m) => m.uid === uid) || null;
       setMine(me);
       if (me) {
@@ -151,7 +159,8 @@ function DetailInner() {
   const today = dayKey();
   const dAmt = mine && mine.dDay === today ? mine.dAmt : 0;
   const claimed = !!mine && mine.cDay === today;
-  const reward = claimReward(L.level, dAmt);
+  const rb = mine ? ROLES[mine.role].bonus : 0;
+  const reward = claimReward(L.level, dAmt, rb);
   const target = claimTarget(reward);
   const gr = gradeOf(dAmt);
   const pct = Math.min(100, (L.into / L.need) * 100);
@@ -180,7 +189,10 @@ function DetailInner() {
     say(r.msg || (r.ok ? 'Donasi berhasil' : 'Gagal donasi'));
     if (r.ok) {
       setClan({ ...clan, ...(r.clan || {}) });
-      setMine({ ...mine, donated: mine.donated + Number(amt), dDay: today, dAmt: r.dAmt || dAmt });
+      const wk0 = weekKey();
+      const upd = { donated: mine.donated + Number(amt), dDay: today, dAmt: r.dAmt || dAmt, wKey: wk0, wAmt: (mine.wKey === wk0 ? mine.wAmt : 0) + Number(amt) };
+      setMine({ ...mine, ...upd });
+      setMembers((ms) => ms.map((x) => (x.uid === meUid ? { ...x, ...upd } : x)));
       setCrystal(await crystalOf(db, meUid));
       setAmt(''); setSheet('');
     }
@@ -220,7 +232,7 @@ function DetailInner() {
     if (ok) {
       const res = await acceptRequest(db, clan, r);
       say(res.ok ? r.name + ' diterima' : res.msg || 'Gagal');
-      if (res.ok) setClan({ ...clan, members: clan.members + 1 });
+      if (res.ok) { setClan({ ...clan, members: clan.members + 1 }); try { setMembers(await loadMembers(db, clan.id)); } catch {} }
     } else { await rejectRequest(db, clan.id, r.uid); say('Permintaan ditolak'); }
     setReqs((x) => x.filter((y) => y.uid !== r.uid));
   });
@@ -232,6 +244,23 @@ function DetailInner() {
   };
 
   const GREY = 'linear-gradient(90deg,#c4c5c9,#8b8c92)';
+  const doRole = (r: Role) => run(async () => {
+    if (!pick) return;
+    const { db } = await fb();
+    const res = await setRole(db, clan, pick.uid, r);
+    say(res.msg || (res.ok ? 'Selesai' : 'Gagal'));
+    if (res.ok) { setMembers((ms) => ms.map((x) => (x.uid === pick.uid ? { ...x, role: r } : x))); setSheet(''); }
+  });
+  const doKick = () => {
+    if (!kickAsk) { setKickAsk(true); return; }
+    return run(async () => {
+      if (!pick) return;
+      const { db } = await fb();
+      const res = await kickMember(db, clan, pick.uid);
+      say(res.msg || (res.ok ? 'Selesai' : 'Gagal'));
+      if (res.ok) { setMembers((ms) => ms.filter((x) => x.uid !== pick.uid)); setClan({ ...clan, members: Math.max(0, clan.members - 1) }); setSheet(''); }
+    });
+  };
   const TRACK = '#3a3b3f';
   const canJoin = !mine && !hasClan;
   const card = (st?: CSSProperties): CSSProperties => ({ background: 'rgba(255,255,255,.07)', border: u(3) + 'px solid rgba(255,255,255,.13)', borderRadius: u(44), ...st });
@@ -264,6 +293,113 @@ function DetailInner() {
       {o.right}{o.nochev ? null : chev}
     </button>
   );
+
+  const wk = weekKey();
+  const dOf = (m: Member) => (m.dDay === today ? m.dAmt : 0);
+  const wOf = (m: Member) => (m.wKey === wk ? m.wAmt : 0);
+  const qq = q.trim().toLowerCase();
+  const byName = (m: Member) => !qq || m.name.toLowerCase().includes(qq);
+  const listA = members.filter((m) => byName(m) && (roleF === 'all' || m.role === roleF));
+  const listD = members
+    .filter((m) => byName(m) && (filt === 'all' || (filt === 'no' ? dOf(m) === 0 : dOf(m) < target)))
+    .sort((a, b) => dOf(b) - dOf(a) || wOf(b) - wOf(a) || b.donated - a.donated);
+  const donors = members.filter((m) => dOf(m) > 0).length;
+  const totalDon = members.reduce((s, m) => s + m.donated, 0);
+  const Av = ({ m, s = 40 }: { m: Member; s?: number }) => (m.photo
+    // eslint-disable-next-line @next/next/no-img-element
+    ? <img src={m.photo} alt="" referrerPolicy="no-referrer" style={{ width: s, height: s, borderRadius: '50%', objectFit: 'cover', flex: '0 0 auto' }} />
+    : <span style={{ width: s, height: s, borderRadius: '50%', background: '#2c2d33', flex: '0 0 auto' }} />);
+  const RolePill = ({ r }: { r: Role }) => (
+    <span style={{ display: 'inline-block', padding: '2px 7px', borderRadius: 6, background: ROLES[r].bg, color: ROLES[r].color, fontSize: 9.5, fontWeight: 800, letterSpacing: 0.3, whiteSpace: 'nowrap' }}>{ROLES[r].label}</span>
+  );
+  const inputS: CSSProperties = { width: '100%', height: 42, boxSizing: 'border-box', borderRadius: 12, border: '1px solid rgba(255,255,255,.13)', background: 'rgba(255,255,255,.05)', color: '#fff', padding: '0 14px', fontSize: 14, fontFamily: 'inherit', outline: 'none' };
+  const chip = (on: boolean): CSSProperties => ({ height: 34, padding: '0 14px', borderRadius: 999, border: '1px solid ' + (on ? '#2f6fe4' : 'rgba(255,255,255,.13)'), background: on ? '#2f6fe4' : 'rgba(255,255,255,.06)', color: '#fff', fontSize: 13, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' });
+  const tabsBlock = mine ? (
+    <div style={{ marginTop: u(34) }}>
+      <div style={{ display: 'flex', padding: 3, borderRadius: 14, background: 'rgba(255,255,255,.07)', border: '1px solid rgba(255,255,255,.13)' }}>
+        {(['anggota', 'donasi'] as const).map((t) => (
+          <button key={t} type="button" onClick={() => setTab(t)} style={{ flex: 1, height: 40, borderRadius: 11, border: 0, background: tab === t ? '#2f6fe4' : 'transparent', color: tab === t ? '#fff' : '#c9c9cf', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer' }}>{t === 'anggota' ? 'Anggota' : 'Donasi'}</button>
+        ))}
+      </div>
+
+      {tab === 'anggota' ? (
+        <div style={{ marginTop: 12 }}>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari member (nama)" style={inputS} />
+            <select value={roleF} onChange={(e) => setRoleF(e.target.value as 'all' | Role)} style={{ ...inputS, width: 104, padding: '0 8px' }}>
+              <option value="all">Role</option>
+              {ROLE_ORDER.map((r) => <option key={r} value={r}>{ROLES[r].label}</option>)}
+            </select>
+          </div>
+          <div style={{ marginTop: 10 }}>
+            {listA.length === 0 && <div style={{ padding: '22px 0', textAlign: 'center', color: MUTED, fontSize: 14 }}>Tidak ada anggota</div>}
+            {listA.map((m) => (
+              <button key={m.uid} type="button" onClick={() => { if (isLeader && m.uid !== meUid && m.uid !== clan.owner) { setPick(m); setKickAsk(false); setSheet('member'); } }} className="cl-tap" style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', marginBottom: 8, borderRadius: 16, border: '1px solid rgba(255,255,255,.1)', background: 'rgba(255,255,255,.05)', color: '#fff', fontFamily: 'inherit', textAlign: 'left', cursor: isLeader && m.uid !== meUid && m.uid !== clan.owner ? 'pointer' : 'default' }}>
+                <Av m={m} s={44} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 14.5, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}{m.uid === meUid ? ' (kamu)' : ''}</div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 5 }}>
+                    <RolePill r={m.role} />
+                    <span style={{ fontSize: 11.5, fontWeight: 700, color: '#c9c9cf' }}>Lv. {nf(m.lv)}</span>
+                  </div>
+                </div>
+                <div style={{ textAlign: 'right', flex: '0 0 auto' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 5, justifyContent: 'flex-end', fontSize: 13, fontWeight: 800 }}><Gem s={13} />{xpShort(m.donated)}</div>
+                  <div style={{ fontSize: 11, color: MUTED, marginTop: 4 }}>total donasi</div>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div style={{ marginTop: 12 }}>
+          <div style={card({ padding: '14px 0' })}>
+            <div style={{ display: 'flex' }}>
+              {[
+                { v: nf(donors) + '/' + nf(members.length), l: 'Donatur hari ini' },
+                { v: xpShort(totalDon), l: 'Total donasi', gem: true },
+                { v: nf(dAmt) + '/' + nf(DAILY_CAP), l: 'Donasi kamu' },
+              ].map((x, i) => (
+                <div key={x.l} style={{ flex: 1, minWidth: 0, textAlign: 'center', borderLeft: i ? '1px solid rgba(255,255,255,.14)' : 0 }}>
+                  <div style={{ fontSize: 15, fontWeight: 800, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}>{x.gem && <Gem s={14} />}{x.v}</div>
+                  <div style={{ fontSize: 11, color: MUTED, marginTop: 5 }}>{x.l}</div>
+                </div>
+              ))}
+            </div>
+            <div style={{ textAlign: 'center', marginTop: 12, fontSize: 11.5, color: MUTED, borderTop: '1px solid rgba(255,255,255,.1)', paddingTop: 10 }}>Target 50% ({nf(target)}) · {nf(members.filter((m) => dOf(m) >= target).length)} memenuhi</div>
+          </div>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari member (nama)" style={{ ...inputS, marginTop: 10 }} />
+          <div style={{ display: 'flex', gap: 8, marginTop: 10, overflowX: 'auto' }}>
+            {([['all', 'Semua'], ['no', 'Belum donasi'], ['tgt', 'Belum target']] as const).map(([k, l]) => (
+              <button key={k} type="button" onClick={() => setFilt(k)} style={chip(filt === k)}>{l}</button>
+            ))}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', padding: '14px 4px 8px', fontSize: 11, color: MUTED, fontWeight: 600 }}>
+            <span style={{ width: 22 }}>#</span><span style={{ flex: 1 }}>Anggota</span>
+            <span style={{ width: 58, textAlign: 'right', color: '#7cc0ff' }}>Hari ini ↓</span>
+            <span style={{ width: 56, textAlign: 'right' }}>Mingguan</span>
+            <span style={{ width: 52, textAlign: 'right' }}>Total</span>
+          </div>
+          {listD.length === 0 && <div style={{ padding: '22px 0', textAlign: 'center', color: MUTED, fontSize: 14 }}>Tidak ada anggota</div>}
+          {listD.map((m, i) => (
+            <div key={m.uid} style={{ display: 'flex', alignItems: 'center', padding: '9px 4px', borderTop: '1px solid rgba(255,255,255,.07)' }}>
+              <span style={{ width: 22, fontSize: 12, color: MUTED, fontWeight: 700 }}>{i + 1}</span>
+              <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Av m={m} s={32} />
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 12.5, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</div>
+                  <div style={{ marginTop: 3 }}><RolePill r={m.role} /></div>
+                </div>
+              </div>
+              <span style={{ width: 58, textAlign: 'right', fontSize: 12.5, fontWeight: 800, color: dOf(m) >= target ? '#4ade80' : dOf(m) > 0 ? '#f5c542' : MUTED }}>{dOf(m) > 0 ? (dOf(m) >= target ? '✓ ' : '') + xpShort(dOf(m)) : '–'}</span>
+              <span style={{ width: 56, textAlign: 'right', fontSize: 12, color: '#d6d6da' }}>{xpShort(wOf(m))}</span>
+              <span style={{ width: 52, textAlign: 'right', fontSize: 12, color: '#d6d6da' }}>{xpShort(m.donated)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  ) : null;
 
   return (
     <div style={{ paddingBottom: canJoin ? 120 : u(60) }}>
@@ -355,7 +491,7 @@ function DetailInner() {
                 <svg width={u(40)} height={u(40)} viewBox="0 0 24 24" fill="none" stroke="#a4a5ad" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ flex: '0 0 auto' }}><rect x="3" y="9" width="18" height="12" rx="2" /><path d="M12 9v12M3 13h18M12 9C9 9 8 4 11 4c2 0 1 5 1 5zM12 9c3 0 4-5 1-5-2 0-1 5-1 5z" /></svg>
                 <div style={{ minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: u(14), fontSize: u(28), lineHeight: u(36) + 'px', fontWeight: 800, whiteSpace: 'nowrap' }}>Klaim harian <Gem s={u(26)} />{nf(reward)}</div>
-                  <div style={{ fontSize: u(22), lineHeight: u(30) + 'px', fontWeight: 500, color: MUTED, marginTop: u(16), whiteSpace: 'nowrap' }}>{Math.round(gr.cur.bonus * 100)}% · Grade {gr.cur.g} {Math.round(gr.cur.bonus * 100)}%</div>
+                  <div style={{ fontSize: u(22), lineHeight: u(30) + 'px', fontWeight: 500, color: MUTED, marginTop: u(16), whiteSpace: 'nowrap' }}>{Math.round((gr.cur.bonus + rb) * 100)}% · Grade {gr.cur.g} {Math.round(gr.cur.bonus * 100)}%{rb > 0 && mine ? ' + ' + ROLES[mine.role].label + ' ' + Math.round(rb * 100) + '%' : ''}</div>
                 </div>
               </div>
               <button type="button" disabled={busy || claimed} onClick={doClaim} className="cl-tap" style={{ flex: '0 0 auto', height: u(72), padding: '0 ' + u(40) + 'px', borderRadius: 999, background: claimed ? 'rgba(255,255,255,.1)' : dAmt >= target ? '#e8a800' : 'rgba(245,165,36,.16)', border: u(3) + 'px solid ' + (claimed ? 'rgba(255,255,255,.2)' : '#a8791a'), color: claimed ? '#d9d9de' : dAmt >= target ? '#2a1d00' : '#f5d98a', fontSize: u(26), fontWeight: 800, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>{claimed ? leftTxt : 'Klaim'}</button>
@@ -392,6 +528,7 @@ function DetailInner() {
             {clan.announce ? <Linkify text={clan.announce} /> : <span style={{ color: MUTED }}>Belum ada pengumuman dari ketua.</span>}
           </div>
         </div>
+        {tabsBlock}
       </div>
 
       {canJoin && (
@@ -500,6 +637,18 @@ function DetailInner() {
           Kuota anggota: <b style={{ color: '#fff' }}>{nf(clan.members)}/{nf(cap)}</b> (bertambah tiap level clan)<br />
           Mode gabung: <b style={{ color: '#fff' }}>{clan.join === 'open' ? 'Terbuka' : clan.join === 'invite' ? 'Persetujuan' : 'Undangan'}</b>{clan.minLevel > 1 ? ' · Min. Lv ' + nf(clan.minLevel) : ''}
         </div>
+        <div style={{ fontSize: 13, color: MUTED, lineHeight: 1.6, marginBottom: 10 }}>Bonus klaim harian = bonus Grade + bonus peran. Contoh: Grade II 30% + Leader 25% = 55%.</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
+          {ROLE_ORDER.map((r) => (
+            <div key={r} style={{ padding: '12px 14px', borderRadius: 14, border: '1px solid rgba(255,255,255,.1)', background: 'rgba(255,255,255,.04)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <RolePill r={r} />
+                <span style={{ fontSize: 13, fontWeight: 800, color: r === 'member' ? MUTED : '#4ade80' }}>{r === 'member' ? 'Tanpa bonus' : '+' + Math.round(ROLES[r].bonus * 100) + '% klaim'}</span>
+              </div>
+              <div style={{ marginTop: 8, fontSize: 13, color: '#d6d6da', lineHeight: 1.5 }}>{ROLES[r].desc}</div>
+            </div>
+          ))}
+        </div>
         {isLeader && (
           <>
             <label style={{ fontSize: 13, fontWeight: 700, color: MUTED }}>Pengumuman</label>
@@ -528,6 +677,27 @@ function DetailInner() {
                 ))}
               </div>
             )}
+          </>
+        )}
+      </Sheet>
+
+      <Sheet open={sheet === 'member' && !!pick} onClose={() => setSheet('')} title={pick ? pick.name : 'Anggota'}>
+        {pick && (
+          <>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
+              <Av m={pick} s={44} />
+              <div><RolePill r={pick.role} /><div style={{ fontSize: 13, color: MUTED, marginTop: 5 }}>Lv. {nf(pick.lv)} · donasi {nf(pick.donated)}</div></div>
+            </div>
+            <div style={{ fontSize: 13, fontWeight: 700, color: MUTED, marginBottom: 8 }}>Ubah peran</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {ROLE_ORDER.filter((r) => r !== 'leader').map((r) => (
+                <button key={r} type="button" disabled={busy || pick.role === r} onClick={() => doRole(r)} className="cl-tap" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 48, padding: '0 14px', borderRadius: 14, border: '1.5px solid ' + (pick.role === r ? '#fff' : 'rgba(255,255,255,.14)'), background: '#17181c', color: '#fff', fontFamily: 'inherit', cursor: 'pointer' }}>
+                  <RolePill r={r} />
+                  <span style={{ fontSize: 13, fontWeight: 700, color: r === 'member' ? MUTED : '#4ade80' }}>{r === 'member' ? 'Tanpa bonus' : '+' + Math.round(ROLES[r].bonus * 100) + '% klaim'}</span>
+                </button>
+              ))}
+            </div>
+            <button type="button" disabled={busy} onClick={doKick} className="cl-tap" style={{ marginTop: 16, width: '100%', height: 48, borderRadius: 14, border: 0, background: kickAsk ? '#d93a37' : 'rgba(240,82,79,.14)', color: kickAsk ? '#fff' : '#f0524f', fontSize: 15, fontWeight: 800, fontFamily: 'inherit', cursor: 'pointer' }}>{kickAsk ? 'Ketuk lagi untuk keluarkan' : 'Keluarkan dari clan'}</button>
           </>
         )}
       </Sheet>
