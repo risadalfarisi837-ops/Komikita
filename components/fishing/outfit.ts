@@ -2,9 +2,11 @@
 import { PAL_PLAYER } from './art';
 import type { Pal } from './art';
 import { TITLES, titleFor } from '@/lib/fishing';
+import { GAYA_COLOR_COUNT, GAYA_STYLES, gayaMainColor } from '@/lib/gayaGacha';
 
+// gy = gaya dari Gacha Gaya yang sedang dipakai (0 = tidak ada, n = GAYA_STYLES[n-1]), gc = indeks warnanya (0..12)
 // limited = baju dari Gacha Baju Limited yang sedang dipakai (0 = tidak ada, 1 = Baju Pemburu Malam, 2 = Jubah Kilat Bara, 3 = Kurir Kado)
-export interface Outfit { hs: number; skin: number; hair: number; shirt: number; top: number; pants: number; hat: number; hatCol: number; ttl: number; limited: number }
+export interface Outfit { hs: number; skin: number; hair: number; shirt: number; top: number; pants: number; hat: number; hatCol: number; ttl: number; limited: number; gy: number; gc: number }
 export const LIMITED_OUTFITS = [
   { key: 'night', name: 'Setelan Pemburu Malam', rarity: 'Mythic', bonus: { luck: 50, xp: 50, gem: 1000 }, pal: { shirt: '#1b2030', shirtD: '#10131f', top: '#35e6ff' } },
   { key: 'flame', name: 'Jubah Kilat Bara', rarity: 'Legendary', bonus: { luck: 30, xp: 30, gem: 500 }, pal: { shirt: '#f4f1ea', shirtD: '#d9d4c6', top: '#2d3550' } },
@@ -41,7 +43,7 @@ export const HAT_COLORS = [
   { c: '#f2f2f2', lv: 12 }, { c: '#8a5ad0', lv: 16 }, { c: '#ff7a1a', lv: 22 },
 ];
 
-export const DEFAULT_OUTFIT: Outfit = { hs: 0, skin: 0, hair: 0, shirt: 1, top: 0, pants: 1, hat: 0, hatCol: 1, ttl: -1, limited: 0 };
+export const DEFAULT_OUTFIT: Outfit = { hs: 0, skin: 0, hair: 0, shirt: 1, top: 0, pants: 1, hat: 0, hatCol: 1, ttl: -1, limited: 0, gy: 0, gc: 0 };
 
 const clampI = (v: unknown, n: number, min = 0) => {
   const x = Math.floor(Number(v));
@@ -54,6 +56,7 @@ export function sanitizeOutfit(raw: any): Outfit {
     hs: clampI(r.hs, HAIR_STYLES.length), skin: clampI(r.skin, SKINS.length), hair: clampI(r.hair, HAIRS.length), shirt: clampI(r.shirt, SHIRTS.length),
     top: clampI(r.top, TOPS.length), pants: clampI(r.pants, PANTS.length), hat: clampI(r.hat, HATS.length),
     hatCol: clampI(r.hatCol, HAT_COLORS.length), ttl: clampI(r.ttl, TITLES.length, -1), limited: clampI(r.limited, LIMITED_OUTFITS.length + 1),
+    gy: clampI(r.gy, GAYA_STYLES.length + 1), gc: clampI(r.gc, GAYA_COLOR_COUNT),
   };
 }
 
@@ -80,20 +83,27 @@ export function palFromOutfit(o: Outfit): Pal {
     nohat: o.hat === 0, cap: o.hat === 2,
   };
   // baju limited cuma mengganti warna baju (overall + kemeja); badan, rambut, celana, topi tetap punya pemain
-  return lim ? { ...base, ...lim.pal, ltd: lim.key } : base;
+  if (lim) return { ...base, ...lim.pal, ltd: lim.key };
+  // gaya dari Gacha Baju/Gaya: warna baju mengikuti gaya + warna pilihan (baju limited tetap menang kalau dipakai)
+  const gy = o.gy > 0 ? GAYA_STYLES[o.gy - 1] : null;
+  if (gy) {
+    const main = gayaMainColor(gy, o.gc);
+    return { ...base, shirt: main, shirtD: shade(main, -0.28), top: gy.accent };
+  }
+  return base;
 }
 
 // kode ringkas untuk dikirim ke pemain lain (tanpa title)
-export const encodeOutfit = (o: Outfit) => [o.skin, o.hair, o.shirt, o.top, o.pants, o.hat, o.hatCol, o.limited || 0, o.hs || 0].join('.');
+export const encodeOutfit = (o: Outfit) => [o.skin, o.hair, o.shirt, o.top, o.pants, o.hat, o.hatCol, o.limited || 0, o.hs || 0, o.gy || 0, o.gc || 0].join('.');
 const palCache = new Map<string, Pal | null>();
 export function palFromCode(code: unknown): Pal | null {
-  if (typeof code !== 'string' || code.length > 40) return null;
+  if (typeof code !== 'string' || code.length > 48) return null;
   const hit = palCache.get(code);
   if (hit !== undefined) return hit;
   const a = code.split('.').map(Number);
   let pal: Pal | null = null;
-  if ((a.length === 7 || a.length === 8 || a.length === 9) && a.every((n) => Number.isFinite(n))) {
-    pal = palFromOutfit(sanitizeOutfit({ skin: a[0], hair: a[1], shirt: a[2], top: a[3], pants: a[4], hat: a[5], hatCol: a[6], limited: a[7] ?? 0, hs: a[8] ?? 0 }));
+  if ((a.length === 7 || a.length === 8 || a.length === 9 || a.length === 11) && a.every((n) => Number.isFinite(n))) {
+    pal = palFromOutfit(sanitizeOutfit({ skin: a[0], hair: a[1], shirt: a[2], top: a[3], pants: a[4], hat: a[5], hatCol: a[6], limited: a[7] ?? 0, hs: a[8] ?? 0, gy: a[9] ?? 0, gc: a[10] ?? 0 }));
   }
   if (palCache.size > 200) palCache.clear();
   palCache.set(code, pal);

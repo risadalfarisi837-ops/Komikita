@@ -8,6 +8,9 @@ import { MAX_LEVEL, RARITY, RODS, SPECIES, SPECIES_BY_ID, TITLES, formatNum, for
 import type { BagItem } from '@/lib/fishing';
 import { FISH_H, FISH_W, drawFish, drawPlayer } from './art';
 import type { Dir } from './art';
+import GayaIcon from './GayaIcon';
+import { GAYA_COLORS, GAYA_STYLES, gayaColorCount, gayaMainColor, parseGayaId } from '@/lib/gayaGacha';
+import type { GayaBadgeKind } from '@/lib/gayaGacha';
 import { HATS, HAT_COLORS, HAIRS, HAIR_STYLES, LIMITED_OUTFITS, PANTS, SHIRTS, SKINS, TOPS, palFromOutfit, randomOutfit, titleOf, displayTitle } from './outfit';
 import type { Outfit } from './outfit';
 import { Sprite } from './ShopSprites';
@@ -27,6 +30,8 @@ interface Props {
   outfit: Outfit;
   /** Baju dari Gacha Baju Limited yang dimiliki ('night' | 'flame'). */
   limitedOwned?: string[];
+  /** Gaya dari Gacha Gaya yang dimiliki (id 'ninja.5' = gaya + warna, atau 'pramuka'). */
+  gayaOwned?: string[];
   dev: boolean;
   role?: string;
   /** Buku Koleksi: jumlah tangkapan & berat terbaik per ikan (untuk chip & kolom Koleksi). */
@@ -566,6 +571,17 @@ export default function ProfileModal(p: Props) {
   const curLim = o.limited > 0 ? LIMITED_OUTFITS[o.limited - 1] : null;
   const bon = p.bonus ?? curLim?.bonus ?? null; // bonus baju limited yang sedang dipakai
   const limOwned = (key: string) => p.dev || (p.limitedOwned ?? []).includes(key);
+  // Gaya (Gacha Gaya): terkunci sampai didapat dari peti; akun Developer membuka semuanya
+  const gayaHave = (id: string) => p.dev || (p.gayaOwned ?? []).includes(id);
+  const gayaAnyColor = (key: string, n: number) => Array.from({ length: n }, (_, c) => c).find((c) => gayaHave(n > 1 ? `${key}.${c}` : key));
+  const curGaya = o.gy > 0 ? GAYA_STYLES[o.gy - 1] : null;
+  const gayaOpenCount = GAYA_STYLES.filter((g) => gayaAnyColor(g.key, gayaColorCount(g)) !== undefined).length;
+  const GAYA_RAR: Record<string, string> = { Epic: '#7c4fd0', Rare: '#2468c8', Common: '#4d5d78' };
+  const gayaBadge = (k: GayaBadgeKind) => (
+    <span style={{ position: 'absolute', top: px(-7), left: px(-7), width: px(30), height: px(30), borderRadius: '50%', background: '#fff3cf', border: `${px(2.5)}px solid #d9a032`, boxSizing: 'border-box', fontSize: px(14), fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#2f6fd0' }}>
+      {k === 'luck' ? '🍀' : k === 'night' ? '🌙' : k === 'fish' ? '🐟' : k === 'mut' ? '✨' : 'XP'}
+    </span>
+  );
   const LIM_COL: Record<string, string> = { Mythic: '#d6337f', Legendary: '#b8860b' };
   const statBadge = (
     <span style={{ position: 'absolute', top: px(-7), left: px(-7), width: px(30), height: px(30), borderRadius: '50%', background: '#fff3cf', border: `${px(2.5)}px solid #d9a032`, boxSizing: 'border-box', fontSize: px(15), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>🍀</span>
@@ -643,7 +659,7 @@ export default function ProfileModal(p: Props) {
               const ok = limOwned(l.key);
               const on = o.limited === i + 1;
               return (
-                <button key={l.key} onClick={() => { if (ok) set({ limited: on ? 0 : i + 1 }); }} aria-label={ok ? l.name : `Terkunci, ${l.name}`} style={tileBox(on, ok)}>
+                <button key={l.key} onClick={() => { if (ok) set({ limited: on ? 0 : i + 1, gy: 0 }); }} aria-label={ok ? l.name : `Terkunci, ${l.name}`} style={tileBox(on, ok)}>
                   <span style={{ opacity: ok ? 1 : 0.45, display: 'flex' }}><Sprite k={l.key as SpriteKey} size={px(54)} /></span>
                   {statBadge}
                   {on && checkBadge}
@@ -657,6 +673,47 @@ export default function ProfileModal(p: Props) {
               {curLim && <span style={{ fontSize: px(15), color: '#2f8f3f' }}>✓ Dipakai</span>}
             </div>
             {!(p.limitedOwned ?? []).length && !p.dev && <div style={{ fontSize: px(14), fontWeight: 700, color: '#8a6d4a' }}>Belum punya baju limited. Buka peti di Toko &gt; Baju Limited atau Gacha Natal.</div>}
+          </>
+        )}
+        {tab === 'baju' && (
+          <>
+            {lmLabel('Gaya', <span style={{ fontSize: px(14), fontWeight: 800, color: '#9a8260' }}>{gayaOpenCount}/{GAYA_STYLES.length}</span>)}
+            {lmGrid(GAYA_STYLES.map((g, i) => {
+              const n = gayaColorCount(g);
+              const first = gayaAnyColor(g.key, n);
+              const ok = first !== undefined;
+              const on = o.gy === i + 1 && o.limited === 0;
+              return (
+                <button key={g.key} onClick={() => { if (ok) set(on ? { gy: 0 } : { gy: i + 1, gc: o.gy === i + 1 ? o.gc : (g.colors ? first : 0), limited: 0 }); }} aria-label={ok ? g.name : `Terkunci, ${g.name}`} style={tileBox(on, ok)}>
+                  <GayaIcon shape={g.shape} color={g.colors ? gayaMainColor(g, ok ? (first as number) : 0) : g.main} accent={g.accent} size={px(48)} dim={!ok} />
+                  {g.badge && gayaBadge(g.badge)}
+                  {on && checkBadge}
+                  {!ok && lockBadge}
+                </button>
+              );
+            }))}
+            {curGaya && o.limited === 0 && curGaya.colors && (
+              <>
+                {lmLabel('Warna', <span style={{ fontSize: px(14), fontWeight: 800, color: '#9a8260' }}>{GAYA_COLORS.filter((_, c) => gayaHave(`${curGaya.key}.${c}`)).length}/{GAYA_COLORS.length}</span>)}
+                {lmGrid(GAYA_COLORS.map((c, ci) => {
+                  const ok = gayaHave(`${curGaya.key}.${ci}`);
+                  const on = o.gc === ci;
+                  return (
+                    <button key={c.n} onClick={() => { if (ok) set({ gc: ci }); }} aria-label={ok ? c.n : `Terkunci, ${c.n}`} style={tileBox(on, ok)}>
+                      <span style={{ width: '40%', aspectRatio: '1 / 1', borderRadius: '50%', background: c.c, border: `${px(2.5)}px solid rgba(0,0,0,.22)`, boxShadow: 'inset 0 -3px 0 rgba(0,0,0,.12)', opacity: ok ? 1 : 0.4 }} />
+                      {on && checkBadge}
+                      {!ok && lockBadge}
+                    </button>
+                  );
+                }))}
+              </>
+            )}
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: px(10), margin: `${px(10)}px 0 ${px(4)}px`, fontWeight: 800, fontSize: px(17) }}>
+              <span>{curGaya && o.limited === 0 ? `${curGaya.name}${curGaya.colors ? ` (${GAYA_COLORS[o.gc]?.n ?? ''})` : ''}` : 'Gaya belum dipakai'}</span>
+              {curGaya && o.limited === 0 && <span style={{ fontSize: px(14), color: GAYA_RAR[curGaya.rarity] }}>{curGaya.rarity}</span>}
+              {curGaya && o.limited === 0 && <span style={{ fontSize: px(15), color: '#2f8f3f' }}>✓ Dipakai</span>}
+            </div>
+            {!(p.gayaOwned ?? []).some((id) => parseGayaId(id)) && !p.dev && <div style={{ fontSize: px(14), fontWeight: 700, color: '#8a6d4a' }}>Gaya masih terkunci. Buka peti di Toko &gt; Gacha Gaya untuk mendapatkannya.</div>}
           </>
         )}
         {tab === 'topi' && soon('Topi')}

@@ -35,6 +35,9 @@ import LimitedSpin from './LimitedSpin';
 import { ROD_BANNER_POOL } from '@/lib/rodGacha';
 import { NATAL_POOL } from '@/lib/natalGacha';
 import type { NatalDrop } from '@/lib/natalGacha';
+import { GAYA_BY_KEY, gayaMainColor } from '@/lib/gayaGacha';
+import type { GayaDrop } from '@/lib/gayaGacha';
+import GayaIcon from './GayaIcon';
 import type { LimitedDrop, LimitedRarity } from '@/lib/limitedGacha';
 import type { QrOrder, TopUpPoll } from '@/lib/topupPacks';
 import PixelRod from './RodArt';
@@ -74,6 +77,9 @@ interface Props {
   onOpenNatal?: (n: 1 | 10, free?: boolean, min?: LimitedRarity | '') => Promise<NatalDrop[] | 'kurang' | 'gagal'>;
   natalPity?: number;
   natalOwned?: string[];
+  onOpenGaya?: (n: 1 | 5, free?: boolean, min?: LimitedRarity | '') => Promise<GayaDrop[] | 'kurang' | 'gagal'>;
+  gayaPity?: number;
+  gayaOwned?: string[];
   onDevGive?: (kind: 'crystal' | 'gems' | 'rod', v: number | string) => Promise<boolean>;
   onDevPity?: (kind: 'rod' | 'limited' | 'banner', n: number) => Promise<void>;
   caught?: Record<string, number>;   // Buku Koleksi: jumlah tangkapan per ikan
@@ -105,6 +111,13 @@ function RoleName({ role, children, nameStyle }: { role?: string; children: Reac
 }
 
 const HUD = '"Fredoka", "Baloo 2", system-ui, sans-serif';
+
+// Ikon hadiah Gacha Gaya di animasi buka peti (gaya + warna yang didapat)
+function gayaDropIcon(d: { key: string; ci?: number }, size: number) {
+  const st = GAYA_BY_KEY[d.key];
+  if (!st) return null;
+  return <GayaIcon shape={st.shape} color={gayaMainColor(st, (d as { ci?: number }).ci ?? 0)} accent={st.accent} size={size} />;
+}
 const PANEL = 'rgba(24,22,22,0.9)';
 // tema HUD krem (kartu putih-krem membulat, teks cokelat)
 const CREAM_BG = 'linear-gradient(180deg,#fffdf4,#fbf0d6)';
@@ -479,6 +492,7 @@ export default function FishingGame(props: Props) {
   const [limitedDrops, setLimitedDrops] = useState<LimitedDrop[] | null>(null); // hasil buka Gacha Baju Limited
   const [rodDrops, setRodDrops] = useState<LimitedDrop[] | null>(null); // hasil buka Gacha Rod Legenda
   const [natalDrops, setNatalDrops] = useState<NatalDrop[] | null>(null); // hasil buka Gacha Natal
+  const [gayaDrops, setGayaDrops] = useState<GayaDrop[] | null>(null); // hasil buka Gacha Gaya
   const againBusy = useRef(false); // cegah tombol "Buka lagi" kepencet dua kali
   const [knob, setKnob] = useState({ x: 0, y: 0 });
   const [u, setU] = useState(1);
@@ -819,14 +833,20 @@ export default function FishingGame(props: Props) {
     if (Array.isArray(r)) setNatalDrops(r);
     return r;
   };
-  const gachaAgain = async (kind: 'rod' | 'limited' | 'banner' | 'natal', n: 1 | 5 | 10) => {
+  const openGayaN = async (n: 1 | 5) => {
+    if (!props.onOpenGaya) return 'gagal' as const;
+    const r = await props.onOpenGaya(n, !!props.dev && gachaFree, props.dev ? limitedMin : '');
+    if (Array.isArray(r)) setGayaDrops(r);
+    return r;
+  };
+  const gachaAgain = async (kind: 'rod' | 'limited' | 'banner' | 'natal' | 'gaya', n: 1 | 5 | 10) => {
     if (againBusy.current) return;
     againBusy.current = true;
-    setGachaResult(null); setGachaMulti(null); setLimitedDrops(null); setRodDrops(null); setNatalDrops(null);
+    setGachaResult(null); setGachaMulti(null); setLimitedDrops(null); setRodDrops(null); setNatalDrops(null); setGayaDrops(null);
     try {
       if (kind === 'rod') await pullGachaN(n === 10 ? 5 : n);
       else {
-        const r = await (kind === 'natal' ? openNatalN(n === 5 ? 10 : (n as 1 | 10)) : kind === 'limited' ? openLimitedN(n === 10 ? 5 : (n as 1 | 5)) : openRodBannerN(n === 10 ? 5 : (n as 1 | 5)));
+        const r = await (kind === 'gaya' ? openGayaN(n === 10 ? 5 : (n as 1 | 5)) : kind === 'natal' ? openNatalN(n === 5 ? 10 : (n as 1 | 10)) : kind === 'limited' ? openLimitedN(n === 10 ? 5 : (n as 1 | 5)) : openRodBannerN(n === 10 ? 5 : (n as 1 | 5)));
         if (r === 'kurang') say('Gems kurang, top up dulu');
         else if (r === 'gagal') say('Gagal membuka peti, coba lagi');
       }
@@ -1417,7 +1437,7 @@ export default function FishingGame(props: Props) {
       {profileOpen && (
         <ProfileModal
           px={(n: number) => px(n * 0.64)} font={HUD} name={name || 'Tamu'} photo={photo} xp={xp} crystal={crystal} bag={bag} rods={rods}
-          outfit={outfit} limitedOwned={props.limitedOwned} dev={!!props.dev} role={cleanNameRole(props.role)} onSave={(o) => props.onSaveOutfit?.(o)} onClose={() => setProfileOpen(false)} initialView={profileView}
+          outfit={outfit} limitedOwned={props.limitedOwned} gayaOwned={props.gayaOwned} dev={!!props.dev} role={cleanNameRole(props.role)} onSave={(o) => props.onSaveOutfit?.(o)} onClose={() => setProfileOpen(false)} initialView={profileView}
           caught={props.caught ?? {}} best={props.best ?? {}}
         />
       )}
@@ -1446,7 +1466,7 @@ export default function FishingGame(props: Props) {
       {shopOpen && (
         <ShopScreen
           initialTopup={shopTopup}
-          px={(n: number) => px(n * 0.64)} font={HUD} crystal={crystal} gems={props.gems ?? 0} onTopUp={props.onTopUp} onTopUpPoll={props.onTopUpPoll} onTopUpPaid={props.onTopUpPaid} onOpenLimited={props.onOpenLimited ? openLimitedN : undefined} onOpenRodBanner={props.onOpenRodBanner ? openRodBannerN : undefined} rodBannerPity={props.rodBannerPity} onOpenNatal={props.onOpenNatal ? openNatalN : undefined} natalPity={props.natalPity} natalOwned={props.natalOwned} limitedFree={!!props.dev && gachaFree} limitedPity={props.limitedPity} limitedOwned={props.limitedOwned} freeBaitClaimed={props.freeBaitClaimed} onClaimBait={claimBait} promoBought={props.promoBought} onPromoPaid={props.onPromoPaid} rods={rods} equippedRod={equippedRod}
+          px={(n: number) => px(n * 0.64)} font={HUD} crystal={crystal} gems={props.gems ?? 0} onTopUp={props.onTopUp} onTopUpPoll={props.onTopUpPoll} onTopUpPaid={props.onTopUpPaid} onOpenLimited={props.onOpenLimited ? openLimitedN : undefined} onOpenRodBanner={props.onOpenRodBanner ? openRodBannerN : undefined} rodBannerPity={props.rodBannerPity} onOpenNatal={props.onOpenNatal ? openNatalN : undefined} natalPity={props.natalPity} natalOwned={props.natalOwned} onOpenGaya={props.onOpenGaya ? openGayaN : undefined} gayaPity={props.gayaPity} gayaOwned={props.gayaOwned} limitedFree={!!props.dev && gachaFree} limitedPity={props.limitedPity} limitedOwned={props.limitedOwned} freeBaitClaimed={props.freeBaitClaimed} onClaimBait={claimBait} promoBought={props.promoBought} onPromoPaid={props.onPromoPaid} rods={rods} equippedRod={equippedRod}
           tab={shopTab} onTab={setShopTab} buying={buying} pulling={pulling}
           onClose={() => { setShopOpen(false); setShopTopup(null); }} onBuy={buyRod} onEquip={props.onEquipRod} onPull={pullGachaN}
           pity={props.pity ?? 0} starterClaimed={!!props.starterClaimed} onClaimStarter={claimStarter}
@@ -1497,6 +1517,14 @@ export default function FishingGame(props: Props) {
           items={natalDrops} pool={NATAL_POOL} chest={{ body: '#d9609a', lid: '#f08abf' }} px={px} font={HUD}
           onClose={() => setNatalDrops(null)}
           onAgain={() => gachaAgain('natal', natalDrops.length === 1 ? 1 : 10)}
+        />
+      )}
+      {gayaDrops && (
+        <LimitedSpin
+          key={'gaya-' + gayaDrops.map((d) => d.id).join('')}
+          items={gayaDrops} chest={{ body: '#d9609a', lid: '#f08abf' }} px={px} font={HUD} refundUnit="Crystal" renderIcon={gayaDropIcon}
+          onClose={() => setGayaDrops(null)}
+          onAgain={() => gachaAgain('gaya', gayaDrops.length === 1 ? 1 : 5)}
         />
       )}
       {rodDrops && (

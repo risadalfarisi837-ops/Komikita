@@ -19,6 +19,8 @@ import type { LimitedDrop, LimitedRarity } from '@/lib/limitedGacha';
 import { ROD_BANNER_PRICE, ROD_DUP_REFUND, ROD_MYTHIC_PITY, rollRodBanner, sanitizeRodBanner } from '@/lib/rodGacha';
 import { NATAL_DUP_REFUND, NATAL_PRICE, isNatalUnique, rollNatal, sanitizeNatal } from '@/lib/natalGacha';
 import type { NatalDrop } from '@/lib/natalGacha';
+import { GAYA_DUP_REFUND, GAYA_PRICE, rollGaya, sanitizeGaya } from '@/lib/gayaGacha';
+import type { GayaDrop } from '@/lib/gayaGacha';
 import type { QrOrder, TopUpPoll } from '@/lib/topupPacks';
 import { FREE_BAIT, dayKey, sanitizePromoBought } from '@/lib/promoPacks';
 import { nameRoleOf } from '@/lib/premium';
@@ -50,6 +52,8 @@ export default function MancingPage() {
   const bookRef = useRef(false);
   const [natal, setNatal] = useState<{ owned: string[]; pity: number }>({ owned: [], pity: 0 }); // Gacha Natal: item unik dimiliki + pity
   const natalRef = useRef<{ owned: string[]; pity: number }>({ owned: [], pity: 0 });
+  const [gaya, setGaya] = useState<{ owned: string[]; pity: number }>({ owned: [], pity: 0 }); // Gacha Gaya: id gaya dimiliki + pity
+  const gayaRef = useRef<{ owned: string[]; pity: number }>({ owned: [], pity: 0 });
   const [rodBannerPity, setRodBannerPity] = useState(0); // peti sejak Mythic terakhir di Gacha Rod Legenda
   const [starter, setStarter] = useState(false);
   const [freeBaitDay, setFreeBaitDay] = useState('');
@@ -135,6 +139,8 @@ export default function MancingPage() {
           setRodBannerPity(rodBannerRef.current);
           natalRef.current = sanitizeNatal(v.fishing?.natal);
           setNatal(natalRef.current);
+          gayaRef.current = sanitizeGaya(v.fishing?.gaya);
+          setGaya(gayaRef.current);
           // Buku Koleksi: data tersimpan + ikan yang sudah ada di tas (supaya ikan lama tetap tercatat)
           const cg: Record<string, number> = {};
           const bs: Record<string, number> = {};
@@ -458,6 +464,45 @@ export default function MancingPage() {
     } catch { warn('Gift Dev gagal'); return false; }
   }, [warn]);
 
+  // Gacha Gaya (bayar Crystal): satu tarikan = satu gaya + satu warna. Yang didapat terbuka di Lemari. free hanya dihormati untuk role Developer.
+  const onOpenGaya = useCallback(async (n: 1 | 5, free?: boolean, min?: LimitedRarity | ''): Promise<GayaDrop[] | 'kurang' | 'gagal'> => {
+    if (!uid.current || !fb.current) return 'gagal';
+    const u = fb.current.db.ref('users/' + uid.current);
+    const cost = n === 5 ? GAYA_PRICE.five : GAYA_PRICE.one;
+    try {
+      if (!(free && isDevRef.current)) {
+        const st = await spend(cost);
+        if (st !== 'ok') return st;
+      }
+      const owned = [...gayaRef.current.owned];
+      let pity = gayaRef.current.pity;
+      let refund = 0;
+      const drops: GayaDrop[] = [];
+      for (let i = 0; i < n; i++) {
+        const r = rollGaya(pity, Math.random, isDevRef.current && min ? min : '');
+        pity = r.pity;
+        const d = r.drop;
+        if (owned.includes(d.id)) {
+          d.duplicate = true;
+          d.refund = GAYA_DUP_REFUND[d.rarity as 'Epic' | 'Rare' | 'Common'] ?? 15;
+          refund += d.refund;
+        } else owned.push(d.id);
+        drops.push(d);
+      }
+      gayaRef.current = { owned, pity };
+      setGaya(gayaRef.current);
+      await u.child('fishing').update({ gaya: { owned, pity } });
+      if (refund > 0) {
+        const res = await u.child('koin').transaction((c: any) => (typeof c === 'number' ? c : 0) + refund);
+        const val = res?.snapshot?.val();
+        if (typeof val === 'number') setCrystal(val);
+      }
+      return drops;
+    } catch {
+      return 'gagal';
+    }
+  }, [spend]);
+
   // Gacha Natal "Natal Bagi Kado" (bayar Gems): rod, baju, aksesoris, akuarium, umpan. free hanya dihormati untuk role Developer.
   const onOpenNatal = useCallback(async (n: 1 | 10, free?: boolean, min?: LimitedRarity | ''): Promise<NatalDrop[] | 'kurang' | 'gagal'> => {
     if (!uid.current || !fb.current) return 'gagal';
@@ -649,7 +694,7 @@ export default function MancingPage() {
   return (
     <>
       <FishingGame
-        name={name} photo={photo} crystal={crystal} gems={gems} onTopUp={onTopUp} onTopUpPoll={onTopUpPoll} onTopUpPaid={refreshWallet} onPromoPaid={refreshWallet} freeBaitClaimed={freeBaitDay !== dayKey()} baits={baits} onClaimBait={onClaimBait} promoBought={promoBought} onOpenLimited={onOpenLimited} limitedPity={limited.pity} onOpenRodBanner={onOpenRodBanner} rodBannerPity={rodBannerPity} onOpenNatal={onOpenNatal} natalPity={natal.pity} natalOwned={natal.owned} limitedOwned={limited.owned} xp={xp} bag={bag}
+        name={name} photo={photo} crystal={crystal} gems={gems} onTopUp={onTopUp} onTopUpPoll={onTopUpPoll} onTopUpPaid={refreshWallet} onPromoPaid={refreshWallet} freeBaitClaimed={freeBaitDay !== dayKey()} baits={baits} onClaimBait={onClaimBait} promoBought={promoBought} onOpenLimited={onOpenLimited} limitedPity={limited.pity} onOpenRodBanner={onOpenRodBanner} rodBannerPity={rodBannerPity} onOpenNatal={onOpenNatal} natalPity={natal.pity} natalOwned={natal.owned} onOpenGaya={onOpenGaya} gayaPity={gaya.pity} gayaOwned={gaya.owned} limitedOwned={limited.owned} xp={xp} bag={bag}
         rods={rods} equippedRod={equippedRod} rodLv={rodLv} onUpgradeRod={onUpgradeRod} dev={isDev} role={nameRole} onDevGive={onDevGive} onDevPity={onDevPity}
         onCatch={onCatch} onSetXp={onSetXp} outfit={outfit} onSaveOutfit={onSaveOutfit} onSell={onSell} onBuyRod={onBuyRod} onEquipRod={onEquipRod} onGacha={onGacha}
         room={room} pity={pity} caught={caught} best={best} bookClaimed={bookClaimed} onClaimBook={onClaimBook} starterClaimed={starter} onClaimStarter={onClaimStarter}

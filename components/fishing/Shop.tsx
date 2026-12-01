@@ -6,6 +6,7 @@ import { RODS, RODS_BY_ID, formatNum } from '@/lib/fishing';
 import PixelRod from './RodArt';
 import ShopBajuLimited from './ShopBajuLimited';
 import ShopNatal from './ShopNatal';
+import ShopGaya from './ShopGaya';
 import { Sprite } from './ShopSprites';
 import type { SpriteKey } from './ShopSprites';
 import { ROD_BANNER_POOL, ROD_BANNER_PRICE, ROD_MYTHIC_PITY } from '@/lib/rodGacha';
@@ -16,6 +17,7 @@ import { PROMO_PACKS, packLocked } from '@/lib/promoPacks';
 import type { PromoPackId } from '@/lib/promoPacks';
 import type { LimitedDrop } from '@/lib/limitedGacha';
 import type { NatalDrop } from '@/lib/natalGacha';
+import type { GayaDrop } from '@/lib/gayaGacha';
 import type { QrOrder, TopUpPoll } from '@/lib/topupPacks';
 import type { TopUpCurrency } from './ShopTopUp';
 
@@ -68,6 +70,10 @@ interface Props {
   onOpenNatal?: (n: 1 | 10) => Promise<NatalDrop[] | 'kurang' | 'gagal'>;
   natalPity?: number;
   natalOwned?: string[];
+  /** Gacha Gaya (Crystal): buka 1x atau 5x, peti sejak Epic terakhir, id gaya yang dimiliki. */
+  onOpenGaya?: (n: 1 | 5) => Promise<GayaDrop[] | 'kurang' | 'gagal'>;
+  gayaPity?: number;
+  gayaOwned?: string[];
 }
 
 const BROWN = '#5a3b1e';
@@ -578,7 +584,7 @@ export default function ShopScreen(p: Props) {
     : tab === 'gacha' ? gachaTab
     : tab === 'bajulimited' ? <ShopBajuLimited px={px} font={font} gems={gems} banner="/banner/baju-secret-hunter.jpg" onOpen={p.onOpenLimited} free={p.limitedFree} pity={p.limitedPity} owned={p.limitedOwned} endsAt={p.limitedEndsAt} />
     : tab === 'gachanatal' ? <ShopNatal px={px} font={font} gems={gems} onOpen={p.onOpenNatal} free={p.limitedFree} pity={p.natalPity} owned={p.natalOwned} />
-    : tab === 'gachagaya' ? soon('Gacha Gaya', 'Gaya rambut dan aksesori punggung karakter segera hadir.')
+    : tab === 'gachagaya' ? <ShopGaya px={px} font={font} crystal={crystal} onOpen={p.onOpenGaya} free={p.limitedFree} pity={p.gayaPity} owned={p.gayaOwned} />
     : tab === 'gacharumah' ? soon('Gacha Rumah', 'Isi rumah dan dekorasi segera hadir.')
     : tab === 'gaya' ? soon('Etalase', 'Ganti gaya karakter di sini setelah Gacha Gaya dibuka.')
     : tab === 'pet' ? soon('Pet', 'Toko pet segera hadir.')
