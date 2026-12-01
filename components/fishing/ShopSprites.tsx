@@ -23,26 +23,44 @@ export function Px({ g, pal, size }: { g: string[]; pal: Pal; size: number }) {
 }
 
 const NIGHT: string[] = [
-  '..CCDDDDDDCC..',
-  '.CcCDWDDWDCcC.',
-  '..DDDWDDWDDD..',
-  '..DDDDWWDDDD..',
-  '..DLDDDDDDLD..',
-  '...DDDDDDDD...',
-  '...DDWDDWDD...',
+  '.....K..K.....',
+  '..KKGLNNLGKK..',
+  '.KBBKGDDGKBBK.',
+  'KCBKDNccNDKBCK',
+  'KKKDNNCCNNDKKK',
+  '.KGLDNCCNDLGK.',
+  'CWKNDGccGDNKWC',
+  'NWWKLDNNDLKWWN',
+  'NNKGLNNNNLGKNN',
+  '.KGDLNNNNLDGK.',
+  '.KLNKDNNDKNLK.',
+  '.KGGKNNNNKGGK.',
+  '..KKGDKKDGKK..',
+  '...KNDKKDNK...',
+  '..KLNDKKDNLK..',
+  '..KKKKKKKKKK..',
 ];
-const NIGHT_P: Pal = { K: '#14161f', S: '#e8b48f', s: '#c98d6b', D: '#1b2030', L: '#3a4258', C: '#35e6ff', c: '#0fa6c4', B: '#0e1018', W: '#c9d3e8' };
+const NIGHT_P: Pal = { K: '#000000', D: '#0e131e', N: '#1c2331', S: '#334354', L: '#455061', G: '#6c849c', B: '#387f9e', C: '#35e6ff', c: '#bff6ff', W: '#e6f4ff' };
 
 const FLAME: string[] = [
-  '..WWWNNNNWWW..',
-  '.WWWWNNNNWWWW.',
-  '.WwWWNNNNWWwW.',
-  '.WWWWNNNNWWWW.',
-  '.WWWWNNNNWWWW.',
-  '.RWRWNNNNWRWR.',
-  '.ORORONNORORO.',
+  '......K..K......',
+  '....KKKWWKKK....',
+  '...KWWWNNWWWK...',
+  '..KgwWGDDGWwgK..',
+  '.KKkWWGllGWWkKK.',
+  '.KNNWWgDDgWWNNK.',
+  '..KWWWgNNgWWWK..',
+  '..KWWWgNNgWWWK..',
+  '.KWWWWgNNgWWWWK.',
+  '.KWWRRgNNgRRWWK.',
+  'KWRJRRKNNKRRJRWK',
+  'KRJJRRKKKKRRJJRK',
+  'KRJRRRCKKCRRRJRK',
+  'KRRRRRCKKCRRRRRK',
+  'CCCKKKKKKKKKKCCC',
+  '..KKKKKKKKKKKK..',
 ];
-const FLAME_P: Pal = { K: '#2a1c14', S: '#f0c09a', s: '#d49a74', W: '#f4f1ea', w: '#d9d4c6', N: '#2d3550', R: '#e8402a', O: '#ff8a2a', Y: '#ffd23a', G: '#4f7a3a', g: '#3a5c2a', B: '#3a2a1c' };
+const FLAME_P: Pal = { K: '#000000', W: '#f4f1ea', w: '#e4e0d2', g: '#b9bcb8', G: '#7b8a63', D: '#4a5d40', l: '#9aae78', N: '#2d3550', k: '#1a1d2e', R: '#e8402a', J: '#ff8a2a', C: '#8a2a2a', M: '#3a4258' };
 
 const STAR: string[] = [
   '.....y.....',

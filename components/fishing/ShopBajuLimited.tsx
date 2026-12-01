@@ -187,8 +187,8 @@ export default function ShopBajuLimited({ px, font, gems, onOpen, free, banner, 
           {banner ? <img src={banner} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center' }} /> : (
             <>
               <NightScene />
-              <div style={{ position: 'absolute', left: px(20), bottom: px(40), filter: 'drop-shadow(0 0 14px rgba(53,230,255,.55))' }}><Sprite k="night" size={px(250)} /></div>
-              <div style={{ position: 'absolute', right: px(26), bottom: px(40), filter: 'drop-shadow(0 0 14px rgba(255,138,42,.45))' }}><Sprite k="flame" size={px(215)} /></div>
+              <div style={{ position: 'absolute', left: px(20), bottom: px(40), filter: 'drop-shadow(0 0 14px rgba(53,230,255,.55))' }}><Sprite k="night" size={px(190)} /></div>
+              <div style={{ position: 'absolute', right: px(26), bottom: px(40), filter: 'drop-shadow(0 0 14px rgba(255,138,42,.45))' }}><Sprite k="flame" size={px(180)} /></div>
             </>
           )}
           <div style={{ position: 'absolute', top: px(8), left: 0, right: 0, textAlign: 'center' }}>
