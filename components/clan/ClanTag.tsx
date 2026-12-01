@@ -8,7 +8,7 @@ import { ClanRibbon } from '@/components/clan/ClanBadge';
 
 // Title clan kecil di samping/bawah nama (chat, komentar, profil). Bentuknya ikut level clan:
 // polos -> sayap -> mahkota -> halo. Tidak tampil kalau user belum punya clan.
-export default function ClanTag({ uid, height = 22, style }: { uid?: string; height?: number; style?: CSSProperties }) {
+export default function ClanTag({ uid, height = 22, style, animate = true }: { uid?: string; height?: number; style?: CSSProperties; animate?: boolean }) {
   const [info, setInfo] = useState<ClanTagInfo | null>(null);
   useEffect(() => {
     let stop = false;
@@ -19,7 +19,7 @@ export default function ClanTag({ uid, height = 22, style }: { uid?: string; hei
   if (!info) return null;
   return (
     <span style={{ display: 'inline-flex', flex: '0 0 auto', alignItems: 'center', verticalAlign: 'middle', marginLeft: -(32 * height) / 70, ...style }}>
-      <ClanRibbon emblem={info.emblem} color={info.color} tag={info.tag} level={info.level} height={height} animate />
+      <ClanRibbon emblem={info.emblem} color={info.color} tag={info.tag} level={info.level} height={height} animate={animate} />
     </span>
   );
 }
