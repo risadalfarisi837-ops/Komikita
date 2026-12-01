@@ -10,6 +10,8 @@ import { FISH_H, FISH_W, drawFish, drawPlayer } from './art';
 import type { Dir } from './art';
 import { HATS, HAT_COLORS, HAIRS, HAIR_STYLES, LIMITED_OUTFITS, PANTS, SHIRTS, SKINS, TOPS, palFromOutfit, randomOutfit, titleOf, displayTitle } from './outfit';
 import type { Outfit } from './outfit';
+import { Sprite } from './ShopSprites';
+import type { SpriteKey } from './ShopSprites';
 import { ICONS, ICON_PAL } from './bookIcons';
 import { bookStats } from './FishBook';
 
@@ -559,6 +561,13 @@ export default function ProfileModal(p: Props) {
     );
   };
   const curStyle = HAIR_STYLES[o.hs] ?? HAIR_STYLES[0];
+  const curLim = o.limited > 0 ? LIMITED_OUTFITS[o.limited - 1] : null;
+  const bon = p.bonus ?? curLim?.bonus ?? null; // bonus baju limited yang sedang dipakai
+  const limOwned = (key: string) => p.dev || (p.limitedOwned ?? []).includes(key);
+  const LIM_COL: Record<string, string> = { Mythic: '#d6337f', Legendary: '#b8860b' };
+  const statBadge = (
+    <span style={{ position: 'absolute', top: px(-7), left: px(-7), width: px(30), height: px(30), borderRadius: '50%', background: '#fff3cf', border: `${px(2.5)}px solid #d9a032`, boxSizing: 'border-box', fontSize: px(15), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>🍀</span>
+  );
   const soon = (t: string) => (
     <div style={{ ...card, padding: px(24), textAlign: 'center', fontWeight: 800, fontSize: px(17), color: '#8a6d4a', marginTop: px(6) }}>{t} segera hadir</div>
   );
@@ -589,11 +598,11 @@ export default function ProfileModal(p: Props) {
           <Avatar outfit={o} dir={dir} scale={Math.max(2, Math.round(px(6)))} />
         </button>
         <div style={{ fontSize: px(20), fontWeight: 800, textAlign: 'center', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</div>
-        {p.bonus ? (
+        {bon ? (
           <div style={{ display: 'flex', gap: px(6), flexWrap: 'wrap', justifyContent: 'center' }}>
-            {bonusChip(<span style={{ fontSize: px(15) }}>🍀</span>, `+${p.bonus.luck}%`)}
-            {bonusChip(<span style={{ background: '#2f6fd0', color: '#fff', fontSize: px(9), fontWeight: 900, borderRadius: px(4), padding: `0 ${px(3)}px` }}>XP</span>, `+${p.bonus.xp}%`)}
-            {bonusChip(<span style={{ fontSize: px(14) }}>💎</span>, `+${p.bonus.gem}%`)}
+            {bonusChip(<span style={{ fontSize: px(15) }}>🍀</span>, `+${bon.luck}%`)}
+            {bonusChip(<span style={{ background: '#2f6fd0', color: '#fff', fontSize: px(9), fontWeight: 900, borderRadius: px(4), padding: `0 ${px(3)}px` }}>XP</span>, `+${bon.xp}%`)}
+            {bonusChip(<span style={{ fontSize: px(14) }}>💎</span>, `+${bon.gem}%`)}
           </div>
         ) : null}
         <button onClick={() => p.onSave(randomOutfit(lv.level, p.dev, o))} style={{ ...btn(), width: '100%', padding: `${px(12)}px 0`, fontSize: px(17), borderRadius: px(16) }}>Cari gaya baru</button>
@@ -627,23 +636,31 @@ export default function ProfileModal(p: Props) {
         )}
         {tab === 'baju' && (
           <>
+            {lmLabel('Baju limited', <span style={{ fontSize: px(14), fontWeight: 800, color: '#9a8260' }}>{LIMITED_OUTFITS.filter((l) => limOwned(l.key)).length}/{LIMITED_OUTFITS.length}</span>)}
+            {lmGrid(LIMITED_OUTFITS.map((l, i) => {
+              const ok = limOwned(l.key);
+              const on = o.limited === i + 1;
+              return (
+                <button key={l.key} onClick={() => { if (ok) set({ limited: on ? 0 : i + 1 }); }} aria-label={ok ? l.name : `Terkunci, ${l.name}`} style={tileBox(on, ok)}>
+                  <span style={{ opacity: ok ? 1 : 0.45, display: 'flex' }}><Sprite k={l.key as SpriteKey} size={px(54)} /></span>
+                  {statBadge}
+                  {on && checkBadge}
+                  {!ok && lockBadge}
+                </button>
+              );
+            }))}
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: px(10), margin: `${px(10)}px 0 ${px(4)}px`, fontWeight: 800, fontSize: px(17) }}>
+              <span>{curLim ? curLim.name : 'Baju limited belum dipakai'}</span>
+              {curLim && <span style={{ fontSize: px(14), color: LIM_COL[curLim.rarity] }}>{curLim.rarity}</span>}
+              {curLim && <span style={{ fontSize: px(15), color: '#2f8f3f' }}>✓ Dipakai</span>}
+            </div>
+            {!(p.limitedOwned ?? []).length && !p.dev && <div style={{ fontSize: px(14), fontWeight: 700, color: '#8a6d4a' }}>Belum punya baju limited. Buka peti di Toko &gt; Baju Limited atau Gacha Natal.</div>}
             {lmLabel('Overall', cnt(SHIRTS))}
             {itemGrid(SHIRTS.map((s, i) => itemTile('o' + i, 'overall', s.c, o.shirt === i, s.lv, () => set({ shirt: i }))))}
             {lmLabel('Kemeja', cnt(TOPS))}
             {itemGrid(TOPS.map((s, i) => itemTile('t' + i, 'kemeja', s.c, o.top === i, s.lv, () => set({ top: i }))))}
             {lmLabel('Celana', cnt(PANTS))}
             {itemGrid(PANTS.map((s, i) => itemTile('c' + i, 'celana', s.c, o.pants === i, s.lv, () => set({ pants: i }))))}
-            {lmLabel('Baju Limited', <span style={{ fontSize: px(13), color: '#9a8260' }}>dari Gacha Baju Limited</span>)}
-            <div style={{ display: 'flex', gap: px(10), flexWrap: 'wrap' }}>
-              <button onClick={() => set({ limited: 0 })} style={btn(o.limited === 0)}>Lepas baju limited</button>
-              {LIMITED_OUTFITS.map((l, i) => {
-                const ok = p.dev || (p.limitedOwned ?? []).includes(l.key);
-                return (
-                  <button key={l.key} onClick={() => { if (ok) set({ limited: i + 1 }); }} style={{ ...btn(o.limited === i + 1), opacity: ok ? 1 : 0.55, cursor: ok ? 'pointer' : 'default' }}>{ok ? '' : '🔒 '}{l.name}</button>
-                );
-              })}
-            </div>
-            {!(p.limitedOwned ?? []).length && !p.dev && <div style={{ marginTop: px(10), fontSize: px(14), fontWeight: 700, color: '#8a6d4a' }}>Belum punya baju limited. Buka peti di Toko &gt; Baju Limited.</div>}
           </>
         )}
         {tab === 'topi' && (

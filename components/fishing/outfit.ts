@@ -6,9 +6,9 @@ import { TITLES, titleFor } from '@/lib/fishing';
 // limited = baju dari Gacha Baju Limited yang sedang dipakai (0 = tidak ada, 1 = Baju Pemburu Malam, 2 = Jubah Kilat Bara, 3 = Kurir Kado)
 export interface Outfit { hs: number; skin: number; hair: number; shirt: number; top: number; pants: number; hat: number; hatCol: number; ttl: number; limited: number }
 export const LIMITED_OUTFITS = [
-  { key: 'night', name: 'Setelan Pemburu Malam', pal: { shirt: '#1b2030', shirtD: '#10131f', top: '#35e6ff' } },
-  { key: 'flame', name: 'Jubah Kilat Bara', pal: { shirt: '#f4f1ea', shirtD: '#d9d4c6', top: '#2d3550' } },
-  { key: 'kado', name: 'Kurir Kado', pal: { shirt: '#c62a2a', shirtD: '#8a1a1a', top: '#f6eee0' } },
+  { key: 'night', name: 'Setelan Pemburu Malam', rarity: 'Mythic', bonus: { luck: 50, xp: 50, gem: 1000 }, pal: { shirt: '#1b2030', shirtD: '#10131f', top: '#35e6ff' } },
+  { key: 'flame', name: 'Jubah Kilat Bara', rarity: 'Legendary', bonus: { luck: 30, xp: 30, gem: 500 }, pal: { shirt: '#f4f1ea', shirtD: '#d9d4c6', top: '#2d3550' } },
+  { key: 'kado', name: 'Kurir Kado', rarity: 'Mythic', bonus: { luck: 100, xp: 60, gem: 500 }, pal: { shirt: '#c62a2a', shirtD: '#8a1a1a', top: '#f6eee0' } },
 ] as const;
 
 // lv = level minimal agar item terbuka (akun Developer membuka semuanya)
