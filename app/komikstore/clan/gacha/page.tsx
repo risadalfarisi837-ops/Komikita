@@ -5,11 +5,15 @@ import type { CSSProperties, ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { loginWithGoogle } from '@/lib/firebase-client';
 import {
-  CLAN_COLORS, DAILY_CAP, DONATE_STEPS, ROLES, ROLE_ORDER, TIER_AT, assignable, canEditClan, canManage, canReview, acceptRequest, kickMember, setRole, weekKey, claimDaily, claimReward, claimTarget, crystalOf, dayKey, donate, fb, gradeOf,
+  CLAN_COLORS, DAILY_CAP, DONATE_STEPS, ROLES, ROLE_ORDER, TIER_AT, assignable, canEditClan, canManage, canReview, acceptRequest, kickMember, setRole, weekKey, claimDaily, claimReward, claimTarget, crystalOf, dayKey, donate, fb, gradeOf, GRADES,
   joinClan, leaveClan, levelOf, loadClan, loadMembers, loadRequests, memberCap, myClanId, myLevel, nf, rankOf, rejectRequest, saveSettings, syncLevel, devSetClanLevel, tierOf, xpShort,
 } from '@/lib/clan';
 import type { Clan, JoinMode, Member, Role } from '@/lib/clan';
 import { ClanRibbon } from '@/components/clan/ClanBadge';
+import { LevelPill } from '@/components/LevelPill';
+import VerifiedBadge from '@/components/VerifiedBadge';
+import { formatShortId } from '@/lib/utils';
+import { nameRoleOf } from '@/lib/premium';
 import { BLUE, CSS, Gem, MUTED, Sheet, Toast, field } from '@/components/clan/ui';
 
 const ORANGE = '#f5a524';
@@ -40,6 +44,101 @@ function useU() {
     return () => window.removeEventListener('resize', f);
   }, []);
   return (n: number) => (w / 1080) * n;
+}
+
+
+const hexA = (hex: string, a: number) => {
+  const n = parseInt(hex.replace('#', ''), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+};
+const GB = 'rgba(255,255,255,.13)';
+const GRADE_C = ['#9aa3ad', '#4ade80', '#f87171', '#f5b800'];
+const PAGE = 40; // baris yang dirender per kali (clan bisa punya ribuan anggota)
+
+// ID pendek + status premium tiap anggota, diambil malas hanya untuk baris yang tampil, di-cache
+const META = new Map<string, { id: string; prem: boolean }>();
+function useMeta(uid: string) {
+  const [m, setM] = useState(META.get(uid) || null);
+  useEffect(() => {
+    if (m) return;
+    let stop = false;
+    (async () => {
+      try {
+        const { db } = await fb();
+        const [sid, role, pu] = await Promise.all(['shortId', 'role', 'premiumUntil'].map((k) => db.ref('users/' + uid + '/' + k).get().then((x: any) => x.val()).catch(() => null)));
+        const v = { id: formatShortId(sid, uid), prem: nameRoleOf(role || '', Number(pu) || 0) === 'premium' };
+        META.set(uid, v);
+        if (!stop) setM(v);
+      } catch { /* abaikan */ }
+    })();
+    return () => { stop = true; };
+  }, [uid, m]);
+  return m;
+}
+
+type U = (n: number) => number;
+function Photo({ src, s }: { src: string; s: number }) {
+  return src
+    // eslint-disable-next-line @next/next/no-img-element
+    ? <img src={src} alt="" referrerPolicy="no-referrer" loading="lazy" style={{ width: s, height: s, borderRadius: '50%', objectFit: 'cover', display: 'block', flex: '0 0 auto' }} />
+    : <span style={{ width: s, height: s, borderRadius: '50%', background: '#2c2d33', display: 'block', flex: '0 0 auto' }} />;
+}
+
+function AnggotaRow({ m, clan, clanLv, me, tap, onPick, u, grade, weekly }: { m: Member; clan: Clan; clanLv: number; me: boolean; tap: boolean; onPick: () => void; u: U; grade: number; weekly: number }) {
+  const meta = useMeta(m.uid);
+  const r = ROLES[m.role];
+  const gc = GRADE_C[grade] || GRADE_C[0];
+  const pill: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: u(13), height: u(52), padding: '0 ' + u(24) + 'px', borderRadius: 999, border: u(2) + 'px solid rgba(255,255,255,.1)', background: 'rgba(255,255,255,.07)', fontSize: u(30), fontWeight: 800, whiteSpace: 'nowrap' };
+  const rh = u(86);
+  return (
+    <button type="button" onClick={onPick} className={tap ? 'cl-tap' : undefined} style={{ width: '100%', display: 'flex', alignItems: 'flex-start', gap: u(32), padding: u(24) + 'px 0 ' + u(46) + 'px', background: 'transparent', border: 0, color: '#fff', fontFamily: 'inherit', textAlign: 'left', cursor: tap ? 'pointer' : 'default' }}>
+      <span style={{ position: 'relative', flex: '0 0 ' + u(138) + 'px', width: u(138), height: u(138) }}>
+        <Photo src={m.photo} s={u(138)} />
+        <span style={{ position: 'absolute', left: '50%', bottom: u(-19), transform: 'translateX(-50%)', height: u(41), padding: '0 ' + u(18) + 'px', borderRadius: u(13), background: r.bg, color: r.color, fontSize: u(22), fontWeight: 800, letterSpacing: 0.3, display: 'flex', alignItems: 'center', whiteSpace: 'nowrap' }}>{r.label}</span>
+      </span>
+      <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: u(8) }}>
+        <span style={{ display: 'flex', alignItems: 'center', gap: u(14), minWidth: 0, height: u(50) }}>
+          <span style={{ fontSize: u(35), fontWeight: 800, letterSpacing: -0.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{m.name}{me ? ' (kamu)' : ''}</span>
+          {meta && <span style={{ fontSize: u(28), fontWeight: 600, color: MUTED, flex: '0 0 auto' }}>{meta.id}</span>}
+          {meta?.prem && <span style={{ display: 'flex', flex: '0 0 auto' }}><VerifiedBadge size={u(40)} /></span>}
+        </span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: u(16), height: u(66) }}>
+          <ClanRibbon emblem={clan.emblem} color={clan.color} tag={clan.tag} level={clanLv} height={rh} style={{ marginLeft: -(32 * rh) / 70 }} />
+          <LevelPill level={m.lv} label="Lvl." fontSize={u(30) + 'px'} iconSize={u(34)} style={{ height: u(52) }} />
+        </span>
+        <span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', height: u(48), padding: '0 ' + u(24) + 'px', borderRadius: 999, border: u(2) + 'px solid ' + hexA(gc, 0.55), background: hexA(gc, 0.14), color: gc, fontSize: u(28), fontWeight: 800, whiteSpace: 'nowrap' }}>Grade {GRADES[grade]?.g || 'I'}</span>
+        </span>
+      </span>
+      <span style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: u(14), marginTop: u(13) }}>
+        <span style={pill}><Gem s={u(30)} />{xpShort(m.donated)}</span>
+        <span style={pill}>
+          <svg width={u(26)} height={u(26)} viewBox="0 0 24 24" style={{ flex: '0 0 auto' }}><path d="M12 2l3 6.5 7 .9-5.2 4.8 1.4 7L12 17.8 5.8 21.2l1.4-7L2 9.4l7-.9z" fill="#f5b800" /></svg>{xpShort(weekly)}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+function DonRow({ i, m, today, weekly, ok, u, target }: { i: number; m: Member; today: number; weekly: number; ok: boolean; u: U; target: number }) {
+  const r = ROLES[m.role];
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', height: u(137) }}>
+      <span style={{ flex: '0 0 ' + u(69) + 'px', width: u(69), paddingRight: u(18), boxSizing: 'border-box', textAlign: 'center', fontSize: u(30), fontWeight: 800, color: '#a3a4ab' }}>{i}</span>
+      <span style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: u(22) }}>
+        <Photo src={m.photo} s={u(84)} />
+        <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: u(10) }}>
+          <span style={{ maxWidth: '100%', fontSize: u(35), fontWeight: 800, letterSpacing: -0.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</span>
+          <span style={{ height: u(33), padding: '0 ' + u(14) + 'px', borderRadius: u(12), background: r.bg, color: r.color, fontSize: u(22), fontWeight: 800, letterSpacing: 0.3, display: 'flex', alignItems: 'center', whiteSpace: 'nowrap' }}>{r.label}</span>
+        </span>
+      </span>
+      <span style={{ flex: '0 0 ' + u(190) + 'px', width: u(190), textAlign: 'right', whiteSpace: 'nowrap', fontSize: u(32), fontWeight: 800, color: ok ? '#4ade80' : today > 0 ? '#f5c542' : MUTED }}>
+        {today > 0 ? (ok ? '✓ ' : '') + xpShort(today) : '–'}
+      </span>
+      <span style={{ flex: '0 0 ' + u(185) + 'px', width: u(185), textAlign: 'right', whiteSpace: 'nowrap', fontSize: u(32), fontWeight: 600, color: '#e6e6ea' }}>{xpShort(weekly)}</span>
+      <span style={{ flex: '0 0 ' + u(150) + 'px', width: u(150), textAlign: 'right', whiteSpace: 'nowrap', fontSize: u(32), fontWeight: 600, color: '#e6e6ea' }}>{xpShort(m.donated)}</span>
+    </div>
+  );
 }
 
 function DetailInner() {
@@ -76,6 +175,9 @@ function DetailInner() {
   const [pick, setPick] = useState<Member | null>(null);
   const [kickAsk, setKickAsk] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const [asc, setAsc] = useState(false);
+  const [shown, setShown] = useState(PAGE);
+  const [sentinel, setSentinel] = useState<HTMLDivElement | null>(null);
   const u = useU();
   const say = (t: string) => setToast({ t, k: Date.now() });
 
@@ -121,6 +223,14 @@ function DetailInner() {
     }).catch(() => setState('none'));
     return () => { stop = true; if (off) off(); };
   }, [id, load]);
+
+  useEffect(() => { setShown(PAGE); }, [tab, q, filt, roleF, asc]);
+  useEffect(() => {
+    if (!sentinel || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) setShown((n) => n + PAGE); }, { rootMargin: '600px 0px' });
+    io.observe(sentinel);
+    return () => io.disconnect();
+  }, [sentinel, shown]);
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 30000);
@@ -303,112 +413,116 @@ function DetailInner() {
   const wOf = (m: Member) => (m.wKey === wk ? m.wAmt : 0);
   const qq = q.trim().toLowerCase();
   const byName = (m: Member) => !qq || m.name.toLowerCase().includes(qq);
-  const listA = members.filter((m) => byName(m) && (roleF === 'all' || m.role === roleF));
+  const listA = members
+    .filter((m) => byName(m) && (roleF === 'all' || m.role === roleF))
+    .sort((a, b) => (ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role)) * (asc ? -1 : 1) || b.donated - a.donated);
   const listD = members
     .filter((m) => byName(m) && (filt === 'all' || (filt === 'no' ? dOf(m) === 0 : dOf(m) < target)))
     .sort((a, b) => dOf(b) - dOf(a) || wOf(b) - wOf(a) || b.donated - a.donated);
   const donors = members.filter((m) => dOf(m) > 0).length;
-  const totalDon = members.reduce((s, m) => s + m.donated, 0);
-  const Av = ({ m, s = 40 }: { m: Member; s?: number }) => (m.photo
-    // eslint-disable-next-line @next/next/no-img-element
-    ? <img src={m.photo} alt="" referrerPolicy="no-referrer" style={{ width: s, height: s, borderRadius: '50%', objectFit: 'cover', flex: '0 0 auto' }} />
-    : <span style={{ width: s, height: s, borderRadius: '50%', background: '#2c2d33', flex: '0 0 auto' }} />);
-  const RolePill = ({ r }: { r: Role }) => (
-    <span style={{ display: 'inline-block', padding: '2px 7px', borderRadius: 6, background: ROLES[r].bg, color: ROLES[r].color, fontSize: 9.5, fontWeight: 800, letterSpacing: 0.3, whiteSpace: 'nowrap' }}>{ROLES[r].label}</span>
+  const todaySum = members.reduce((s, m) => s + dOf(m), 0);
+  const metOk = members.filter((m) => dOf(m) >= target).length;
+  const gradeIdx = (m: Member) => Math.max(0, GRADES.indexOf(gradeOf(dOf(m)).cur));
+
+  const searchIco = <svg width={u(40)} height={u(40)} viewBox="0 0 24 24" fill="none" stroke="#9c9ca4" strokeWidth={2.2} strokeLinecap="round" style={{ flex: '0 0 auto' }}><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>;
+  const searchBox = (
+    <label style={{ flex: 1, minWidth: 0, height: u(102), display: 'flex', alignItems: 'center', gap: u(26), padding: '0 ' + u(36) + 'px', borderRadius: 999, border: u(2) + 'px solid ' + GB, background: 'rgba(255,255,255,.04)', boxSizing: 'border-box' }}>
+      {searchIco}
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari member (nama)" style={{ flex: 1, minWidth: 0, background: 'transparent', border: 0, outline: 'none', color: '#fff', fontSize: u(32), fontWeight: 500, fontFamily: 'inherit', padding: 0 }} />
+    </label>
   );
-  const inputS: CSSProperties = { width: '100%', height: 42, boxSizing: 'border-box', borderRadius: 12, border: '1px solid rgba(255,255,255,.13)', background: 'rgba(255,255,255,.05)', color: '#fff', padding: '0 14px', fontSize: 14, fontFamily: 'inherit', outline: 'none' };
-  const chip = (on: boolean): CSSProperties => ({ height: 34, padding: '0 14px', borderRadius: 999, border: '1px solid ' + (on ? '#2f6fe4' : 'rgba(255,255,255,.13)'), background: on ? '#2f6fe4' : 'rgba(255,255,255,.06)', color: '#fff', fontSize: 13, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' });
+  const chip = (on: boolean): CSSProperties => ({ height: u(79), padding: '0 ' + u(38) + 'px', borderRadius: 999, border: 0, background: on ? '#2f6fe4' : 'rgba(255,255,255,.07)', color: on ? '#fff' : '#d4d5da', fontSize: u(32), fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap', flex: '0 0 auto' });
+  const moreA = listA.slice(0, shown);
+  const moreD = listD.slice(0, shown);
+  const more = (tab === 'anggota' ? listA.length : listD.length) > shown;
+
   const tabsBlock = mine ? (
-    <div style={{ marginTop: u(34) }}>
-      <div style={{ display: 'flex', padding: 3, borderRadius: 14, background: 'rgba(255,255,255,.07)', border: '1px solid rgba(255,255,255,.13)' }}>
+    <div style={{ marginTop: u(48) }}>
+      <div style={{ display: 'flex', padding: u(8), borderRadius: 999, background: 'rgba(255,255,255,.05)', border: u(2) + 'px solid ' + GB, height: u(105), boxSizing: 'border-box' }}>
         {(['anggota', 'donasi'] as const).map((t) => (
-          <button key={t} type="button" onClick={() => setTab(t)} style={{ flex: 1, height: 40, borderRadius: 11, border: 0, background: tab === t ? '#2f6fe4' : 'transparent', color: tab === t ? '#fff' : '#c9c9cf', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer' }}>{t === 'anggota' ? 'Anggota' : 'Donasi'}</button>
+          <button key={t} type="button" onClick={() => setTab(t)} style={{ flex: 1, borderRadius: 999, border: 0, background: tab === t ? '#2f6fe4' : 'transparent', color: tab === t ? '#fff' : '#b9bac1', fontSize: u(32), fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>{t === 'anggota' ? 'Anggota' : 'Donasi'}</button>
         ))}
       </div>
 
       {tab === 'anggota' ? (
-        <div style={{ marginTop: 12 }}>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari member (nama)" style={inputS} />
-            <select value={roleF} onChange={(e) => setRoleF(e.target.value as 'all' | Role)} style={{ ...inputS, width: 104, padding: '0 8px' }}>
-              <option value="all">Role</option>
-              {ROLE_ORDER.map((r) => <option key={r} value={r}>{ROLES[r].label}</option>)}
-            </select>
+        <div style={{ marginTop: u(28) }}>
+          <div style={{ display: 'flex', gap: u(23) }}>
+            {searchBox}
+            <label style={{ position: 'relative', flex: '0 0 ' + u(180) + 'px', width: u(180), height: u(102), display: 'flex', alignItems: 'center', justifyContent: 'center', gap: u(16), borderRadius: 999, border: u(2) + 'px solid ' + GB, background: 'rgba(255,255,255,.04)', fontSize: roleF === 'all' ? u(32) : u(24), fontWeight: 800, boxSizing: 'border-box', whiteSpace: 'nowrap', overflow: 'hidden' }}>
+              {roleF === 'all' ? 'Role' : ROLES[roleF].label}
+              <svg width={u(28)} height={u(28)} viewBox="0 0 24 24" fill="#c9c9cf" style={{ flex: '0 0 auto' }}><path d="M4 8l8 9 8-9z" /></svg>
+              <select value={roleF} onChange={(e) => setRoleF(e.target.value as 'all' | Role)} aria-label="Filter role" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }}>
+                <option value="all">Semua role</option>
+                {ROLE_ORDER.map((r) => <option key={r} value={r}>{ROLES[r].label}</option>)}
+              </select>
+            </label>
+            <button type="button" onClick={() => setAsc((v) => !v)} aria-label="Urutkan" style={{ flex: '0 0 ' + u(104) + 'px', width: u(104), height: u(102), borderRadius: u(44), border: u(2) + 'px solid ' + GB, background: 'rgba(255,255,255,.03)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
+              <svg width={u(44)} height={u(44)} viewBox="0 0 24 24" fill="none" stroke="#8a8b93" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ transform: asc ? 'rotate(180deg)' : 'none' }}><path d="M12 4v16M6 14l6 6 6-6" /></svg>
+            </button>
           </div>
-          <div style={{ marginTop: 10 }}>
+          <div style={{ marginTop: u(26) }}>
             {listA.length === 0 && <div style={{ padding: '22px 0', textAlign: 'center', color: MUTED, fontSize: 14 }}>Tidak ada anggota</div>}
-            {listA.map((m) => (
-              <button key={m.uid} type="button" onClick={() => { if (!!mine && m.uid !== meUid && canManage(myRole, m.role)) { setPick(m); setKickAsk(false); setSheet('member'); } }} className="cl-tap" style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', marginBottom: 8, borderRadius: 16, border: '1px solid rgba(255,255,255,.1)', background: 'rgba(255,255,255,.05)', color: '#fff', fontFamily: 'inherit', textAlign: 'left', cursor: !!mine && m.uid !== meUid && canManage(myRole, m.role) ? 'pointer' : 'default' }}>
-                <Av m={m} s={44} />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 14.5, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}{m.uid === meUid ? ' (kamu)' : ''}</div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 5 }}>
-                    <RolePill r={m.role} />
-                    <span style={{ fontSize: 11.5, fontWeight: 700, color: '#c9c9cf' }}>Lv. {nf(m.lv)}</span>
-                  </div>
-                </div>
-                <div style={{ textAlign: 'right', flex: '0 0 auto' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 5, justifyContent: 'flex-end', fontSize: 13, fontWeight: 800 }}><Gem s={13} />{xpShort(m.donated)}</div>
-                  <div style={{ fontSize: 11, color: MUTED, marginTop: 4 }}>total donasi</div>
-                </div>
-              </button>
+            {moreA.map((m) => (
+              <AnggotaRow key={m.uid} m={m} clan={clan} clanLv={L.level} me={m.uid === meUid} u={u} grade={gradeIdx(m)} weekly={wOf(m)}
+                tap={!!mine && m.uid !== meUid && canManage(myRole, m.role)}
+                onPick={() => { if (!!mine && m.uid !== meUid && canManage(myRole, m.role)) { setPick(m); setKickAsk(false); setSheet('member'); } }} />
             ))}
+            {more && <div ref={setSentinel} style={{ height: u(120) }} />}
           </div>
         </div>
       ) : (
-        <div style={{ marginTop: 12 }}>
-          <div style={card({ padding: '14px 0' })}>
-            <div style={{ display: 'flex' }}>
+        <div style={{ marginTop: u(28) }}>
+          <div style={card({ overflow: 'hidden' })}>
+            <div style={{ display: 'flex', height: u(146), alignItems: 'center' }}>
               {[
-                { v: nf(donors) + '/' + nf(members.length), l: 'Donatur hari ini' },
-                { v: xpShort(totalDon), l: 'Total donasi', gem: true },
-                { v: nf(dAmt) + '/' + nf(DAILY_CAP), l: 'Donasi kamu' },
+                { v: nf(donors), s: '/' + nf(members.length), l: 'Donatur hari ini' },
+                { v: nf(todaySum), l: 'Crystal hari ini', gem: true },
+                { v: nf(dAmt), s: '/' + nf(DAILY_CAP), l: 'Donasi kamu' },
               ].map((x, i) => (
-                <div key={x.l} style={{ flex: 1, minWidth: 0, textAlign: 'center', borderLeft: i ? '1px solid rgba(255,255,255,.14)' : 0 }}>
-                  <div style={{ fontSize: 15, fontWeight: 800, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}>{x.gem && <Gem s={14} />}{x.v}</div>
-                  <div style={{ fontSize: 11, color: MUTED, marginTop: 5 }}>{x.l}</div>
+                <div key={x.l} style={{ flex: 1, minWidth: 0, textAlign: 'center', borderLeft: i ? u(2) + 'px solid rgba(255,255,255,.13)' : 0, height: u(76), display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+                  <div style={{ fontSize: u(38), lineHeight: u(44) + 'px', fontWeight: 800, display: 'flex', justifyContent: 'center', alignItems: 'baseline', gap: u(12), whiteSpace: 'nowrap' }}>
+                    {x.gem && <span style={{ alignSelf: 'center', display: 'flex' }}><Gem s={u(30)} /></span>}{x.v}{x.s && <span style={{ fontSize: u(30), fontWeight: 600, color: MUTED }}>{x.s}</span>}
+                  </div>
+                  <div style={{ fontSize: u(26), lineHeight: u(32) + 'px', fontWeight: 500, color: MUTED, marginTop: u(10) }}>{x.l}</div>
                 </div>
               ))}
             </div>
-            <div style={{ textAlign: 'center', marginTop: 12, fontSize: 11.5, color: MUTED, borderTop: '1px solid rgba(255,255,255,.1)', paddingTop: 10 }}>Target 80% ({nf(target)}) · {nf(members.filter((m) => dOf(m) >= target).length)} memenuhi</div>
+            <div style={{ height: u(74), display: 'flex', alignItems: 'center', justifyContent: 'center', borderTop: u(2) + 'px solid rgba(255,255,255,.13)', fontSize: u(28), fontWeight: 500, color: '#c4c5cb' }}>Target 80% · {nf(metOk)} memenuhi</div>
           </div>
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari member (nama)" style={{ ...inputS, marginTop: 10 }} />
-          <div style={{ display: 'flex', gap: 8, marginTop: 10, overflowX: 'auto' }}>
+          <div style={{ display: 'flex', marginTop: u(28) }}>{searchBox}</div>
+          <div className="no-scrollbar" style={{ display: 'flex', gap: u(21), marginTop: u(26), overflowX: 'auto' }}>
             {([['all', 'Semua'], ['no', 'Belum donasi'], ['tgt', 'Belum target']] as const).map(([k, l]) => (
               <button key={k} type="button" onClick={() => setFilt(k)} style={chip(filt === k)}>{l}</button>
             ))}
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', padding: '14px 4px 8px', fontSize: 11, color: MUTED, fontWeight: 600 }}>
-            <span style={{ width: 22 }}>#</span><span style={{ flex: 1 }}>Anggota</span>
-            <span style={{ width: 58, textAlign: 'right', color: '#7cc0ff' }}>Hari ini ↓</span>
-            <span style={{ width: 56, textAlign: 'right' }}>Mingguan</span>
-            <span style={{ width: 52, textAlign: 'right' }}>Total</span>
+          <div style={{ display: 'flex', alignItems: 'center', height: u(80), marginTop: u(26), borderBottom: u(2) + 'px solid rgba(255,255,255,.12)', fontSize: u(28), fontWeight: 500, color: MUTED }}>
+            <span style={{ flex: '0 0 ' + u(69) + 'px', width: u(69), paddingRight: u(18), boxSizing: 'border-box', textAlign: 'center' }}>#</span>
+            <span style={{ flex: 1 }}>Anggota</span>
+            <span style={{ flex: '0 0 ' + u(190) + 'px', width: u(190), textAlign: 'right', color: '#3b9cff', fontWeight: 700 }}>Hari ini ↓</span>
+            <span style={{ flex: '0 0 ' + u(185) + 'px', width: u(185), textAlign: 'right' }}>Mingguan</span>
+            <span style={{ flex: '0 0 ' + u(150) + 'px', width: u(150), textAlign: 'right' }}>Total</span>
           </div>
           {listD.length === 0 && <div style={{ padding: '22px 0', textAlign: 'center', color: MUTED, fontSize: 14 }}>Tidak ada anggota</div>}
-          {listD.map((m, i) => (
-            <div key={m.uid} style={{ display: 'flex', alignItems: 'center', padding: '9px 4px', borderTop: '1px solid rgba(255,255,255,.07)' }}>
-              <span style={{ width: 22, fontSize: 12, color: MUTED, fontWeight: 700 }}>{i + 1}</span>
-              <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Av m={m} s={32} />
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: 12.5, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</div>
-                  <div style={{ marginTop: 3 }}><RolePill r={m.role} /></div>
-                </div>
-              </div>
-              <span style={{ width: 58, textAlign: 'right', fontSize: 12.5, fontWeight: 800, color: dOf(m) >= target ? '#4ade80' : dOf(m) > 0 ? '#f5c542' : MUTED }}>{dOf(m) > 0 ? (dOf(m) >= target ? '✓ ' : '') + xpShort(dOf(m)) : '–'}</span>
-              <span style={{ width: 56, textAlign: 'right', fontSize: 12, color: '#d6d6da' }}>{xpShort(wOf(m))}</span>
-              <span style={{ width: 52, textAlign: 'right', fontSize: 12, color: '#d6d6da' }}>{xpShort(m.donated)}</span>
-            </div>
+          {moreD.map((m, i) => (
+            <DonRow key={m.uid} i={i + 1} m={m} u={u} today={dOf(m)} weekly={wOf(m)} ok={dOf(m) >= target} target={target} />
           ))}
+          {more && <div ref={setSentinel} style={{ height: u(120) }} />}
         </div>
       )}
     </div>
   ) : null;
 
+  const Av = ({ m, s = 40 }: { m: Member; s?: number }) => <Photo src={m.photo} s={s} />;
+  const RolePill = ({ r }: { r: Role }) => (
+    <span style={{ display: 'inline-block', padding: '2px 7px', borderRadius: 6, background: ROLES[r].bg, color: ROLES[r].color, fontSize: 9.5, fontWeight: 800, letterSpacing: 0.3, whiteSpace: 'nowrap' }}>{ROLES[r].label}</span>
+  );
+  const palG = CLAN_COLORS[((clan.color % CLAN_COLORS.length) + CLAN_COLORS.length) % CLAN_COLORS.length];
+
   return (
-    <div style={{ paddingBottom: canJoin ? 120 : u(60) }}>
+    <div style={{ position: 'relative', isolation: 'isolate', paddingBottom: canJoin ? 120 : u(60) }}>
       <style>{CSS}</style>
       <Toast m={toast} />
+      <div aria-hidden style={{ position: 'absolute', top: 0, left: 0, right: 0, height: u(1300), zIndex: -1, pointerEvents: 'none', background: `linear-gradient(180deg, ${hexA(palG.main, 0.58)} 0%, ${hexA(palG.main, 0.3)} 38%, ${hexA(palG.main, 0.1)} 70%, ${hexA(palG.main, 0)} 100%)` }} />
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 'calc(env(safe-area-inset-top, 0px) + ' + u(29) + 'px) ' + u(38) + 'px 0 ' + u(25) + 'px' }}>
         <button type="button" onClick={goBack} aria-label="Kembali" style={{ width: u(100), height: u(100), display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 0, padding: 0, cursor: 'pointer' }}>
