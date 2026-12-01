@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, memo, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -8,14 +8,13 @@ import { Roboto } from 'next/font/google';
 import { useUserStats } from '@/lib/store';
 import { currentSeason, RANKS, rankFor, fmt, fmtC, targetsFor, POINTS_PER_CHAPTER, NIGHT_BONUS, DAILY_BONUS } from '@/lib/season';
 import { fetchTop, pushSeasonScore, getUser, getFirebase } from '@/lib/leaderboard';
-import WallpaperBg from '@/components/WallpaperBg';
 import PremiumName from '@/components/PremiumName';
 import VerifiedBadge from '@/components/VerifiedBadge';
 import DevBadge from '@/components/DevBadge';
 import AdminBadge from '@/components/AdminBadge';
 import StreamerBadge from '@/components/StreamerBadge';
 import { BORDER_CATALOG } from '@/components/BorderSheet';
-import { WALLPAPER_CATALOG } from '@/lib/wallpapers';
+import { WALLPAPER_CATALOG, RARITY_STYLE, wpBg } from '@/lib/wallpapers';
 import { isPremiumRole } from '@/lib/premium';
 import { formatShortId } from '@/lib/utils';
 
@@ -61,9 +60,9 @@ async function fetchExtras(uids: string[], put: (o: Record<string, Extra>) => vo
   if (!ids.length) return;
   let db: any;
   try { db = (await getFirebase()).db; } catch { return; }
-  for (let i = 0; i < ids.length; i += 10) {
+  for (let i = 0; i < ids.length; i += 20) {
     const out: Record<string, Extra> = {};
-    await Promise.all(ids.slice(i, i + 10).map(async (id) => {
+    await Promise.all(ids.slice(i, i + 20).map(async (id) => {
       const e: Record<string, any> = {};
       await Promise.all(XF.map(async (f) => {
         try { const v = (await db.ref('users/' + id + '/' + f).get()).val(); if (v !== null && v !== undefined) e[f] = v; } catch {}
@@ -151,7 +150,7 @@ function Ava({ name, photo, size, ring, ringW = 2, borderKey }: { name: string; 
         <div style={{ width: '100%', height: '100%', borderRadius: '50%', overflow: 'hidden', background: bg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'calc(var(--s) * 0.34)', fontWeight: 800 }}>
           {photo
             // eslint-disable-next-line @next/next/no-img-element
-            ? <img decoding="async" src={photo} alt="" referrerPolicy="no-referrer" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            ? <img loading="lazy" decoding="async" src={photo} alt="" referrerPolicy="no-referrer" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
             : name.slice(0, 2).toUpperCase()}
         </div>
       </div>
@@ -290,6 +289,53 @@ function Podium({ items, ex, chip, board, favs, onFav }: { items: Item[]; ex: Re
   );
 }
 
+// Latar baris daftar: wallpaper DIAM saja (tanpa video / kilau / denyut) supaya daftar panjang tetap ringan.
+function RowBg({ wpKey, style, children }: { wpKey?: string; style?: CSSProperties; children: ReactNode }) {
+  const w = wpKey ? WALLPAPER_CATALOG[wpKey] : undefined;
+  if (!w) return <div className="rk-r" style={style}>{children}</div>;
+  const r = RARITY_STYLE[w.rarity];
+  return (
+    <div className="rk-r" style={{ position: 'relative', overflow: 'hidden', isolation: 'isolate', borderColor: r.border, ...style }}>
+      <div aria-hidden style={{ position: 'absolute', inset: 0, zIndex: -1, background: wpBg(wpKey) }} />
+      <div aria-hidden style={{ position: 'absolute', inset: 0, zIndex: -1, background: 'rgba(0,0,0,.55)' }} />
+      {children}
+    </div>
+  );
+}
+
+// Satu baris daftar. memo: baris hanya digambar ulang kalau datanya sendiri berubah (bukan tiap detail profil lain masuk).
+const ListRow = memo(function ListRow({ r, rank, e, board, mineRow, idx }: { r: BRow; rank: number; e?: Extra; board: BoardId; mineRow: boolean; idx: number }) {
+      const nm = e?.displayName || r.name;
+      const hasWp = !!(e?.activeWallpaper && WALLPAPER_CATALOG[e.activeWallpaper]);
+                    const tg = tagOf(board, r.value);
+      const lv = e?.adminLevel ? 'Lv ?' : e?.level !== undefined ? 'Lv ' + (Number(e.level) || 1) : 'Lv –';
+      const pillBg = board === 'premium' ? '#0F3B44' : '#42340F';
+      const pillCol = board === 'premium' ? '#2DD4E8' : '#F5C451';
+  return (
+        <div className="rk-row" style={{ animationDelay: Math.min(idx, 12) * 0.03 + 's' }}>
+          <RowBg wpKey={e?.activeWallpaper} style={{ borderRadius: U(4.6), borderStyle: 'solid', borderWidth: 2, ...(hasWp ? {} : { borderColor: mineRow ? '#5B4BD6' : '#2B2B31', background: '#1B1B1F' }) }}>
+            <div style={{ position: 'relative' }}>
+              <Link href={`/user?uid=${r.uid}`} style={{ display: 'flex', alignItems: 'center', minHeight: U(16.4), boxSizing: 'border-box', padding: `${U(1.5)} ${U(1.9)} ${U(1.5)} 0`, color: 'inherit', textDecoration: 'none' }}>
+                <span style={{ width: U(8.8), flex: `0 0 ${U(8.8)}`, textAlign: 'center', fontSize: F(3.9, 15), fontWeight: 800, letterSpacing: -0.3 }}>{rank}</span>
+                <Emblem name={nm} photo={e?.photoURL || r.photo} tag={tg} />
+                <div style={{ flex: 1, minWidth: 0, marginLeft: U(2.2), display: 'flex', flexDirection: 'column', gap: U(0.6) }}>
+                  <NameLine name={nm} ex={e} size={F(4, 14)} weight={800} />
+                  <div style={{ fontSize: F(3.7, 13), fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <span style={{ color: GOLD_TXT, fontWeight: 700 }}>{lv}</span>
+                    <span style={{ color: '#CFCFD5' }}> {board === 'premium' ? '· Premium' : ''}</span>
+                  </div>
+                  <div style={{ fontSize: F(3.2, 11), fontWeight: 500, color: MUTED, whiteSpace: 'nowrap' }}>ID {formatShortId(e?.shortId, r.uid)}</div>
+                </div>
+                <span style={{ flex: '0 0 auto', marginLeft: U(2), minWidth: U(14), height: U(5.7), padding: `0 ${U(2.6)}`, boxSizing: 'border-box', borderRadius: 99, background: pillBg, color: pillCol, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: F(3.4, 12), fontWeight: 700, whiteSpace: 'nowrap' }}>
+                  {board === 'premium' ? `${r.value} hari` : `${fmtC(r.value)} XP`}
+                </span>
+              </Link>
+            </div>
+          </RowBg>
+        </div>
+  );
+});
+
 // ───────────────────────── halaman ─────────────────────────
 function RankingInner() {
   const router = useRouter();
@@ -306,6 +352,15 @@ function RankingInner() {
   const [me, setMe] = useState<any>(null);
   const [sheet, setSheet] = useState(false);
   const [favs, setFavs] = useState<string[]>([]);
+  const [vis, setVis] = useState(25);
+  const [sentinel, setSentinel] = useState<HTMLDivElement | null>(null);
+  useEffect(() => { setVis(25); }, [chip, q]);
+  useEffect(() => {
+    if (!sentinel || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) setVis((n) => n + 25); }, { rootMargin: '700px 0px' });
+    io.observe(sentinel);
+    return () => io.disconnect();
+  }, [sentinel, vis]);
 
   const putEx = (o: Record<string, Extra>) => { exRef.current = { ...exRef.current, ...o }; setEx(exRef.current); };
   const toggleFav = (uid: string) => setFavs((prev) => {
@@ -416,6 +471,7 @@ a{text-decoration:none;color:inherit} button{font-family:inherit;cursor:pointer}
 .rk-pod{animation:rkPod .55s cubic-bezier(.2,.9,.25,1.1) both}
 .rk-pod1{animation-delay:.12s}.rk-pod2{animation-delay:0s}.rk-pod3{animation-delay:.2s}
 .rk-tw{animation:rkTw 2.6s ease-in-out infinite;will-change:opacity,transform}
+.rk-list .pn-fx{animation:none!important}
 .rk-tap{display:flex;transition:transform .15s}.rk-tap:active{transform:scale(.96)}
 .rk-r{transition:transform .15s}.rk-r:active{transform:scale(.985)}
 .rk-fav{-webkit-tap-highlight-color:transparent}.rk-fav:active svg{transform:scale(.8)!important}
@@ -475,41 +531,11 @@ a{text-decoration:none;color:inherit} button{font-family:inherit;cursor:pointer}
             <div style={{ fontSize: F(2.9, 11), fontWeight: 700, color: MUTED }}>{podiumOn ? `4–${Math.max(4, shown.length)}` : `${shown.length} pembaca`}</div>
           </div>
 
-          <div key={key + chip} style={{ display: 'flex', flexDirection: 'column', gap: U(1.7), padding: `0 ${U(3.1)}` }}>
-            {listRows.map((it, i) => {
-              const r = it.r;
-              const e = ex[r.uid];
-              const nm = e?.displayName || r.name;
-              const hasWp = !!(e?.activeWallpaper && WALLPAPER_CATALOG[e.activeWallpaper]);
-              const mineRow = me && r.uid === me.uid;
-              const tg = tagOf(board, r.value);
-              const lv = e?.adminLevel ? 'Lv ?' : e?.level !== undefined ? 'Lv ' + (Number(e.level) || 1) : 'Lv –';
-              const pillBg = board === 'premium' ? '#0F3B44' : '#42340F';
-              const pillCol = board === 'premium' ? '#2DD4E8' : '#F5C451';
-              return (
-                <div key={r.uid} className="rk-row" style={{ animationDelay: Math.min(i, 12) * 0.03 + 's' }}>
-                  <WallpaperBg wpKey={e?.activeWallpaper} noGlow className="rk-r" style={{ borderRadius: U(4.6), borderStyle: 'solid', borderWidth: 2, ...(hasWp ? {} : { borderColor: mineRow ? '#5B4BD6' : '#2B2B31', background: '#1B1B1F' }) }}>
-                    <div style={{ position: 'relative' }}>
-                      <Link href={`/user?uid=${r.uid}`} style={{ display: 'flex', alignItems: 'center', minHeight: U(16.4), boxSizing: 'border-box', padding: `${U(1.5)} ${U(1.9)} ${U(1.5)} 0`, color: 'inherit', textDecoration: 'none' }}>
-                        <span style={{ width: U(8.8), flex: `0 0 ${U(8.8)}`, textAlign: 'center', fontSize: F(3.9, 15), fontWeight: 800, letterSpacing: -0.3 }}>{it.rank}</span>
-                        <Emblem name={nm} photo={e?.photoURL || r.photo} tag={tg} />
-                        <div style={{ flex: 1, minWidth: 0, marginLeft: U(2.2), display: 'flex', flexDirection: 'column', gap: U(0.6) }}>
-                          <NameLine name={nm} ex={e} size={F(4, 14)} weight={800} />
-                          <div style={{ fontSize: F(3.7, 13), fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                            <span style={{ color: GOLD_TXT, fontWeight: 700 }}>{lv}</span>
-                            <span style={{ color: '#CFCFD5' }}> {board === 'premium' ? '· Premium' : ''}</span>
-                          </div>
-                          <div style={{ fontSize: F(3.2, 11), fontWeight: 500, color: MUTED, whiteSpace: 'nowrap' }}>ID {formatShortId(e?.shortId, r.uid)}</div>
-                        </div>
-                        <span style={{ flex: '0 0 auto', marginLeft: U(2), minWidth: U(14), height: U(5.7), padding: `0 ${U(2.6)}`, boxSizing: 'border-box', borderRadius: 99, background: pillBg, color: pillCol, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: F(3.4, 12), fontWeight: 700, whiteSpace: 'nowrap' }}>
-                          {board === 'premium' ? `${r.value} hari` : `${fmtC(r.value)} XP`}
-                        </span>
-                      </Link>
-                    </div>
-                  </WallpaperBg>
-                </div>
-              );
-            })}
+          <div key={key + chip} className="rk-list" style={{ display: 'flex', flexDirection: 'column', gap: U(1.7), padding: `0 ${U(3.1)}` }}>
+            {listRows.slice(0, vis).map((it, i) => (
+              <ListRow key={it.r.uid} r={it.r} rank={it.rank} e={ex[it.r.uid]} board={board} mineRow={!!me && it.r.uid === me.uid} idx={i} />
+            ))}
+            {listRows.length > vis && <div ref={setSentinel} style={{ height: 40 }} />}
           </div>
         </>
       )}
