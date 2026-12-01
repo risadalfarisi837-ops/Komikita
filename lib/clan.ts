@@ -264,8 +264,9 @@ export async function acceptRequest(db: any, clan: Clan, r: { uid: string; name:
     await db.ref('clanReq/' + clan.id + '/' + r.uid).remove();
     return { ok: true };
   } catch {
+    await db.ref('clanMembers/' + clan.id + '/' + r.uid).remove().catch(() => {});
     await db.ref('clans/' + clan.id + '/members').transaction((c: any) => Math.max(0, (Number(c) || 1) - 1)).catch(() => {});
-    return fail('Gagal menerima, coba lagi');
+    return fail('Gagal menerima (cek Rules Firebase sudah dipublish), coba lagi');
   }
 }
 export const rejectRequest = (db: any, id: string, uid: string) => db.ref('clanReq/' + id + '/' + uid).remove();
