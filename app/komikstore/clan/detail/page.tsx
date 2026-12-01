@@ -105,7 +105,7 @@ function GachaInner() {
       <style>{CSS + FLOAT_CSS}</style>
       <Toast m={toast} />
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: 'calc(env(safe-area-inset-top, 0px) + 12px) 12px 0' }}>
-        <Back onClick={() => router.back()} />
+        <Back onClick={() => router.replace('/komikstore/clan/gacha?id=' + encodeURIComponent(clan.id || id))} />
         <div style={{ fontSize: 20, fontWeight: 800 }}>Gacha Clan</div>
       </div>
 
