@@ -7,6 +7,8 @@ import type { FishArt } from './fishArt';
 import { drawLeoBody } from './leoSprite';
 import { setHiRes } from './hunterSprite';
 import { drawHmBody } from './hmSprite';
+import { drawNpcSprite, NPC_BY_NAME } from './npcSprite';
+export { npcHeadH } from './npcSprite';
 
 export const TILE = 16;
 export type Dir = 'down' | 'up' | 'left' | 'right';
@@ -2932,7 +2934,7 @@ function shopRaw(ctx: CanvasRenderingContext2D, p: Prop, t: number) {
   R(ctx, X + 44, Y + 18, 3, 4, '#f5c451');
   R(ctx, X + 49, Y + 19, 3, 3, '#7dd87a');
   // penjual di balik meja
-  drawPlayerRaw(ctx, X + 32, Y + 34, 'down', false, 0, false, 0, PAL_BAYU);
+  drawNpcSprite(ctx, 'pinku', X + 32, Y + 34);
   // meja
   R(ctx, X + 4, Y + 33, 56, 9, '#8b5a2b');
   R(ctx, X + 4, Y + 33, 56, 2, '#d9a066');
@@ -3265,7 +3267,11 @@ export function drawBarrel(ctx: CanvasRenderingContext2D, p: Prop) { drawBaked(c
 export function drawCrate(ctx: CanvasRenderingContext2D, p: Prop) { drawBaked(ctx, p, p.v > 0.5 ? 'crateF' : 'crate', [48, 64, 16, 32], crateRaw); }
 export function drawUmbrella(ctx: CanvasRenderingContext2D, p: Prop) { drawBaked(ctx, p, 'umb' + (Math.floor(p.v * 3) % 3), [48, 64, 16, 32], umbrellaRaw); }
 export function drawRock(ctx: CanvasRenderingContext2D, p: Prop) { drawBaked(ctx, p, p.v > 0.5 ? 'rockB' : 'rock', [48, 64, 16, 32], rockRaw); }
-export function drawNpc(ctx: CanvasRenderingContext2D, p: Prop, t: number) { drawBaked(ctx, p, 'npc', [64, 96, 16, 48], (c, q) => npcRaw(c, q, t)); }
+export function drawNpc(ctx: CanvasRenderingContext2D, p: Prop, t: number) {
+  const sid = p.name ? NPC_BY_NAME[p.name] : undefined;
+  if (sid) { drawNpcSprite(ctx, sid, p.x * TILE + 8, p.y * TILE + 15); return; }
+  drawBaked(ctx, p, 'npc', [64, 96, 16, 48], (c, q) => npcRaw(c, q, t));
+}
 export function drawShop(ctx: CanvasRenderingContext2D, p: Prop, t: number) {
   if (!ART_FX.bake) { shopRaw(ctx, p, t); return; }
   blit(ctx, p, bakeLayers('shop', [96, 96, 16, 32], p, [(c, q) => shopRaw(c, q, 0)], true)[0]);

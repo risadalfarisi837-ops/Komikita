@@ -7,7 +7,7 @@ import { WeatherFx } from './weatherFx';
 import type { Rarity, SizeTier, Species } from '@/lib/fishing';
 import {
   TILE, generateWorld, drawPlayer, drawPalm, drawRock, drawLamp, drawBobber, drawRipple, drawLine,
-  drawBubbleAlert, drawStarPop, drawFish, drawShowFish, showFishLift, rodGeometry, CHAR_SCALE, PAL_PLAYER, drawFountain, drawBench, drawTable, drawStool, drawSign, drawBush, drawNpc,
+  drawBubbleAlert, drawStarPop, drawFish, drawShowFish, showFishLift, rodGeometry, CHAR_SCALE, PAL_PLAYER, npcHeadH, drawFountain, drawBench, drawTable, drawStool, drawSign, drawBush, drawNpc,
   drawStall, drawFlowers, rodBurst, rodCatchKind, drawDragon, drawDragonPeek, drawTentacles, dragonPoint, drawPine, drawLighthouse, drawBigTree, drawBarrel, drawCrate, drawNet, drawUmbrella, drawBoat, drawGiantFish, drawShop, palForId, mulberry32,
 } from './art';
 import type { Dir, Pal, World } from './art';
@@ -1380,7 +1380,7 @@ export class FishingEngine {
     for (const p of this.world.props) {
       if (p.kind !== 'npc') continue;
       const nx = (p.x * TILE + 8) * S - ox;
-      const nyHead = (p.y * TILE + 15 - 21) * S - oy;
+      const nyHead = (p.y * TILE + 15 - npcHeadH(p.name)) * S - oy;
       if (nx < -200 || nx > this.canvas.width + 200 || nyHead < -200 || nyHead > this.canvas.height + 100) continue;
       const near = Math.hypot(this.px - (p.x * TILE + 8), this.py - (p.y * TILE + 15)) < TILE * 3.6;
       this.pillText((p.name || '') + ' · ' + (p.role || ''), nx, nyHead - 10 * u, sz * 0.92, 'rgba(18,16,14,0.82)', '#f3ead8', 8 * u, 'rgba(245,196,81,0.9)');
