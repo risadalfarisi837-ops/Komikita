@@ -394,3 +394,87 @@ export async function devSetClanLevel(db: any, clan: Clan, level: number): Promi
     return { ok: true, msg: 'Level clan jadi Lv ' + lv, xp };
   } catch { return { ok: false, msg: 'Gagal ubah level (kamu harus anggota clan ini)' }; }
 }
+
+// ───────── gacha clan (emblem & warna) ─────────
+// Data: clans/{cid}/gacha -> { pityL, pityM, owned: { e{k}: jumlah, c{k}: jumlah }, hist: { id: {...} } }
+export type Rarity = 'common' | 'rare' | 'epic' | 'legendary' | 'mythic';
+export const RARITY: { k: Rarity; l: string; p: number; c: string }[] = [
+  { k: 'common', l: 'Common', p: 60, c: '#c9ced6' },
+  { k: 'rare', l: 'Rare', p: 25, c: '#5aa9ff' },
+  { k: 'epic', l: 'Epic', p: 10, c: '#b07cff' },
+  { k: 'legendary', l: 'Legendary', p: 4, c: '#f5b800' },
+  { k: 'mythic', l: 'Mythic', p: 1, c: '#ff4d7a' },
+];
+export const GACHA_COST = { one: 400, ten: 3600 };
+export const PITY = { leg: 500, myth: 2000 };
+const EMB_POOL: Record<Rarity, number[]> = { common: [4, 5, 7], rare: [6, 8, 10], epic: [9], legendary: [11], mythic: [0, 1, 2, 3] };
+const COL_POOL: Record<Rarity, number[]> = { common: [0, 6], rare: [3, 7], epic: [1, 4], legendary: [2], mythic: [5] };
+export const rarityOf = (kind: 'emblem' | 'color', k: number): Rarity => {
+  const pool = kind === 'emblem' ? EMB_POOL : COL_POOL;
+  return (RARITY.find((r) => pool[r.k].includes(k))?.k) || 'common';
+};
+export type GachaKind = 'emblem' | 'color';
+export type Pull = { kind: GachaKind; k: number; rarity: Rarity; dup: boolean };
+export type GachaHist = { id: string; t: number; n: number; kind: GachaKind; best: Rarity; dup: number; by: string };
+export type GachaState = { pityL: number; pityM: number; owned: { emblem: number[]; color: number[] }; hist: GachaHist[] };
+
+export async function loadGacha(db: any, clan: Clan): Promise<GachaState> {
+  const v = (await db.ref('clans/' + clan.id + '/gacha').get()).val() || {};
+  const own = v.owned || {};
+  const pick = (p: string) => Object.keys(own).filter((x) => x[0] === p && Number(own[x]) > 0).map((x) => Number(x.slice(1)));
+  const emblem = Array.from(new Set([clan.emblem, ...pick('e')]));
+  const color = Array.from(new Set([clan.color, ...pick('c')]));
+  const hist: GachaHist[] = Object.keys(v.hist || {}).map((id) => ({ id, t: Number(v.hist[id]?.t) || 0, n: Number(v.hist[id]?.n) || 1, kind: v.hist[id]?.kind === 'color' ? 'color' : 'emblem', best: (v.hist[id]?.best || 'common') as Rarity, dup: Number(v.hist[id]?.dup) || 0, by: String(v.hist[id]?.by || '') })).sort((a, b) => b.t - a.t).slice(0, 10);
+  return { pityL: Number(v.pityL) || 0, pityM: Number(v.pityM) || 0, owned: { emblem, color }, hist };
+}
+
+function rollRarity(pityL: number, pityM: number, forceRare: boolean): Rarity {
+  const r = Math.random() * 100;
+  let res: Rarity = r < 1 ? 'mythic' : r < 5 ? 'legendary' : r < 15 ? 'epic' : r < 40 ? 'rare' : 'common';
+  if (pityM + 1 >= PITY.myth) return 'mythic';
+  if (pityL + 1 >= PITY.leg && res !== 'mythic' && res !== 'legendary') res = 'legendary';
+  if (forceRare && res === 'common') res = 'rare';
+  return res;
+}
+
+export async function pullGacha(db: any, clan: Clan, me: Me, kind: GachaKind, n: 1 | 10): Promise<R & { pulls?: Pull[]; treasury?: number; state?: GachaState }> {
+  if (clan.owner !== me.uid) return fail('Hanya Leader yang bisa pull gacha');
+  const cost = n === 10 ? GACHA_COST.ten : GACHA_COST.one;
+  const sp = await db.ref('clans/' + clan.id + '/treasury').transaction((cur: any) => (typeof cur !== 'number' ? cur : cur >= cost ? cur - cost : undefined));
+  if (!sp.committed) return fail('Treasury clan kurang (butuh ' + nf(cost) + ')');
+  try {
+    const st = await loadGacha(db, clan);
+    let { pityL, pityM } = st;
+    const have = new Set((kind === 'emblem' ? st.owned.emblem : st.owned.color).map(String));
+    const pool = kind === 'emblem' ? EMB_POOL : COL_POOL;
+    const pulls: Pull[] = [];
+    for (let i = 0; i < n; i++) {
+      let rar = rollRarity(pityL, pityM, n === 10 && i === 9 && !pulls.some((p) => p.rarity !== 'common'));
+      if (!pool[rar].length) rar = 'common';
+      const k = pool[rar][Math.floor(Math.random() * pool[rar].length)];
+      const dup = have.has(String(k));
+      have.add(String(k));
+      pulls.push({ kind, k, rarity: rar, dup });
+      if (rar === 'mythic') { pityL = 0; pityM = 0; } else if (rar === 'legendary') { pityL = 0; pityM++; } else { pityL++; pityM++; }
+    }
+    const up: any = { pityL, pityM };
+    const own = (await db.ref('clans/' + clan.id + '/gacha/owned').get()).val() || {};
+    const cnt: Record<string, number> = {};
+    for (const p of pulls) { const key = (kind === 'emblem' ? 'e' : 'c') + p.k; cnt[key] = (cnt[key] || 0) + 1; }
+    for (const key of Object.keys(cnt)) up['owned/' + key] = (Number(own[key]) || 0) + cnt[key];
+    const best = RARITY.map((r) => r.k).reverse().find((r) => pulls.some((p) => p.rarity === r)) || 'common';
+    const hid = db.ref('clans/' + clan.id + '/gacha/hist').push().key;
+    up['hist/' + hid] = { t: Date.now(), n, kind, best, dup: pulls.filter((p) => p.dup).length, by: me.name.slice(0, 30) };
+    await db.ref('clans/' + clan.id + '/gacha').update(up);
+    const state = await loadGacha(db, clan);
+    return { ok: true, pulls, treasury: Number(sp.snapshot.val()) || 0, state };
+  } catch {
+    await db.ref('clans/' + clan.id + '/treasury').transaction((cur: any) => (typeof cur === 'number' ? cur : 0) + cost).catch(() => {});
+    return fail('Gagal pull, treasury dikembalikan');
+  }
+}
+
+export async function applyLook(db: any, clan: Clan, kind: GachaKind, k: number): Promise<R> {
+  try { await db.ref('clans/' + clan.id + '/' + kind).set(k); clearClanTagCache(); return { ok: true, msg: kind === 'emblem' ? 'Emblem dipakai' : 'Warna dipakai' }; }
+  catch { return fail('Gagal memakai, coba lagi'); }
+}
