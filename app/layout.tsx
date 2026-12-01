@@ -11,6 +11,7 @@ import GiftWatcher from '@/components/GiftWatcher';
 import PresenceTracker from '@/components/PresenceTracker';
 import NoPageZoom from '@/components/NoPageZoom';
 import PerfInit from '@/components/PerfInit';
+import ScrollPause from '@/components/ScrollPause';
 import { LevelSheetHost } from '@/components/LevelPill';
 import { DialogHost } from '@/components/Dialog';
 
@@ -44,6 +45,7 @@ export default function RootLayout({children}: {children: React.ReactNode}) {
           
           <main className="w-full relative pb-28">
             <PerfInit />
+            <ScrollPause />
             <PageScale>{children}</PageScale>
           </main>
 

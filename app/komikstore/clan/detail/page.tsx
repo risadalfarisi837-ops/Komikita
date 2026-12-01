@@ -67,7 +67,7 @@ function GachaInner() {
 
   const doPull = (n: 1 | 10) => {
     if (lock.current) return;
-    if (!isLeader || role === '') { say('Hanya Leader dan Vice Leader yang bisa pull gacha'); return; }
+    if (role === '' || !canGacha(role)) { say('Hanya Leader dan Vice Leader yang bisa pull gacha'); return; }
     lock.current = true; setBusy(true);
     (async () => {
       try {
