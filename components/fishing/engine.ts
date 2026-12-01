@@ -1164,7 +1164,13 @@ export class FishingEngine {
         const x = sp0.x + (this.px - sp0.x) * k;
         const y = sp0.y + (this.py - 14 - sp0.y) * k - Math.sin(k * Math.PI) * 26;
         if (kind === 'tentacle') drawTentacles(ctx, sp0.x, sp0.y, x, y, k, t);
-        drawFish(ctx, this.fish.species, x, y, 0.55, -0.9 + k * 1.8 + Math.sin(k * 20) * 0.1, this.px < tg.wx, this.fishMut);
+        // arah ikan mengikuti arah terbang: kepala di depan (sprite menghadap kanan; kalau terbang ke kiri, dicerminkan)
+        const vx = this.px - sp0.x;
+        const vy = (this.py - 14 - sp0.y) - Math.cos(k * Math.PI) * Math.PI * 26;
+        const goLeft = vx < 0;
+        const ang = goLeft ? Math.atan2(-vy, -vx) : Math.atan2(vy, vx);
+        const pitch = Math.max(-1.0, Math.min(1.0, ang)) + Math.sin(k * 20) * 0.1;
+        drawFish(ctx, this.fish.species, x, y, 0.55, pitch, goLeft, this.fishMut);
       }
     }
 
