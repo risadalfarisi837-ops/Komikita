@@ -240,7 +240,8 @@ function DetailInner() {
   const act = (k: string) => {
     if (k === 'chat') router.push('/chat');
     else if (k === 'rank') router.push('/komikstore/clan/cari');
-    else say(k === 'hall' ? 'Hall segera hadir' : 'Gacha badge segera hadir');
+    else if (k === 'gacha') router.push('/komikstore/clan/gacha?id=' + clan.id);
+    else say('Hall segera hadir');
   };
 
   const GREY = 'linear-gradient(90deg,#c4c5c9,#8b8c92)';
@@ -592,7 +593,7 @@ function DetailInner() {
 
             {mhead('TAMPILAN')}
             <div style={card({ overflow: 'hidden' })}>
-              {mrow({ bg: '#4a3d1b', label: 'Gacha emblem dan warna', onClick: () => say('Gacha badge segera hadir'),
+              {mrow({ bg: '#4a3d1b', label: 'Gacha emblem dan warna', onClick: () => { setSheet(''); router.push('/komikstore/clan/gacha?id=' + clan.id); },
                 icon: <svg width={u(44)} height={u(44)} viewBox="0 0 24 24" fill="#f5c542" stroke="#f5c542" strokeWidth={1.6} strokeLinejoin="round"><path d="M8 4l10 2-2.4 13L5.6 17z" /><path d="M3 9l2.6 8" fill="none" strokeLinecap="round" /></svg>,
                 right: <span style={{ display: 'flex', alignItems: 'center', gap: u(14), fontSize: u(29), fontWeight: 800, marginRight: u(14) }}><Gem s={u(26)} />{nf(crystal)}</span> })}
             </div>
