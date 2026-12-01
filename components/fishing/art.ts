@@ -1147,7 +1147,16 @@ export function drawLamp(ctx: CanvasRenderingContext2D, p: Prop, t: number) {
 
 // ---------- karakter ----------
 export interface RodGeo { hx: number; hy: number; tx: number; ty: number }
+export const CHAR_SCALE = 1.15;
+const ROD_K = 0.6;
+const shrinkRod = (g: RodGeo): RodGeo => ({ hx: g.hx, hy: g.hy, tx: g.hx + (g.tx - g.hx) * ROD_K, ty: g.hy + (g.ty - g.hy) * ROD_K });
 export function rodGeometry(x: number, y: number, dir: Dir, shake = 0): RodGeo {
+  const g = rodGeoRaw(x, y, dir, shake);
+  const k = CHAR_SCALE;
+  return { hx: x + (g.hx - x) * k, hy: y + (g.hy - y) * k, tx: x + (g.tx - x) * k, ty: y + (g.ty - y) * k };
+}
+function rodGeoRaw(x: number, y: number, dir: Dir, shake = 0): RodGeo { return shrinkRod(rodGeoBase(x, y, dir, shake)); }
+function rodGeoBase(x: number, y: number, dir: Dir, shake = 0): RodGeo {
   switch (dir) {
     case 'down': return { hx: x + 8, hy: y - 13, tx: x + 15 + shake, ty: y + 3 };
     case 'up': return { hx: x + 8, hy: y - 14, tx: x + 13 + shake, ty: y - 36 };
@@ -1188,7 +1197,8 @@ export const ROD_SKINS: Record<string, RodSkin> = {
 };
 
 // Posisi joran saat dipegang santai (belum dilempar): tegak di samping badan
-export function holdGeometry(x: number, y: number, dir: Dir): RodGeo {
+export function holdGeometry(x: number, y: number, dir: Dir): RodGeo { return shrinkRod(holdGeoBase(x, y, dir)); }
+function holdGeoBase(x: number, y: number, dir: Dir): RodGeo {
   // joran dipegang miring ke atas, panjangnya kira-kira setinggi karakter (tidak melebihi badan), dicerminkan kalau menghadap kiri
   switch (dir) {
     case 'down': return { hx: x + 8, hy: y - 13, tx: x + 19, ty: y - 28 };
@@ -2007,7 +2017,7 @@ export function drawPlayerRaw(ctx: CanvasRenderingContext2D, x: number, y: numbe
   }
   ctx.restore();
 
-  if (rod) drawRodSkin(ctx, rodGeometry(Math.round(x), Math.round(y), dir, rodShake), rodId, pal.skin);
+  if (rod) drawRodSkin(ctx, rodGeoRaw(Math.round(x), Math.round(y), dir, rodShake), rodId, pal.skin);
   else if (hold && !armsUp) drawRodSkin(ctx, holdGeometry(Math.round(x), Math.round(y) + ub, dir), rodId, pal.skin);
 }
 
@@ -3380,7 +3390,12 @@ const PS_W = 80, PS_H = 80, PS_AX = 40, PS_AY = 60;
 const PS_K = 2; // karakter digambar 2x lebih rapat (HD), lalu diperkecil lagi saat ditempel ke dunia
 const OUT_DIRS: [number, number][] = [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [1, -1], [-1, 1], [1, 1]];
 export function drawPlayer(ctx: CanvasRenderingContext2D, x: number, y: number, dir: Dir, moving: boolean, step: number, rod: boolean, rodShake = 0, pal: Pal = PAL_PLAYER, rodId = 'default', hold = false, armsUp = false) {
-  if (!ART_FX.outline) { drawPlayerRaw(ctx, x, y, dir, moving, step, rod, rodShake, pal, rodId, hold, armsUp); return; }
+  if (!ART_FX.outline) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(CHAR_SCALE, CHAR_SCALE); ctx.translate(-x, -y);
+    drawPlayerRaw(ctx, x, y, dir, moving, step, rod, rodShake, pal, rodId, hold, armsUp);
+    ctx.restore();
+    return;
+  }
   if (!pScratch) { pScratch = mk(PS_W * PS_K, PS_H * PS_K); pOutline = mk(PS_W * PS_K, PS_H * PS_K); }
   const SWK = PS_W * PS_K, SHK = PS_H * PS_K;
   const sc = pScratch.getContext('2d') as CanvasRenderingContext2D;
@@ -3402,7 +3417,8 @@ export function drawPlayer(ctx: CanvasRenderingContext2D, x: number, y: number, 
   oc.fillStyle = '#14110f';
   oc.fillRect(0, 0, SWK, SHK);
   oc.globalCompositeOperation = 'source-over';
-  const dx = rx - PS_AX, dy = ry - PS_AY;
-  ctx.drawImage(pOutline as HTMLCanvasElement, dx, dy, PS_W, PS_H);
-  ctx.drawImage(pScratch, dx, dy, PS_W, PS_H);
+  const cs = CHAR_SCALE;
+  const dx = rx - PS_AX * cs, dy = ry - PS_AY * cs, dw = PS_W * cs, dh = PS_H * cs;
+  ctx.drawImage(pOutline as HTMLCanvasElement, dx, dy, dw, dh);
+  ctx.drawImage(pScratch, dx, dy, dw, dh);
 }

@@ -7,7 +7,7 @@ import { WeatherFx } from './weatherFx';
 import type { Rarity, SizeTier, Species } from '@/lib/fishing';
 import {
   TILE, generateWorld, drawPlayer, drawPalm, drawRock, drawLamp, drawBobber, drawRipple, drawLine,
-  drawBubbleAlert, drawStarPop, drawFish, drawShowFish, showFishLift, rodGeometry, PAL_PLAYER, drawFountain, drawBench, drawTable, drawStool, drawSign, drawBush, drawNpc,
+  drawBubbleAlert, drawStarPop, drawFish, drawShowFish, showFishLift, rodGeometry, CHAR_SCALE, PAL_PLAYER, drawFountain, drawBench, drawTable, drawStool, drawSign, drawBush, drawNpc,
   drawStall, drawFlowers, rodBurst, rodCatchKind, drawDragon, drawDragonPeek, drawTentacles, dragonPoint, drawPine, drawLighthouse, drawBigTree, drawBarrel, drawCrate, drawNet, drawUmbrella, drawBoat, drawGiantFish, drawShop, palForId, mulberry32,
 } from './art';
 import type { Dir, Pal, World } from './art';
@@ -1325,7 +1325,7 @@ export class FishingEngine {
     const sxp = this.px * S - ox;
     // ikan yang diangkat: nama, title & gelembung chat naik di atas ikan supaya ikannya kelihatan
     const lift = this.held && this.phase === 'idle' ? Math.max(0, showFishLift(this.held.species, this.held.weight) * S - 10 * u) : 0;
-    const syHead = (this.py - 32) * S - oy - lift;
+    const syHead = (this.py - 32 * CHAR_SCALE) * S - oy - lift;
     const syFeet = this.py * S - oy;
     if (this.charging && this.phase === 'idle') {
       // bar tenaga lempar: tegak di samping karakter, hijau (dekat) -> merah (jauh)
