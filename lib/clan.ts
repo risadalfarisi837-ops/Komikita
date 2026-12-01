@@ -424,7 +424,7 @@ export async function loadGacha(db: any, clan: Clan): Promise<GachaState> {
   const pick = (p: string) => Object.keys(own).filter((x) => x[0] === p && Number(own[x]) > 0).map((x) => Number(x.slice(1)));
   const emblem = Array.from(new Set([clan.emblem, ...pick('e')]));
   const color = Array.from(new Set([clan.color, ...pick('c')]));
-  const hist: GachaHist[] = Object.keys(v.hist || {}).map((id) => ({ id, t: Number(v.hist[id]?.t) || 0, n: Number(v.hist[id]?.n) || 1, kind: v.hist[id]?.kind === 'color' ? 'color' : 'emblem', best: (v.hist[id]?.best || 'common') as Rarity, dup: Number(v.hist[id]?.dup) || 0, by: String(v.hist[id]?.by || '') })).sort((a, b) => b.t - a.t).slice(0, 10);
+  const hist: GachaHist[] = Object.keys(v.hist || {}).map((id): GachaHist => ({ id, t: Number(v.hist[id]?.t) || 0, n: Number(v.hist[id]?.n) || 1, kind: (v.hist[id]?.kind === 'color' ? 'color' : 'emblem') as GachaKind, best: (v.hist[id]?.best || 'common') as Rarity, dup: Number(v.hist[id]?.dup) || 0, by: String(v.hist[id]?.by || '') })).sort((a, b) => b.t - a.t).slice(0, 10);
   return { pityL: Number(v.pityL) || 0, pityM: Number(v.pityM) || 0, owned: { emblem, color }, hist };
 }
 

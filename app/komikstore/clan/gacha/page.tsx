@@ -82,7 +82,7 @@ function GachaInner() {
         const { db } = await fb();
         const r = await applyLook(db, clan, kind, k);
         say(r.msg || (r.ok ? 'Selesai' : 'Gagal'));
-        if (r.ok) setClan({ ...clan, [kind]: k } as Clan);
+        if (r.ok) setClan(kind === 'emblem' ? { ...clan, emblem: k } : { ...clan, color: k });
       } catch { say('Terjadi kesalahan, coba lagi'); }
       finally { lock.current = false; setBusy(false); }
     })();
