@@ -5,7 +5,8 @@ import type { MutationId } from '@/lib/weather';
 import { FISH_ART } from './fishArt';
 import type { FishArt } from './fishArt';
 import { drawLeoBody } from './leoSprite';
-import { drawHunterBody, setHiRes } from './hunterSprite';
+import { setHiRes } from './hunterSprite';
+import { drawHmBody } from './hmSprite';
 
 export const TILE = 16;
 export type Dir = 'down' | 'up' | 'left' | 'right';
@@ -1835,9 +1836,9 @@ export function drawPlayerRaw(ctx: CanvasRenderingContext2D, x: number, y: numbe
   const flameHem = (x0: number, w: number, yy: number) => { for (let i = 0; i < w; i++) o(x0 + i, yy, 1, (i % 2) ? 2 : 1, i % 3 === 0 ? flameA : flameB); };
 
   if (!fx) {
-    // pemain = karakter Pemburu Rambut Perak (hunterSprite.ts); NPC Bayu tetap gaya Adventurer Leo
+    // pemain = karakter Anak Hoodie Hijau (hmSprite.ts); NPC Bayu tetap gaya Adventurer Leo
     if (pal === PAL_BAYU) drawLeoBody(ctx, ox, oy, dir, moving, step, pal, armsUp, ub);
-    else drawHunterBody(ctx, ox, oy, dir, moving, step, pal, armsUp, ub, rod || hold || armsUp);
+    else drawHmBody(ctx, ox, oy, dir, moving, step, pal, armsUp, ub, rod || hold || armsUp);
   } else if (dir === 'down' || dir === 'up') {
     // kaki mungil: terangkat sedikit saat melangkah
     const lf = moving ? -Math.max(0, Math.round(cs * 1.5)) : 0, rf = moving ? -Math.max(0, Math.round(-cs * 1.5)) : 0;
@@ -1984,7 +1985,7 @@ export function drawPlayerRaw(ctx: CanvasRenderingContext2D, x: number, y: numbe
     u(3, 11, 2, 1, mouth);
   }
   if (!fx) {
-    // topi sudah digambar di drawLeoBody / drawHunterBody
+    // topi sudah digambar di drawLeoBody / drawHmBody
   } else if (pal.nohat) {
     // tanpa topi: rambut sudah digambar di atas
   } else if (pal.cap) {
