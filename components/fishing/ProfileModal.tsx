@@ -4,12 +4,14 @@ import type React from 'react';
 // Profil pemain Mancing (diketuk dari kartu pemain di kiri atas): statistik, ikan terbaik, Lemari (ganti baju), dan Title.
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { BAG_MAX, MAX_LEVEL, RARITY, RODS, SPECIES_BY_ID, TITLES, formatNum, formatWeight, levelFromXp } from '@/lib/fishing';
+import { MAX_LEVEL, RARITY, RODS, SPECIES, SPECIES_BY_ID, TITLES, formatNum, formatWeight, levelFromXp } from '@/lib/fishing';
 import type { BagItem } from '@/lib/fishing';
 import { FISH_H, FISH_W, drawFish, drawPlayer } from './art';
 import type { Dir } from './art';
 import { HATS, HAT_COLORS, HAIRS, LIMITED_OUTFITS, PANTS, SHIRTS, SKINS, TOPS, palFromOutfit, randomOutfit, titleOf, displayTitle } from './outfit';
 import type { Outfit } from './outfit';
+import { ICONS, ICON_PAL } from './bookIcons';
+import { bookStats } from './FishBook';
 
 interface Props {
   px: (n: number) => number;
@@ -25,6 +27,23 @@ interface Props {
   limitedOwned?: string[];
   dev: boolean;
   role?: string;
+  /** Buku Koleksi: jumlah tangkapan & berat terbaik per ikan (untuk chip & kolom Koleksi). */
+  caught?: Record<string, number>;
+  best?: Record<string, number>;
+  /** Jumlah pulau yang pernah dikunjungi. */
+  islandsVisited?: number;
+  /** Pendukung Wibuku: tingkat (0 = belum), persen menuju tingkat berikut, dan teks sisa (mis. 'Rp57.001 lagi ke III'). */
+  supporterTier?: number;
+  supporterPct?: number;
+  supporterLeft?: string;
+  /** Lencana pendukung tampil / sembunyi. */
+  badgeShown?: boolean;
+  onToggleBadge?: (shown: boolean) => void;
+  /** Clan pemain (tag singkat + nama). */
+  clan?: { tag: string; name: string };
+  /** Tombol Up Stats: kalau ada titik merah menandakan ada poin yang belum dipakai. */
+  onUpStats?: () => void;
+  upStatsNew?: boolean;
   onSave: (o: Outfit) => void;
   onClose: () => void;
 }
@@ -65,6 +84,26 @@ function FishCanvas({ id, scale }: { id: string; scale: number }) {
   return <canvas ref={ref} width={FISH_W} height={FISH_H} style={{ width: FISH_W * scale, height: FISH_H * scale, imageRendering: 'pixelated' }} />;
 }
 
+
+// Ikon pixel art (peta karakter + palet), digambar ke canvas kecil lalu di-zoom tanpa blur.
+const TROPHY = ['.oooooooooo.', 'oowyyyyyyYoo', 'oywyyyyyyYyo', 'oywyyyyyyYyo', '.oywyyyyyYo.', '..oyyyyyYo..', '...ooyyoo...', '.....oYo....', '.....oYo....', '....ooYoo...', '...oyyyYYo..', '...oooooooo.'];
+const TROPHY_PAL: Record<string, string> = { o: '#5a3b1e', y: '#f5b82e', Y: '#c98512', w: '#fff3a8' };
+function PixIcon({ rows, pal, k, style }: { rows: string[]; pal: Record<string, string>; k: number; style?: CSSProperties }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const w = Math.max(1, ...rows.map((r) => r.length));
+  useEffect(() => {
+    const ctx = ref.current?.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, w, rows.length);
+    rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) { const c = pal[r[x]]; if (c) { ctx.fillStyle = c; ctx.fillRect(x, y, 1, 1); } } });
+  }, [rows, pal, w]);
+  return <canvas ref={ref} width={w} height={rows.length} style={{ width: w * k, height: rows.length * k, imageRendering: 'pixelated', display: 'block', flex: 'none', ...style }} />;
+}
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+const ISLAND_TOTAL = 16;
+// Data koleksi yang belum ada di game dipakai angka tetap (placeholder) sampai sistemnya dibuat.
+type KRow = [string, string, number, number]; // [ikon, nama, dapat, total]
+
 type IconKind = 'overall' | 'kemeja' | 'celana';
 const ICON_LINE = '#14110f';
 function darkenHex(hex: string, f: number): string {
@@ -103,6 +142,7 @@ export default function ProfileModal(p: Props) {
   const [view, setView] = useState<View>('profil');
   const [tab, setTab] = useState<Tab>('tubuh');
   const [dir, setDir] = useState<Dir>('down');
+  const [kolTab, setKolTab] = useState('rumah');
   const lv = levelFromXp(p.xp);
   const o = p.outfit;
   const open = (need: number) => p.dev || lv.level >= need;
@@ -164,7 +204,7 @@ export default function ProfileModal(p: Props) {
 
   const tabs: [Tab, string, string][] = [['tubuh', '🙂', 'Tubuh'], ['baju', '👕', 'Baju'], ['topi', '👒', 'Topi']];
 
-  const header = (icon: string, text: string, back: () => void) => (
+  const header = (icon: ReactNode, text: string, back: () => void) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: px(16), background: 'linear-gradient(180deg,#3d8ef2,#2069d2)', padding: `${px(6)}px ${px(14)}px`, boxShadow: '0 3px 0 #1559b8', position: 'relative', zIndex: 2 }}>
       <span style={{ width: px(42), height: px(42), borderRadius: '50%', background: '#fff2d1', border: `${px(3)}px solid #fff`, boxShadow: '0 2px 0 rgba(0,0,60,.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: px(26) }}>{icon}</span>
       <span style={{ color: '#fff', fontWeight: 800, fontSize: px(24), textShadow: '0 2px 0 rgba(0,0,60,0.35)' }}>{text}</span>
@@ -176,102 +216,18 @@ export default function ProfileModal(p: Props) {
 
   const shell = (head: ReactNode, body: ReactNode) => (
     <div onPointerDown={(e) => e.stopPropagation()} style={{ position: 'absolute', inset: 0, zIndex: 32, background: 'rgba(0,0,0,.55)', padding: px(14), boxSizing: 'border-box', fontFamily: font, color: BROWN }}>
-      <div style={{ height: '100%', display: 'flex', flexDirection: 'column', background: '#fff5e1', border: `${px(4)}px solid #1f5fbf`, borderRadius: px(22), overflow: 'hidden', boxSizing: 'border-box' }}>
+      <div style={{ height: '100%', display: 'flex', flexDirection: 'column', background: '#fff5e1', border: `${px(4)}px solid #ead9a6`, boxShadow: `0 0 0 ${px(2)}px #c9a85a`, borderRadius: px(22), overflow: 'hidden', boxSizing: 'border-box' }}>
         {head}
         <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: px(12), padding: `${px(12)}px ${px(14)}px`, boxSizing: 'border-box' }}>{body}</div>
       </div>
     </div>
   );
 
-  // ================= PROFIL =================
-  if (view === 'profil') {
-    const chip = (icon: string, v: string) => (
-      <div key={icon} style={{ ...card, flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: px(8), padding: `${px(7)}px ${px(6)}px`, fontWeight: 800, fontSize: px(21), borderRadius: px(16) }}>
-        <span style={{ fontSize: px(24) }}>{icon}</span>{v}
-      </div>
-    );
-    return shell(
-      header('🏆', 'Profil', p.onClose),
-      <>
-        <div style={{ ...card, width: px(250), flex: 'none', padding: px(10), display: 'flex', flexDirection: 'column', alignItems: 'center', gap: px(5), overflowY: 'auto' }}>
-          <div style={{ position: 'relative', width: '100%' }}>
-            {stage}
-            <span style={{ position: 'absolute', top: px(8), left: px(8) }}>{lvPill}</span>
-            {p.photo ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={p.photo} alt="" referrerPolicy="no-referrer" style={{ position: 'absolute', top: px(8), right: px(8), width: px(38), height: px(38), borderRadius: '50%', objectFit: 'cover', border: `${px(2.5)}px solid #fff`, boxShadow: '0 2px 0 rgba(0,0,0,.2)' }} />
-            ) : null}
-          </div>
-          <div style={{ fontSize: px(22), fontWeight: 800, lineHeight: 1.15, textAlign: 'center', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</div>
-          {titlePill}
-          <div style={{ width: '100%', height: px(12), borderRadius: 99, background: '#eadfc4', overflow: 'hidden', marginTop: px(2), border: `${px(1.5)}px solid #d9c690`, boxSizing: 'border-box' }}>
-            <div style={{ width: pct + '%', height: '100%', background: 'linear-gradient(180deg,#7be06a,#3fb84a)' }} />
-          </div>
-          <div style={{ fontSize: px(14), fontWeight: 800, opacity: 0.8, marginBottom: px(4) }}>{lv.level >= MAX_LEVEL ? 'Level maksimal' : `${formatNum(lv.into)}/${formatNum(lv.need)} XP`}</div>
-          <div style={{ display: 'flex', gap: px(8), width: '100%', marginTop: 'auto' }}>
-            <button onClick={() => setView('lemari')} style={{ ...btn(), flex: 1 }}>👕 Lemari</button>
-            <button onClick={() => setView('title')} style={{ ...btn(), flex: 1 }}>🏆 Title</button>
-          </div>
-        </div>
-        <div style={{ flex: 1, minWidth: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: px(10) }}>
-          <div style={{ display: 'flex', gap: px(10) }}>
-            {chip('🎒', `${p.bag.length}/${BAG_MAX}`)}
-            {chip('🎣', `${p.rods.length}/${RODS.length}`)}
-            {chip('✨', formatNum(p.xp))}
-            {chip('💎', formatNum(p.crystal))}
-          </div>
-          {label('Ikan terbaik')}
-          {best.length === 0 ? (
-            <div style={{ ...card, padding: px(18), textAlign: 'center', fontWeight: 700, opacity: 0.7, fontSize: px(16) }}>Tas masih kosong. Tangkap ikan dulu!</div>
-          ) : (
-            <div style={{ display: 'flex', gap: px(10) }}>
-              {best.map((b, i) => {
-                const sp = SPECIES_BY_ID[b.s];
-                if (!sp) return null;
-                const col = RARITY[sp.rarity].color;
-                return (
-                  <div key={b.id} style={{ ...card, flex: 1, minWidth: 0, padding: px(8), borderColor: col, textAlign: 'center', position: 'relative' }}>
-                    {i === 0 && <span style={{ position: 'absolute', top: px(-9), left: '50%', transform: 'translateX(-50%)', background: '#1f4f9a', color: '#fff', fontSize: px(12), fontWeight: 800, borderRadius: 99, padding: `0 ${px(10)}px`, whiteSpace: 'nowrap' }}>Terberat</span>}
-                    <div style={{ background: '#16386b', borderRadius: px(12), height: px(76), display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: px(5) }}>
-                      <FishCanvas id={sp.id} scale={Math.max(1, px(2.2))} />
-                    </div>
-                    <div style={{ fontSize: px(15), fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sp.name}</div>
-                    <div style={{ fontSize: px(14), fontWeight: 700, opacity: 0.75 }}>{formatWeight(b.w)}</div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-          {label('Koleksi')}
-          <div style={{ display: 'flex', gap: px(8) }}>
-            <span style={{ ...btn(true), padding: `${px(7)}px ${px(16)}px`, fontSize: px(16) }}>🏝️ Rumah</span>
-          </div>
-          <div style={{ ...card, padding: `${px(10)}px ${px(14)}px`, display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: px(22), rowGap: px(10) }}>
-            {koleksi.map(([ic, nm, got, tot]) => (
-              <div key={nm} style={{ display: 'flex', alignItems: 'center', gap: px(8), minWidth: 0 }}>
-                <span style={{ fontSize: px(22), width: px(28), textAlign: 'center' }}>{ic}</span>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: px(15), fontWeight: 800, display: 'flex', justifyContent: 'space-between' }}><span>{nm}</span><span>{got}/{tot}</span></div>
-                  <div style={{ height: px(8), borderRadius: 99, background: '#eadfc4', overflow: 'hidden' }}>
-                    <div style={{ width: Math.min(100, (got / Math.max(1, tot)) * 100) + '%', height: '100%', background: '#1f6fd0', borderRadius: 99 }} />
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </>,
-    );
-  }
-
-  // ================= GELAR (Title) =================
-  if (view === 'title') {
+  // ----- plakat title (dipakai di Profil & Gelar) -----
     const RAR: [string, string, string, string][] = [
       ['Common', '#d8dde3', '#8d96a3', '#aeb7c2'], ['Rare', '#bfe0ff', '#4a90d9', '#7fb6ec'], ['Rare', '#bfe0ff', '#4a90d9', '#7fb6ec'],
       ['Epic', '#e4d3ff', '#8b5cd6', '#b995ee'], ['Epic', '#e4d3ff', '#8b5cd6', '#b995ee'], ['Legendary', '#ffe7a3', '#d19a1f', '#eec55a'], ['Mythic', '#ffc4c4', '#d94a4a', '#ee8a8a'],
     ];
-    const idx = o.ttl >= 0 && lv.level >= (TITLES[o.ttl]?.[0] ?? 99) ? o.ttl : TITLES.findIndex(([n], i) => lv.level >= n && !(TITLES[i + 1] && lv.level >= TITLES[i + 1][0]));
-    const cur = Math.max(0, idx);
     // tema plakat: [atas, tengah, bawah, warna teks]
     const THEME: [string, string, string, string][] = [
       ['#ffffff', '#e1e6eb', '#8f9ba8', '#2b3440'], ['#ffffff', '#d3eaff', '#5f9fd6', '#0f3b5e'], ['#ffffff', '#d3eaff', '#5f9fd6', '#0f3b5e'],
@@ -305,6 +261,200 @@ export default function ProfileModal(p: Props) {
         </span>
       );
     };
+
+  // ================= PROFIL =================
+  if (view === 'profil') {
+    const caught = p.caught ?? {};
+    const bookList = SPECIES.filter((x) => x.zone);
+    const bookGot = bookList.filter((x) => (caught[x.id] || 0) > 0).length;
+    const totalCaught = Object.values(caught).reduce((n, v) => n + (v || 0), 0);
+    const stars = bookStats(caught, p.best ?? {}).stars;
+    const zoneGot = (z: string) => SPECIES.filter((x) => x.zone === z && (caught[x.id] || 0) > 0).length;
+    const zoneTot = (z: string) => SPECIES.filter((x) => x.zone === z).length;
+    const islands = p.islandsVisited ?? 1;
+    const unlockedTitles = TITLES.filter(([need]) => open(need)).length;
+    const curTitle = Math.max(0, o.ttl >= 0 && open(TITLES[o.ttl]?.[0] ?? 99) ? o.ttl : TITLES.findIndex(([n], i) => lv.level >= n && !(TITLES[i + 1] && lv.level >= TITLES[i + 1][0])));
+    const tier = p.supporterTier ?? 0;
+    const badgeOn = p.badgeShown ?? true;
+    const gap = px(10);
+    const sec: CSSProperties = { fontSize: px(15), fontWeight: 800, color: '#7a6446', margin: `${px(4)}px 0 ${px(2)}px`, display: 'flex', alignItems: 'center', gap: px(8) };
+    const heart = tier > 0 && badgeOn ? (
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: px(3), background: '#eef0f4', border: `${px(2)}px solid #3b3f4a`, color: '#2b2f3a', fontWeight: 900, fontSize: px(12), borderRadius: 99, padding: `0 ${px(7)}px`, lineHeight: 1.35, flex: 'none' }}>♥<span>{ROMAN[Math.min(tier, 10)]}</span></span>
+    ) : null;
+    const chip = (icon: ReactNode, v: string, key: string) => (
+      <div key={key} style={{ ...card, flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: px(10), padding: `${px(10)}px ${px(6)}px`, fontWeight: 800, fontSize: px(22), borderRadius: px(18) }}>
+        {icon}<span>{v}</span>
+      </div>
+    );
+    const seg = (on: boolean, text: string, pick: () => void) => (
+      <button onClick={pick} style={{ flex: 1, border: 0, cursor: 'pointer', fontFamily: 'inherit', fontWeight: 800, fontSize: px(15), borderRadius: px(12), padding: `${px(8)}px 0`, background: on ? '#fff' : 'transparent', color: on ? '#1f4f9a' : '#7a6446', boxShadow: on ? '0 2px 0 rgba(120,90,30,.18)' : 'none' }}>{text}</button>
+    );
+    const KOL_TABS: [string, string, string][] = [['rumah', 'palm', 'Rumah'], ['karang', 'coral', 'Karang'], ['shinobi', 'band', 'Shinobi'], ['manji', 'hood', 'Manji Gang'], ['xmas', 'gift', 'Christmas']];
+    const gayaGot = styleLists.reduce((n, l) => n + l.filter((x) => open(x.lv)).length, 0);
+    const gayaTot = styleLists.reduce((n, l) => n + l.length, 0);
+    // [kiri[], kanan[]] per tab; baris dengan dapat = -1 diisi data asli
+    const rodRow: KRow = ['rod', 'Rod', p.rods.length, RODS.length];
+    const kol: Record<string, [KRow[], KRow[]]> = {
+      rumah: [[['pond', 'Kolam', zoneGot('kolam'), zoneTot('kolam')], ['whale', 'Laut Dalam', 0, 21], ['star', 'Musiman', 5, 6], rodRow, ['palm', 'Pulau', Math.min(islands, ISLAND_TOTAL), ISLAND_TOTAL]],
+        [['wave', 'Laut', zoneGot('raksasa'), zoneTot('raksasa')], ['orb', 'Mitos', 0, 4], ['chest', 'Barang', 8, 8], ['shirt', 'Gaya', gayaGot, gayaTot]]],
+      karang: [[['pond', 'Laguna', 6, 12], ['whale', 'Palung', 5, 12], ['star', 'Musiman', 5, 6], rodRow, ['palm', 'Pulau', Math.min(islands, ISLAND_TOTAL), ISLAND_TOTAL]],
+        [['coral', 'Terumbu', 1, 13], ['orb', 'Mitos', 0, 4], ['chest', 'Barang', 0, 8], ['shirt', 'Gaya', gayaGot, gayaTot]]],
+      shinobi: [[['pond', 'Sungai Bayangan', 0, 12], ['whale', 'Gua Senyap', 0, 11], ['star', 'Musiman', 5, 6], rodRow, ['palm', 'Pulau', Math.min(islands, ISLAND_TOTAL), ISLAND_TOTAL]],
+        [['band', 'Dojo Tersembunyi', 0, 12], ['orb', 'Mitos', 0, 4], ['chest', 'Barang', 0, 8], ['shirt', 'Gaya', gayaGot, gayaTot]]],
+      manji: [[['pond', 'Kali Kolong Layang', 0, 12], ['whale', 'Kanal Lewat Tengah Malam', 0, 11], ['star', 'Musiman', 5, 6], rodRow, ['palm', 'Pulau', Math.min(islands, ISLAND_TOTAL), ISLAND_TOTAL]],
+        [['hood', 'Dermaga Salah Parkir', 0, 12], ['orb', 'Mitos', 0, 4], ['chest', 'Barang', 8, 8], ['shirt', 'Gaya', gayaGot, gayaTot]]],
+      xmas: [[['pond', 'Kolam Kalang Kus', 0, 12], ['whale', 'Palung Hitung Mundur', 0, 11], ['star', 'Musiman', 5, 6], rodRow, ['palm', 'Pulau', Math.min(islands, ISLAND_TOTAL), ISLAND_TOTAL]],
+        [['gift', 'Teluk Salah Kirim', 0, 12], ['orb', 'Mitos', 0, 4], ['chest', 'Barang', 0, 8], ['shirt', 'Gaya', gayaGot, gayaTot]]],
+    };
+    const rowIcon = (k: string) => {
+      if (k === 'rod') return <span style={{ fontSize: px(22), width: px(36), textAlign: 'center', flex: 'none' }}>🎣</span>;
+      if (k === 'shirt') return <ItemIcon kind="kemeja" color="#2f9bd0" size={px(32)} dim={false} />;
+      return <PixIcon rows={ICONS[k] || []} pal={ICON_PAL} k={Math.max(1, px(2))} />;
+    };
+    const krow = ([ic, nm, got, tot]: KRow) => {
+      const full = got >= tot && tot > 0;
+      const wide = nm === 'Gaya';
+      return (
+        <div key={nm} style={{ display: 'flex', alignItems: 'center', gap: px(10), minHeight: px(40) }}>
+          <span style={{ width: px(36), display: 'flex', justifyContent: 'center', flex: 'none' }}>{rowIcon(ic)}</span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: px(15), fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nm}</div>
+            <div style={{ height: px(8), borderRadius: 99, background: '#eadfc4', overflow: 'hidden', marginTop: px(2), width: wide ? '82%' : '100%' }}>
+              <div style={{ width: Math.min(100, (got / Math.max(1, tot)) * 100) + '%', height: '100%', background: full ? '#3b8a45' : '#1f6fd0', borderRadius: 99 }} />
+            </div>
+          </div>
+          <span style={{ fontSize: px(15), fontWeight: 800, color: full ? '#2f8a3c' : BROWN, flex: 'none', alignSelf: 'flex-start', marginTop: px(2) }}>{formatNum(got)}/{formatNum(tot)}</span>
+        </div>
+      );
+    };
+    const sel = kolTab;
+    const [colL, colR] = kol[sel] ?? kol.rumah;
+    const fishBig = SPECIES_BY_ID['sirapmerah'] ? 'sirapmerah' : SPECIES[0].id;
+    return shell(
+      header(<PixIcon rows={TROPHY} pal={TROPHY_PAL} k={Math.max(1, px(2.4))} />, 'Profil', p.onClose),
+      <div style={{ flex: 1, minWidth: 0, minHeight: 0, overflowY: 'auto', display: 'flex', gap: px(14), alignItems: 'flex-start' }}>
+        {/* ===== kolom kiri: kartu pemain ===== */}
+        <div style={{ ...card, width: '25.5%', flex: 'none', padding: px(10), display: 'flex', flexDirection: 'column', alignItems: 'center', gap: px(6) }}>
+          <div style={{ position: 'relative', width: '100%' }}>
+            <button onClick={rotate} aria-label="Putar karakter" style={{ position: 'relative', border: `${px(2.5)}px solid #e9d9ae`, width: '100%', cursor: 'pointer', display: 'flex', justifyContent: 'center', alignItems: 'flex-end', padding: `${px(14)}px 0 ${px(6)}px`, borderRadius: px(18), overflow: 'hidden', boxSizing: 'border-box', background: 'radial-gradient(ellipse 120% 42% at 50% 122%, #f0d596 0 64%, transparent 66%), linear-gradient(180deg,#b4dbf5 0%,#e3f2fb 100%)' }}>
+              <Avatar outfit={o} dir={dir} scale={avScale} />
+            </button>
+            <span style={{ position: 'absolute', top: px(8), left: px(8) }}>{lvPill}</span>
+            {p.photo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={p.photo} alt="" referrerPolicy="no-referrer" style={{ position: 'absolute', top: px(8), right: px(8), width: px(38), height: px(38), borderRadius: '50%', objectFit: 'cover', border: `${px(2.5)}px solid #fff`, boxShadow: '0 2px 0 rgba(0,0,0,.25)' }} />
+            ) : null}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: px(6), maxWidth: '100%', marginTop: px(4) }}>
+            <span style={{ fontSize: px(22), fontWeight: 800, lineHeight: 1.15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
+            {heart}
+          </div>
+          {plaque(title, false, curTitle, 20)}
+          {p.clan ? (
+            <div style={{ display: 'flex', alignItems: 'center', margin: `${px(4)}px 0 ${px(2)}px`, maxWidth: '100%' }}>
+              <span style={{ position: 'relative', width: px(44), height: px(44), borderRadius: '50%', background: '#3a3733', border: `${px(3)}px solid #ead9a6`, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2, flex: 'none' }}>
+                <svg width={px(22)} height={px(24)} viewBox="0 0 22 24"><path d="M11 1l9 3v8c0 5-4 9-9 11C6 21 2 17 2 12V4z" fill="#f2c14e" stroke="#8a5a10" strokeWidth="1.6" /><path d="M11 6l1.8 4.2 4.2.4-3.2 2.8 1 4.2L11 15.3 7.2 17.6l1-4.2L5 10.6l4.2-.4z" fill="#fff3c4" /></svg>
+                <svg width={px(26)} height={px(14)} viewBox="0 0 26 14" style={{ position: 'absolute', top: px(-14), left: '50%', transform: 'translateX(-50%)' }}><path d="M2 12L1 3l6 4 6-6 6 6 6-4-1 9z" fill="#f2b632" stroke="#8a5a10" strokeWidth="1.3" strokeLinejoin="round" /></svg>
+              </span>
+              <span style={{ marginLeft: -px(20), paddingLeft: px(26), paddingRight: px(18), height: px(30), display: 'flex', alignItems: 'center', fontWeight: 900, fontSize: px(17), background: 'linear-gradient(90deg,#f4f3ef,#d9d6cd)', clipPath: 'polygon(0 0, 88% 0, 100% 50%, 88% 100%, 0 100%)', color: '#3a342c', boxSizing: 'border-box' }}>{p.clan.tag}</span>
+              <span style={{ marginLeft: px(10), fontWeight: 800, fontSize: px(16), minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.clan.name}</span>
+            </div>
+          ) : null}
+          <div style={{ width: '100%', height: px(12), borderRadius: 99, background: '#eadfc4', overflow: 'hidden', marginTop: px(4), border: `${px(1.5)}px solid #d9c690`, boxSizing: 'border-box' }}>
+            <div style={{ width: pct + '%', height: '100%', background: 'linear-gradient(180deg,#7be06a,#3fb84a)' }} />
+          </div>
+          <div style={{ fontSize: px(14), fontWeight: 800, opacity: 0.8, marginBottom: px(4) }}>{lv.level >= MAX_LEVEL ? 'Level maksimal' : `${formatNum(lv.into)}/${formatNum(lv.need)} XP`}</div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: px(8), width: '100%' }}>
+            <button onClick={() => setView('lemari')} style={{ ...btn(), width: `calc(50% - ${px(4)}px)`, padding: `${px(9)}px 0` }}><span style={{ display: 'inline-flex', marginRight: px(6) }}><ItemIcon kind="kemeja" color="#2f9bd0" size={px(26)} dim={false} /></span>Lemari</button>
+            <button onClick={() => setView('title')} style={{ ...btn(), width: `calc(50% - ${px(4)}px)`, padding: `${px(9)}px 0` }}><span style={{ display: 'inline-flex', marginRight: px(6) }}><PixIcon rows={TROPHY} pal={TROPHY_PAL} k={Math.max(1, px(2))} /></span>Title</button>
+            <button onClick={() => p.onUpStats?.()} style={{ ...btn(), position: 'relative', width: `calc(50% - ${px(4)}px)`, padding: `${px(9)}px 0` }}>
+              <span style={{ fontSize: px(20), marginRight: px(6) }}>⚔️</span>Up Stats
+              {p.upStatsNew ? <span style={{ position: 'absolute', top: px(-8), right: px(-6), width: px(18), height: px(18), borderRadius: '50%', background: '#ee4b4b', border: `${px(3)}px solid #fff`, boxShadow: '0 1px 0 rgba(0,0,0,.25)', boxSizing: 'border-box' }} /> : null}
+            </button>
+          </div>
+        </div>
+
+        {/* ===== kolom kanan ===== */}
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: px(8) }}>
+          <div style={{ display: 'flex', gap }}>
+            {chip(<PixIcon rows={ICONS.book || []} pal={ICON_PAL} k={Math.max(1, px(2))} />, `${bookGot}/${bookList.length}`, 'book')}
+            {chip(<FishCanvas id={fishBig} scale={Math.max(1, px(1.3))} />, formatNum(totalCaught), 'fish')}
+            {chip(<PixIcon rows={ICONS.star || []} pal={ICON_PAL} k={Math.max(1, px(2))} />, formatNum(stars), 'star')}
+            {chip(<PixIcon rows={ICONS.palm || []} pal={ICON_PAL} k={Math.max(1, px(2))} />, formatNum(islands), 'isl')}
+          </div>
+
+          <div style={sec}>Pendukung Wibuku</div>
+          <div style={{ ...card, padding: `${px(12)}px ${px(18)}px`, borderRadius: px(18), display: 'flex', flexDirection: 'column', gap: px(8) }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: px(10), fontWeight: 800, fontSize: px(19) }}>
+              {tier > 0 ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: px(3), background: '#eef0f4', border: `${px(2)}px solid #3b3f4a`, color: '#2b2f3a', fontWeight: 900, fontSize: px(13), borderRadius: 99, padding: `0 ${px(8)}px`, lineHeight: 1.35 }}>♥<span>{ROMAN[Math.min(tier, 10)]}</span></span> : null}
+              <span>{tier > 0 ? `Pendukung Wibuku ${ROMAN[Math.min(tier, 10)]}` : 'Belum jadi Pendukung'}</span>
+            </div>
+            <div style={{ height: px(13), borderRadius: 99, background: '#ece3cf', overflow: 'hidden' }}>
+              <div style={{ width: Math.max(0, Math.min(100, p.supporterPct ?? 0)) + '%', height: '100%', borderRadius: 99, background: 'linear-gradient(90deg,#ffb454,#f59aa8 55%,#dc8ff0)' }} />
+            </div>
+            <div style={{ fontSize: px(15), fontWeight: 700, color: '#7a6446' }}>{p.supporterLeft ?? 'Dukung Wibuku lewat halaman Premium'}</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: px(14) }}>
+              <span style={{ fontSize: px(15), fontWeight: 800, color: '#7a6446' }}>Lencana</span>
+              <div style={{ flex: 1, display: 'flex', background: '#efe4cc', borderRadius: px(14), padding: px(3) }}>
+                {seg(badgeOn, 'Tampil', () => p.onToggleBadge?.(true))}
+                {seg(!badgeOn, 'Sembunyi', () => p.onToggleBadge?.(false))}
+              </div>
+            </div>
+          </div>
+
+          <div style={sec}>Ikan terbaik</div>
+          {best.length === 0 ? (
+            <div style={{ ...card, padding: px(18), textAlign: 'center', fontWeight: 700, opacity: 0.7, fontSize: px(16) }}>Tas masih kosong. Tangkap ikan dulu!</div>
+          ) : (
+            <div style={{ display: 'flex', gap: px(10) }}>
+              {best.map((b, i) => {
+                const sp = SPECIES_BY_ID[b.s];
+                if (!sp) return null;
+                const col = RARITY[sp.rarity].color;
+                return (
+                  <div key={b.id} style={{ ...card, flex: 1, minWidth: 0, padding: px(8), borderColor: col, textAlign: 'center', position: 'relative' }}>
+                    {i === 0 && <span style={{ position: 'absolute', top: px(-9), left: '50%', transform: 'translateX(-50%)', background: '#1f4f9a', color: '#fff', fontSize: px(12), fontWeight: 800, borderRadius: 99, padding: `0 ${px(10)}px`, whiteSpace: 'nowrap' }}>Terberat</span>}
+                    <div style={{ background: '#16386b', borderRadius: px(12), height: px(76), display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: px(5) }}>
+                      <FishCanvas id={sp.id} scale={Math.max(1, px(2.2))} />
+                    </div>
+                    <div style={{ fontSize: px(15), fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sp.name}</div>
+                    <div style={{ fontSize: px(14), fontWeight: 700, opacity: 0.75 }}>{formatWeight(b.w)}</div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <div style={sec}>Koleksi</div>
+          <div style={{ display: 'flex', gap: px(10), flexWrap: 'wrap' }}>
+            {KOL_TABS.map(([k, ic, nm]) => {
+              const on = sel === k;
+              return (
+                <button key={k} onClick={() => setKolTab(k)} style={{ ...btn(on), display: 'inline-flex', alignItems: 'center', gap: px(8), padding: `${px(6)}px ${px(14)}px`, fontSize: px(16), borderRadius: px(16), width: 'auto' }}>
+                  <PixIcon rows={ICONS[ic] || []} pal={ICON_PAL} k={Math.max(1, px(2))} />{nm}
+                </button>
+              );
+            })}
+          </div>
+          <div style={{ ...card, padding: `${px(10)}px ${px(16)}px`, borderRadius: px(18), display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: px(28), alignItems: 'start' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: px(6) }}>{colL.map(krow)}</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: px(6) }}>{colR.map(krow)}</div>
+          </div>
+
+          <div style={sec}>Title<span style={{ background: '#f1e5c8', borderRadius: 99, padding: `${px(1)}px ${px(10)}px`, fontSize: px(13), fontWeight: 800, color: '#7a6446' }}>{unlockedTitles}/{TITLES.length}</span></div>
+          <div style={{ ...card, padding: `${px(10)}px ${px(14)}px`, borderRadius: px(18), display: 'flex', flexWrap: 'wrap', gap: `${px(8)}px ${px(10)}px` }}>
+            {TITLES.map(([need, text], i) => (open(need) ? <span key={text}>{plaque(text, false, i, 13)}</span> : null))}
+          </div>
+          <div style={{ height: px(6), flex: 'none' }} />
+        </div>
+      </div>,
+    );
+  }
+
+  // ================= GELAR (Title) =================
+  if (view === 'title') {
+    const idx = o.ttl >= 0 && lv.level >= (TITLES[o.ttl]?.[0] ?? 99) ? o.ttl : TITLES.findIndex(([n], i) => lv.level >= n && !(TITLES[i + 1] && lv.level >= TITLES[i + 1][0]));
+    const cur = Math.max(0, idx);
     const gcard = (key: string, text: string, need: number, rIdx: number, desc: string, on: boolean, pick: () => void) => {
       const ok = open(need);
       const pct2 = Math.min(100, (lv.level / Math.max(1, need)) * 100);
@@ -328,7 +478,7 @@ export default function ProfileModal(p: Props) {
       );
     };
     return shell(
-      header('🏆', 'Gelar', () => setView('profil')),
+      header(<PixIcon rows={TROPHY} pal={TROPHY_PAL} k={Math.max(1, px(2.4))} />, 'Gelar', () => setView('profil')),
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: px(12) }}>
         <div style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: px(24), padding: `${px(14)}px ${px(22)}px`, borderRadius: px(18), background: 'linear-gradient(180deg,#17407f,#0e2a5a)', border: `${px(2)}px solid #0b2350`, boxShadow: '0 3px 0 #0b2350', color: '#fff' }}>
           {plaque(title, false, cur, 24)}

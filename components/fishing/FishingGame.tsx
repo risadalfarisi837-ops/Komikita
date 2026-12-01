@@ -1405,6 +1405,7 @@ export default function FishingGame(props: Props) {
         <ProfileModal
           px={(n: number) => px(n * 0.64)} font={HUD} name={name || 'Tamu'} photo={photo} xp={xp} crystal={crystal} bag={bag} rods={rods}
           outfit={outfit} limitedOwned={props.limitedOwned} dev={!!props.dev} role={cleanNameRole(props.role)} onSave={(o) => props.onSaveOutfit?.(o)} onClose={() => setProfileOpen(false)}
+          caught={props.caught ?? {}} best={props.best ?? {}}
         />
       )}
 
