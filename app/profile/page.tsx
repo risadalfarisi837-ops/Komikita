@@ -1072,16 +1072,16 @@ function Announcements({ uid, role }: { uid: string; role: string }) {
   const [gambar, setGambar] = useState('');
   const gambarRef = useRef<HTMLInputElement>(null);
   const isiRef = useRef<HTMLTextAreaElement>(null);
+  const selRef = useRef({ a: 0, b: 0 });
   const [emo, setEmo] = useState(false);
+  const saveSel = (el: HTMLTextAreaElement) => { selRef.current = { a: el.selectionStart ?? 0, b: el.selectionEnd ?? 0 }; };
   const addEmoji = (em: string) => {
-    const el = isiRef.current;
-    const a = el ? el.selectionStart ?? isi.length : isi.length;
-    const b = el ? el.selectionEnd ?? isi.length : isi.length;
+    const a = Math.min(selRef.current.a, isi.length);
+    const b = Math.min(Math.max(selRef.current.b, a), isi.length);
     const next = isi.slice(0, a) + em + isi.slice(b);
     if (next.length > 1000) return;
     setIsi(next);
-    const pos = a + em.length;
-    requestAnimationFrame(() => { const t = isiRef.current; if (t) { t.focus(); t.setSelectionRange(pos, pos); } });
+    selRef.current = { a: a + em.length, b: a + em.length };
   };
   const [busy, setBusy] = useState(false);
   const [viewer, setViewer] = useState<string | null>(null); // foto pengumuman yang dibuka layar penuh
@@ -1154,8 +1154,8 @@ function Announcements({ uid, role }: { uid: string; role: string }) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <input style={FIELD} value={judul} onChange={(e) => setJudul(e.target.value)} maxLength={100} placeholder="Judul (opsional)" />
               <div style={{ position: 'relative' }}>
-                <textarea ref={isiRef} style={{ ...FIELD, minHeight: 96, resize: 'vertical', paddingRight: 46 }} value={isi} onChange={(e) => setIsi(e.target.value)} maxLength={1000} placeholder="Isi pengumuman…" />
-                <button type="button" aria-label="Emoji" onClick={() => setEmo((v) => !v)} style={{ position: 'absolute', right: 8, top: 6, width: 34, height: 34, borderRadius: '50%', border: 0, background: emo ? 'rgba(47,184,107,.25)' : 'transparent', fontSize: 22, lineHeight: '34px', cursor: 'pointer', padding: 0 }}>{emo ? '⌨️' : '😊'}</button>
+                <textarea ref={isiRef} style={{ ...FIELD, minHeight: 96, resize: 'vertical', paddingRight: 46 }} value={isi} onChange={(e) => { setIsi(e.target.value); saveSel(e.target); }} onSelect={(e) => saveSel(e.currentTarget)} onBlur={(e) => saveSel(e.currentTarget)} maxLength={1000} placeholder="Isi pengumuman…" />
+                <button type="button" aria-label="Emoji" onClick={() => { if (!emo) isiRef.current?.blur(); setEmo((v) => !v); }} style={{ position: 'absolute', right: 8, top: 6, width: 34, height: 34, borderRadius: '50%', border: 0, background: emo ? 'rgba(47,184,107,.25)' : 'transparent', fontSize: 22, lineHeight: '34px', cursor: 'pointer', padding: 0 }}>{emo ? '⌨️' : '😊'}</button>
               </div>
               {emo && <EmojiPicker onPick={addEmoji} />}
               <input ref={gambarRef} type="file" accept="image/*" onChange={pickGambar} style={{ display: 'none' }} />
