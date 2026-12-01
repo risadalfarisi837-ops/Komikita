@@ -476,19 +476,24 @@ function DetailInner() {
     </label>
   );
   const chip = (on: boolean): CSSProperties => ({ height: u(79), padding: '0 ' + u(38) + 'px', borderRadius: 999, border: 0, background: on ? '#2f6fe4' : 'rgba(255,255,255,.07)', color: on ? '#fff' : '#d4d5da', fontSize: u(32), fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap', flex: '0 0 auto' });
+  const isAnggotaTab = tab === 'anggota' || !mine;
   const moreA = listA.slice(0, shown);
   const moreD = listD.slice(0, shown);
-  const more = (tab === 'anggota' ? listA.length : listD.length) > shown;
+  const more = (isAnggotaTab ? listA.length : listD.length) > shown;
 
-  const tabsBlock = mine ? (
+  const tabsBlock = (
     <div style={{ marginTop: u(48) }}>
+      {mine ? (
       <div style={{ display: 'flex', padding: u(8), borderRadius: 999, background: 'rgba(255,255,255,.05)', border: u(2) + 'px solid ' + GB, height: u(105), boxSizing: 'border-box' }}>
         {(['anggota', 'donasi'] as const).map((t) => (
           <button key={t} type="button" onClick={() => setTab(t)} style={{ flex: 1, borderRadius: 999, border: 0, background: tab === t ? '#2f6fe4' : 'transparent', color: tab === t ? '#fff' : '#b9bac1', fontSize: u(32), fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>{t === 'anggota' ? 'Anggota' : 'Donasi'}</button>
         ))}
       </div>
+      ) : (
+        <div style={{ fontSize: 16, fontWeight: 700, lineHeight: '20px', padding: '0 4px' }}>Anggota <span style={{ color: MUTED, fontWeight: 600 }}>· {nf(clan.members)}</span></div>
+      )}
 
-      {tab === 'anggota' ? (
+      {isAnggotaTab ? (
         <div style={{ marginTop: u(28) }}>
           <div style={{ display: 'flex', gap: u(23) }}>
             {searchBox}
@@ -505,7 +510,7 @@ function DetailInner() {
             </button>
           </div>
           <div style={{ marginTop: u(26) }}>
-            {listA.length === 0 && <div style={{ padding: '22px 0', textAlign: 'center', color: MUTED, fontSize: 14 }}>Tidak ada anggota</div>}
+            {listA.length === 0 && <div style={{ padding: '22px 0', textAlign: 'center', color: MUTED, fontSize: 14 }}>{!meUid ? 'Masuk untuk melihat anggota clan' : 'Tidak ada anggota'}</div>}
             {moreA.map((m) => (
               <AnggotaRow key={m.uid} m={m} clan={clan} clanLv={L.level} me={m.uid === meUid} u={u} grade={gradeIdx(m)} weekly={wOf(m)}
                 tap
@@ -554,7 +559,7 @@ function DetailInner() {
         </div>
       )}
     </div>
-  ) : null;
+  );
 
   const Av = ({ m, s = 40 }: { m: Member; s?: number }) => <Photo src={m.photo} s={s} />;
   const RolePill = ({ r }: { r: Role }) => (

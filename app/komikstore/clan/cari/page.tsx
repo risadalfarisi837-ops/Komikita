@@ -113,6 +113,7 @@ export default function CariClanPage() {
   const [lv, setLv] = useState(0);
   const [byId, setById] = useState<Clan | null>(null);
   const [mine, setMine] = useState<Clan | null>(null);
+  const [retry, setRetry] = useState(0);
 
   const spec = CHIPS.find((c) => c.k === chip) as Spec;
   const th = THEME[spec.theme];
@@ -136,9 +137,10 @@ export default function CariClanPage() {
     const key = spec.by;
     if (rows[key]) return;
     setErr(false);
-    fb().then(({ db }) => topClans(db, key, 100)).then((r) => { if (!stop) setRows((o) => ({ ...o, [key]: r })); }).catch(() => { if (!stop) setErr(true); });
+    const timeout = new Promise<never>((_, rej) => setTimeout(() => rej(new Error('timeout')), 15000));
+    Promise.race([fb().then(({ db }) => topClans(db, key, 100)), timeout]).then((r) => { if (!stop) setRows((o) => ({ ...o, [key]: r })); }).catch(() => { if (!stop) setErr(true); });
     return () => { stop = true; };
-  }, [spec.by, rows]);
+  }, [spec.by, rows, retry]);
 
   const base = rows[spec.by];
   const list = useMemo(() => {
@@ -250,7 +252,7 @@ export default function CariClanPage() {
           </div>
         )}
         {!shown && !err && <div style={{ textAlign: 'center', color: MUTED, padding: '36px 10px' }}>Memuat clan...</div>}
-        {err && <div style={{ textAlign: 'center', color: '#ff8a8a', padding: '36px 10px' }}>Gagal memuat, periksa koneksi lalu buka ulang.</div>}
+        {err && <div style={{ textAlign: 'center', color: '#ff8a8a', padding: '36px 10px' }}>Gagal memuat, periksa koneksi.<div style={{ marginTop: 10 }}><button type="button" onClick={() => { setErr(false); setRetry((n) => n + 1); }} style={{ color: '#4aa3ff', background: 'transparent', border: 0, fontSize: 16, fontWeight: 800, fontFamily: 'inherit', cursor: 'pointer' }}>Coba lagi</button></div></div>}
       </div>
 
       {showMine && mine && (
