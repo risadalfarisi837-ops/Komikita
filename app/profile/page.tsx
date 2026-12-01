@@ -13,6 +13,7 @@ import DevBadge from '@/components/DevBadge';
 import AdminBadge from '@/components/AdminBadge';
 import StreamerBadge from '@/components/StreamerBadge';
 import StaffHeader from '@/components/StaffHeader';
+import EmojiPicker from '@/components/EmojiPicker';
 import PremiumName from '@/components/PremiumName';
 import { currentSeason, RANKS, rankFor, fmt, fmtC, TARGETS, Track } from '@/lib/season';
 import { pushSeasonScore, ACTIVE_DAYS, getFirebase } from '@/lib/leaderboard';
@@ -1070,6 +1071,18 @@ function Announcements({ uid, role }: { uid: string; role: string }) {
   const [isi, setIsi] = useState('');
   const [gambar, setGambar] = useState('');
   const gambarRef = useRef<HTMLInputElement>(null);
+  const isiRef = useRef<HTMLTextAreaElement>(null);
+  const [emo, setEmo] = useState(false);
+  const addEmoji = (em: string) => {
+    const el = isiRef.current;
+    const a = el ? el.selectionStart ?? isi.length : isi.length;
+    const b = el ? el.selectionEnd ?? isi.length : isi.length;
+    const next = isi.slice(0, a) + em + isi.slice(b);
+    if (next.length > 1000) return;
+    setIsi(next);
+    const pos = a + em.length;
+    requestAnimationFrame(() => { const t = isiRef.current; if (t) { t.focus(); t.setSelectionRange(pos, pos); } });
+  };
   const [busy, setBusy] = useState(false);
   const [viewer, setViewer] = useState<string | null>(null); // foto pengumuman yang dibuka layar penuh
   const [zoomed, setZoomed] = useState(false);
@@ -1140,7 +1153,11 @@ function Announcements({ uid, role }: { uid: string; role: string }) {
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <input style={FIELD} value={judul} onChange={(e) => setJudul(e.target.value)} maxLength={100} placeholder="Judul (opsional)" />
-              <textarea style={{ ...FIELD, minHeight: 96, resize: 'vertical' }} value={isi} onChange={(e) => setIsi(e.target.value)} maxLength={1000} placeholder="Isi pengumuman…" />
+              <div style={{ position: 'relative' }}>
+                <textarea ref={isiRef} style={{ ...FIELD, minHeight: 96, resize: 'vertical', paddingRight: 46 }} value={isi} onChange={(e) => setIsi(e.target.value)} maxLength={1000} placeholder="Isi pengumuman…" />
+                <button type="button" aria-label="Emoji" onClick={() => setEmo((v) => !v)} style={{ position: 'absolute', right: 8, top: 6, width: 34, height: 34, borderRadius: '50%', border: 0, background: emo ? 'rgba(47,184,107,.25)' : 'transparent', fontSize: 22, lineHeight: '34px', cursor: 'pointer', padding: 0 }}>{emo ? '⌨️' : '😊'}</button>
+              </div>
+              {emo && <EmojiPicker onPick={addEmoji} />}
               <input ref={gambarRef} type="file" accept="image/*" onChange={pickGambar} style={{ display: 'none' }} />
               {gambar ? (
                 <div style={{ position: 'relative', alignSelf: 'flex-start' }}>
