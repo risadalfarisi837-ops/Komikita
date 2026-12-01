@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { Sprite } from './ShopSprites';
 import GachaConfirm from './GachaConfirm';
@@ -77,8 +77,8 @@ function Chip({ px, kind, v, dark }: { px: (n: number) => number; kind: BonusKin
 
 type Bonus = readonly [BonusKind, string];
 const OUTFITS: { name: string; rarity: string; pct: string; color: string; sprite: SpriteKey; bonus: Bonus[] }[] = [
-  { name: 'Baju Pemburu Malam', rarity: 'Mythic', pct: '3%', color: C.mythic, sprite: 'night', bonus: [['gem', '+1.000%'], ['luck', '+50%'], ['xp', '+50%']] },
-  { name: 'Jubah Kilat Bara', rarity: 'Legendary', pct: '7%', color: C.legend, sprite: 'flame', bonus: [['gem', '+500%'], ['luck', '+30%'], ['xp', '+30%']] },
+  { name: 'Setelan Pemburu Malam', rarity: 'Mythic', pct: '0,1%', color: C.mythic, sprite: 'night', bonus: [['gem', '+1.000%'], ['luck', '+50%'], ['xp', '+50%']] },
+  { name: 'Jubah Kilat Bara', rarity: 'Legendary', pct: '2,4%', color: C.legend, sprite: 'flame', bonus: [['gem', '+500%'], ['luck', '+30%'], ['xp', '+30%']] },
 ];
 
 const OTHERS: { name: string; rarity: string; pct: string; color: string; sprite: SpriteKey; qty: string; crystal?: boolean }[] = [
@@ -121,7 +121,7 @@ function NightScene() {
 }
 
 export default function ShopBajuLimited({ px, font, gems, onOpen, free, banner, pity = 0, owned = [], endsAt }: Props) {
-  const [odds, setOdds] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
   const [ask, setAsk] = useState<1 | 5 | null>(null); // konfirmasi sebelum buka peti
@@ -195,7 +195,7 @@ export default function ShopBajuLimited({ px, font, gems, onOpen, free, banner, 
             <div style={{ fontSize: px(28), fontWeight: 800, textShadow: '0 2px 6px rgba(0,0,0,.7)' }}>Baju Secret Hunter</div>
             <span style={{ display: 'inline-block', background: '#e0245e', borderRadius: 99, fontWeight: 800, fontSize: px(13), padding: `${px(1)}px ${px(14)}px` }}>{leftMs > 0 ? `Berakhir ${leftD} hari ${leftH} jam lagi` : 'Banner sudah berakhir'}</span>
           </div>
-          <button onClick={() => setOdds(true)} style={{ position: 'absolute', top: px(10), right: px(10), background: 'rgba(10,14,40,.55)', border: '1.5px solid rgba(255,255,255,.6)', color: '#fff', fontFamily: font, fontWeight: 800, fontSize: px(14), borderRadius: px(14), padding: `${px(6)}px ${px(14)}px`, cursor: 'pointer' }}>Lihat peluang</button>
+          <button onClick={() => listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} style={{ position: 'absolute', top: px(10), right: px(10), background: 'rgba(10,14,40,.55)', border: '1.5px solid rgba(255,255,255,.6)', color: '#fff', fontFamily: font, fontWeight: 800, fontSize: px(14), borderRadius: 99, padding: `${px(6)}px ${px(16)}px`, cursor: 'pointer' }}>Lihat peluang</button>
           {infoCard(OUTFITS[0], false)}
           {infoCard(OUTFITS[1], true)}
         </div>
@@ -217,6 +217,7 @@ export default function ShopBajuLimited({ px, font, gems, onOpen, free, banner, 
       {note && <div style={{ marginTop: px(8), textAlign: 'center', fontWeight: 800, fontSize: px(15), color: '#b3402a' }}>{note}</div>}
       {busy && <div style={{ marginTop: px(8), textAlign: 'center', fontWeight: 800, fontSize: px(15), color: '#8a6d4a' }}>Membuka peti…</div>}
 
+      <div ref={listRef} style={{ scrollMarginTop: px(8) }}>
       {label('Baju limited · 2,5%')}
       <div style={panel}>
         {OUTFITS.map((o, i) => row(i, o.sprite, o.name, o.rarity, o.color, o.pct, o.bonus.map(([k, v]) => <Chip key={k} px={px} kind={k} v={v} />), owned.includes(o.sprite)))}
@@ -234,41 +235,12 @@ export default function ShopBajuLimited({ px, font, gems, onOpen, free, banner, 
         />
       )}
 
-      {odds && (
-        <div onClick={() => setOdds(false)} style={{ position: 'fixed', inset: 0, zIndex: 60, background: 'rgba(40,20,0,.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: px(14) }}>
-          <div onClick={(e) => e.stopPropagation()} style={{ width: px(440), maxWidth: '100%', maxHeight: '100%', overflowY: 'auto', borderRadius: px(22), border: `${px(4)}px solid #1a74e4`, background: '#fff5e1', padding: px(14), boxShadow: `0 ${px(6)}px 0 #0b3f8f`, color: BROWN, fontFamily: font }}>
-            <div style={{ background: '#fffdf7', borderRadius: px(10), border: '1px solid #ecdfc4' }}>
-              {([
-                ['Mythic', '3%', C.mythic, [OUTFITS[0]], []],
-                ['Legendary', '7%', C.legend, [OUTFITS[1]], []],
-                ['Epic', '15%', C.epic, [], ['5× Debu Bintang']],
-                ['Rare', '33%', C.rare, [], ['10× Cumi', '10× Umpan Glow', '10× Jangkrik Emas']],
-                ['Common', '42%', C.common, [], ['10 Wibugem', '20× Cacing', '10× Udang']],
-              ] as [string, string, string, typeof OUTFITS, string[]][]).map(([r, p, c, outs, txt], i) => (
-                <div key={r} style={{ display: 'flex', gap: px(10), padding: `${px(8)}px ${px(10)}px`, borderTop: i ? '1px solid #ecdfc4' : 'none', alignItems: 'flex-start' }}>
-                  <span style={{ width: px(90), color: c, fontWeight: 800, fontSize: px(15) }}>{r}</span>
-                  <span style={{ width: px(56), fontWeight: 800, fontSize: px(15) }}>{p}</span>
-                  <div style={{ flex: 1, fontWeight: 700, fontSize: px(15), display: 'flex', flexDirection: 'column', gap: px(3) }}>
-                    {outs.map((o) => (
-                      <div key={o.name} style={{ border: `${px(2)}px solid ${c}`, borderRadius: px(8), padding: `${px(3)}px ${px(8)}px` }}>
-                        <div style={{ fontWeight: 800 }}>{o.name}</div>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: px(3) }}>{o.bonus.map(([k, v]) => <Chip key={k} px={px} kind={k} v={v} />)}</div>
-                      </div>
-                    ))}
-                    {txt.map((t) => <div key={t}>{t}</div>)}
-                  </div>
-                </div>
-              ))}
-            </div>
-            <ul style={{ listStyle: 'none', margin: `${px(10)}px 0`, padding: 0, fontSize: px(14), fontWeight: 700, display: 'flex', flexDirection: 'column', gap: px(6) }}>
-              <li>⭐ Mythic dijamin paling lambat di peti ke-30</li>
-              <li>👕 Baju untuk cowok dan cewek, dua-duanya didapat</li>
-              <li>💜 Baju dobel: Mythic +800, Legendary +320</li>
-            </ul>
-            <button onClick={() => setOdds(false)} style={{ ...btn('linear-gradient(180deg,#3b8cf0,#1f64cc)', '#164b9c', '#fff'), width: '100%', fontSize: px(18) }}>Tutup</button>
-          </div>
-        </div>
-      )}
+      <ul style={{ listStyle: 'none', margin: `${px(10)}px 0 ${px(6)}px`, padding: 0, fontSize: px(14), fontWeight: 700, color: '#6a5a48', display: 'flex', flexDirection: 'column', gap: px(5) }}>
+        <li>⭐ Mythic dijamin paling lambat di peti ke-{MYTHIC_PITY}</li>
+        <li>👕 Baju untuk cowok dan cewek, dua-duanya didapat</li>
+        <li>💜 Item dobel diganti Gems: Mythic +800, Legendary +320</li>
+      </ul>
+      </div>
     </div>
   );
 }

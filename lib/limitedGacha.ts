@@ -9,15 +9,15 @@ export interface LimitedDrop extends LimitedItem { duplicate?: boolean; refund?:
 
 // weight dalam persen (total 100)
 export const LIMITED_POOL: LimitedItem[] = [
-  { key: 'night', name: 'Baju Pemburu Malam', rarity: 'Mythic', weight: 3, qty: 1, outfit: true },
-  { key: 'flame', name: 'Jubah Kilat Bara', rarity: 'Legendary', weight: 7, qty: 1, outfit: true },
-  { key: 'star', name: 'Debu Bintang', rarity: 'Epic', weight: 15, qty: 5 },
-  { key: 'squid', name: 'Cumi', rarity: 'Rare', weight: 11, qty: 10 },
-  { key: 'glow', name: 'Umpan Glow', rarity: 'Rare', weight: 11, qty: 10 },
-  { key: 'cricket', name: 'Jangkrik Emas', rarity: 'Rare', weight: 11, qty: 10 },
-  { key: 'crystal', name: 'Wibugem', rarity: 'Common', weight: 14, qty: 10, crystal: 10 },
-  { key: 'worm', name: 'Cacing', rarity: 'Common', weight: 14, qty: 20 },
-  { key: 'shrimp', name: 'Udang', rarity: 'Common', weight: 14, qty: 10 },
+  { key: 'night', name: 'Setelan Pemburu Malam', rarity: 'Mythic', weight: 0.1, qty: 1, outfit: true },
+  { key: 'flame', name: 'Jubah Kilat Bara', rarity: 'Legendary', weight: 2.4, qty: 1, outfit: true },
+  { key: 'star', name: 'Debu Bintang', rarity: 'Epic', weight: 12, qty: 5 },
+  { key: 'squid', name: 'Cumi', rarity: 'Rare', weight: 11.67, qty: 10 },
+  { key: 'glow', name: 'Umpan Glow', rarity: 'Rare', weight: 11.67, qty: 10 },
+  { key: 'cricket', name: 'Jangkrik Emas', rarity: 'Rare', weight: 11.67, qty: 10 },
+  { key: 'crystal', name: 'Wibugem', rarity: 'Common', weight: 16.83, qty: 10, crystal: 10 },
+  { key: 'worm', name: 'Cacing', rarity: 'Common', weight: 16.83, qty: 20 },
+  { key: 'shrimp', name: 'Udang', rarity: 'Common', weight: 16.83, qty: 10 },
 ];
 
 const LIMITED_RANK: LimitedRarity[] = ['Common', 'Rare', 'Epic', 'Legendary', 'Mythic'];
