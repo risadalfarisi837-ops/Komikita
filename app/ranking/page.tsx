@@ -9,6 +9,7 @@ import { useUserStats } from '@/lib/store';
 import { currentSeason, RANKS, rankFor, fmt, fmtC, targetsFor, POINTS_PER_CHAPTER, NIGHT_BONUS, DAILY_BONUS } from '@/lib/season';
 import { fetchTop, pushSeasonScore, getUser, getFirebase } from '@/lib/leaderboard';
 import PremiumName from '@/components/PremiumName';
+import WallpaperVideo from '@/components/WallpaperVideo';
 import VerifiedBadge from '@/components/VerifiedBadge';
 import DevBadge from '@/components/DevBadge';
 import AdminBadge from '@/components/AdminBadge';
@@ -289,15 +290,27 @@ function Podium({ items, ex, chip, board, favs, onFav }: { items: Item[]; ex: Re
   );
 }
 
-// Latar baris daftar: wallpaper DIAM saja (tanpa video / kilau / denyut) supaya daftar panjang tetap ringan.
+// Latar baris daftar: efek gerak (video Mythic + kilau) tetap ada, tapi HANYA menyala di baris yang sedang terlihat di layar.
+// Baris di luar layar cuma gambar diam, jadi daftar panjang tetap ringan.
 function RowBg({ wpKey, style, children }: { wpKey?: string; style?: CSSProperties; children: ReactNode }) {
   const w = wpKey ? WALLPAPER_CATALOG[wpKey] : undefined;
+  const ref = useRef<HTMLDivElement>(null);
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!w || !el || typeof IntersectionObserver === 'undefined') { if (w) setOn(true); return; }
+    const io = new IntersectionObserver((es) => { for (const e of es) setOn(e.isIntersecting); }, { rootMargin: '120px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [w]);
   if (!w) return <div className="rk-r" style={style}>{children}</div>;
   const r = RARITY_STYLE[w.rarity];
   return (
-    <div className="rk-r" style={{ position: 'relative', overflow: 'hidden', isolation: 'isolate', borderColor: r.border, ...style }}>
+    <div ref={ref} className="rk-r" style={{ position: 'relative', overflow: 'hidden', isolation: 'isolate', borderColor: r.border, ...style }}>
       <div aria-hidden style={{ position: 'absolute', inset: 0, zIndex: -1, background: wpBg(wpKey) }} />
+      {on && <WallpaperVideo wpKey={wpKey} style={{ zIndex: -1 }} />}
       <div aria-hidden style={{ position: 'absolute', inset: 0, zIndex: -1, background: 'rgba(0,0,0,.55)' }} />
+      {r.shimmer && on && <div className="wp-shimmer" />}
       {children}
     </div>
   );
@@ -471,7 +484,6 @@ a{text-decoration:none;color:inherit} button{font-family:inherit;cursor:pointer}
 .rk-pod{animation:rkPod .55s cubic-bezier(.2,.9,.25,1.1) both}
 .rk-pod1{animation-delay:.12s}.rk-pod2{animation-delay:0s}.rk-pod3{animation-delay:.2s}
 .rk-tw{animation:rkTw 2.6s ease-in-out infinite;will-change:opacity,transform}
-.rk-list .pn-fx{animation:none!important}
 .rk-tap{display:flex;transition:transform .15s}.rk-tap:active{transform:scale(.96)}
 .rk-r{transition:transform .15s}.rk-r:active{transform:scale(.985)}
 .rk-fav{-webkit-tap-highlight-color:transparent}.rk-fav:active svg{transform:scale(.8)!important}
@@ -531,7 +543,7 @@ a{text-decoration:none;color:inherit} button{font-family:inherit;cursor:pointer}
             <div style={{ fontSize: F(2.9, 11), fontWeight: 700, color: MUTED }}>{podiumOn ? `4–${Math.max(4, shown.length)}` : `${shown.length} pembaca`}</div>
           </div>
 
-          <div key={key + chip} className="rk-list" style={{ display: 'flex', flexDirection: 'column', gap: U(1.7), padding: `0 ${U(3.1)}` }}>
+          <div key={key + chip} style={{ display: 'flex', flexDirection: 'column', gap: U(1.7), padding: `0 ${U(3.1)}` }}>
             {listRows.slice(0, vis).map((it, i) => (
               <ListRow key={it.r.uid} r={it.r} rank={it.rank} e={ex[it.r.uid]} board={board} mineRow={!!me && it.r.uid === me.uid} idx={i} />
             ))}
