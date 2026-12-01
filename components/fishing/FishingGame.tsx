@@ -35,7 +35,7 @@ import LimitedSpin from './LimitedSpin';
 import { ROD_BANNER_POOL } from '@/lib/rodGacha';
 import { NATAL_POOL } from '@/lib/natalGacha';
 import type { NatalDrop } from '@/lib/natalGacha';
-import { GAYA_BY_KEY, gayaMainColor } from '@/lib/gayaGacha';
+import { GAYA_BY_KEY, gayaMainColor, gayaPants } from '@/lib/gayaGacha';
 import type { GayaDrop } from '@/lib/gayaGacha';
 import GayaIcon from './GayaIcon';
 import type { LimitedDrop, LimitedRarity } from '@/lib/limitedGacha';
@@ -116,7 +116,7 @@ const HUD = '"Fredoka", "Baloo 2", system-ui, sans-serif';
 function gayaDropIcon(d: { key: string; ci?: number }, size: number) {
   const st = GAYA_BY_KEY[d.key];
   if (!st) return null;
-  return <GayaIcon shape={st.shape} color={gayaMainColor(st, (d as { ci?: number }).ci ?? 0)} accent={st.accent} size={size} />;
+  return <GayaIcon shape={st.shape} color={gayaMainColor(st, (d as { ci?: number }).ci ?? 0)} accent={st.accent} pants={gayaPants(st, gayaMainColor(st, (d as { ci?: number }).ci ?? 0))} size={size} />;
 }
 const PANEL = 'rgba(24,22,22,0.9)';
 // tema HUD krem (kartu putih-krem membulat, teks cokelat)
@@ -719,7 +719,7 @@ export default function FishingGame(props: Props) {
   const netRef = useRef<{ send: (m: string) => 'ok' | 'wait' | 'empty' } | null>(null);
   // mabar: satu ruangan untuk semua pemain
   useEffect(() => {
-    let net: { stop: () => void; send: (m: string) => void } | null = null;
+    let net: { stop: () => void; send: (m: string) => 'ok' | 'wait' | 'empty' } | null = null;
     let off: (() => void) | null = null;
     let dead = false;
     getFirebase().then(({ auth, db }: any) => {

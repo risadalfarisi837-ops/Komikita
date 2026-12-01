@@ -40,34 +40,33 @@ const baju = (key: string, name: string, shape: GayaShape, main: string, accent:
   ({ key, name, rarity: E, shape, colors: false, main, accent });
 
 export const GAYA_STYLES: GayaStyle[] = [
-  // Epic, 13 warna
+  // Epic (urutan mengikuti tampilan referensi): 13 warna dan gaya "Baju" (Tengah Malam) berselang-seling
   col('duyung', 'Kostum Duyung', E, 'kostum', '#ffd98a', 'luck'),
   col('ponco', 'Ponco', E, 'ponco', '#ffd98a'),
   col('kelana', 'Jubah Kelana', E, 'jubah', '#e8d29a'),
+  baju('syal', 'Syal Angin Tengah Malam', 'syal', '#3a4252', '#f6eee0'),
+  baju('ransel', 'Ransel Tengah Malam', 'ransel', '#4a4034', '#e8c53a'),
+  baju('kelasi', 'Kelasi Tengah Malam', 'kemeja', '#4a4e5a', '#f6eee0'),
   col('kapten', 'Jas Kapten', E, 'jas', '#f2c94c', 'luck'),
+  baju('bajaklaut', 'Bajak Laut Tengah Malam', 'jas', '#4a4e5a', '#c62a2a'),
+  baju('jeans', 'Jeans Skinny Tengah Malam', 'celana', '#3a4a6a', '#cfd6e2'),
+  baju('rompiapung', 'Rompi Apung Tengah Malam', 'rompi', '#4a4e5a', '#ee8a2c'),
   col('ninja', 'Ninja', E, 'kemeja', '#c9ced8', 'night'),
   col('samurai', 'Samurai', E, 'kostum', '#f2c94c', 'fish'),
   col('ronin', 'Ronin', E, 'kemeja', '#d8b878'),
+  baju('karategi', 'Karategi Tengah Malam', 'kemeja', '#4a4e5a', '#f6eee0'),
+  baju('koki', 'Koki Tengah Malam', 'jas', '#d8d8d4', '#4a4e5a'),
+  baju('montir', 'Montir Tengah Malam', 'overall', '#4a4e5a', '#8a5a38'),
+  col('pemadam', 'Pemadam', E, 'overall', '#f2c94c'),
+  col('asongan', 'Asongan', E, 'ponco', '#9cc86a'),
   col('penyelam', 'Penyelam', E, 'overall', '#f2c94c', 'mut'),
   col('raja', 'Jubah Raja', E, 'jubah', '#f6eee0', 'luck'),
   col('chino', 'Kemeja Chino', E, 'kemeja', '#f6eee0'),
   col('pemanah', 'Pemanah', E, 'kemeja', '#c8a96a'),
   col('paladin', 'Paladin', E, 'jas', '#cfd6e2', 'xp'),
-  col('pemadam', 'Pemadam', E, 'overall', '#f2c94c'),
-  col('asongan', 'Asongan', E, 'ponco', '#9cc86a'),
-  // Epic, satu warna (Baju)
+  baju('barbar', 'Barbar Tengah Malam', 'ponco', '#5a5448', '#c8b88a'),
   baju('pramuka', 'Pramuka Tengah Malam', 'kemeja', '#1b2030', '#f2c94c'),
   baju('koboi', 'Koboi Tengah Malam', 'rompi', '#6a4a30', '#c62a2a'),
-  baju('syal', 'Syal Angin Tengah Malam', 'syal', '#3a4252', '#f6eee0'),
-  baju('ransel', 'Ransel Tengah Malam', 'ransel', '#4a4034', '#e8c53a'),
-  baju('kelasi', 'Kelasi Tengah Malam', 'kemeja', '#4a4e5a', '#f6eee0'),
-  baju('bajaklaut', 'Bajak Laut Tengah Malam', 'jas', '#4a4e5a', '#c62a2a'),
-  baju('jeans', 'Jeans Skinny Tengah Malam', 'celana', '#3a4a6a', '#cfd6e2'),
-  baju('rompiapung', 'Rompi Apung Tengah Malam', 'rompi', '#4a4e5a', '#ee8a2c'),
-  baju('karategi', 'Karategi Tengah Malam', 'kemeja', '#4a4e5a', '#f6eee0'),
-  baju('koki', 'Koki Tengah Malam', 'jas', '#d8d8d4', '#4a4e5a'),
-  baju('montir', 'Montir Tengah Malam', 'overall', '#4a4e5a', '#8a5a38'),
-  baju('barbar', 'Barbar Tengah Malam', 'ponco', '#5a5448', '#c8b88a'),
   // Rare, 13 warna
   col('flanel', 'Kemeja Flanel', R, 'kemeja', '#f6eee0'),
   col('hoodie', 'Hoodie', R, 'jas', '#f6eee0'),
@@ -142,3 +141,16 @@ export function sanitizeGaya(raw: unknown): { owned: string[]; pity: number } {
   const pity = typeof r.pity === 'number' && Number.isFinite(r.pity) ? Math.min(GAYA_PITY - 1, Math.max(0, Math.floor(r.pity))) : 0;
   return { owned, pity };
 }
+
+/** Warna celana di ikon gaya. 'same' = senada dengan warna utama; selain itu warna tetap (default abu). */
+const PANTS: Record<string, string> = {
+  duyung: 'same', ninja: 'same', samurai: 'same', penyelam: 'same', piyama: 'same', kimono: 'same',
+  ponco: '#7b6a58', kelana: '#4a6a9a', kapten: '#1c1c24', ronin: '#9a9aa0', pemadam: '#7a7f8a', asongan: '#d8c088',
+  raja: '#4a6a9a', chino: '#d8c8a0', pemanah: '#6a6e7a', paladin: '#7a7f8a', barbar: '#5a5a58',
+  syal: '#4a6a9a', ransel: '#3a3e4a', kelasi: '#6a6a6e', bajaklaut: '#6a4a40', jeans: 'main', rompiapung: '#7a8090',
+  karategi: '#6a6a6e', koki: '#8a8a8a', montir: '#5a5a60', pramuka: '#14182a', koboi: '#2a3a6a',
+};
+export const gayaPants = (s: GayaStyle, main: string): string => {
+  const v = PANTS[s.key] ?? '#6b717e';
+  return v === 'main' ? main : v;
+};

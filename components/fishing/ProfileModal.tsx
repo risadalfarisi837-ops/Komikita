@@ -9,7 +9,7 @@ import type { BagItem } from '@/lib/fishing';
 import { FISH_H, FISH_W, drawFish, drawPlayer } from './art';
 import type { Dir } from './art';
 import GayaIcon from './GayaIcon';
-import { GAYA_COLORS, GAYA_STYLES, gayaColorCount, gayaMainColor, parseGayaId } from '@/lib/gayaGacha';
+import { GAYA_COLORS, GAYA_STYLES, gayaColorCount, gayaMainColor, gayaPants, parseGayaId } from '@/lib/gayaGacha';
 import type { GayaBadgeKind } from '@/lib/gayaGacha';
 import { HATS, HAT_COLORS, HAIRS, HAIR_STYLES, LIMITED_OUTFITS, PANTS, SHIRTS, SKINS, TOPS, palFromOutfit, randomOutfit, titleOf, displayTitle } from './outfit';
 import type { Outfit } from './outfit';
@@ -685,7 +685,7 @@ export default function ProfileModal(p: Props) {
               const on = o.gy === i + 1 && o.limited === 0;
               return (
                 <button key={g.key} onClick={() => { if (ok) set(on ? { gy: 0 } : { gy: i + 1, gc: o.gy === i + 1 ? o.gc : (g.colors ? first : 0), limited: 0 }); }} aria-label={ok ? g.name : `Terkunci, ${g.name}`} style={tileBox(on, ok)}>
-                  <GayaIcon shape={g.shape} color={g.colors ? gayaMainColor(g, ok ? (first as number) : 0) : g.main} accent={g.accent} size={px(48)} dim={!ok} />
+                  <GayaIcon shape={g.shape} color={g.colors ? gayaMainColor(g, ok ? (first as number) : 0) : g.main} accent={g.accent} pants={gayaPants(g, g.colors ? gayaMainColor(g, ok ? (first as number) : 0) : g.main)} size={px(48)} dim={!ok} />
                   {g.badge && gayaBadge(g.badge)}
                   {on && checkBadge}
                   {!ok && lockBadge}
