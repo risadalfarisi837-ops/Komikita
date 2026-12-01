@@ -98,11 +98,12 @@ export default function ShopGaya({ px, font, crystal, onOpen, free, pity = 0, ow
     const s = GAYA_BY_KEY[key];
     return (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '34%', textAlign: 'center' }}>
-        <div style={{ padding: px(10), borderRadius: '50%', background: 'radial-gradient(circle, rgba(150,90,255,.5) 0%, transparent 70%)' }}>
-          <GayaIcon shape={s.shape} color={s.main} accent={s.accent} size={px(96)} />
+        <div style={{ position: 'relative', padding: `${px(10)}px ${px(10)}px ${px(14)}px` }}>
+          <span aria-hidden style={{ position: 'absolute', left: '50%', bottom: px(6), width: '120%', height: px(34), transform: 'translateX(-50%)', borderRadius: '50%', background: 'radial-gradient(ellipse at center, rgba(160,100,255,.8) 0%, rgba(120,70,230,.35) 45%, transparent 72%)' }} />
+          <span style={{ position: 'relative', display: 'block' }}><GayaIcon shape={s.shape} color={s.main} accent={s.accent} size={px(96)} /></span>
         </div>
         <div style={{ fontWeight: 700, fontSize: px(20), lineHeight: 1.15, color: '#fff' }}>{s.name}</div>
-        <div style={{ fontWeight: 800, fontSize: px(17), color: '#9fc4ff', marginTop: px(2) }}>Baju</div>
+        <div style={{ fontWeight: 800, fontSize: px(17), color: '#d4c4ff', marginTop: px(2) }}>Baju</div>
       </div>
     );
   };
@@ -143,9 +144,12 @@ export default function ShopGaya({ px, font, crystal, onOpen, free, pity = 0, ow
     <div style={{ fontFamily: font }}>
       <div style={{ display: 'flex', borderRadius: px(24), overflow: 'hidden', border: `${px(3)}px solid #e6d4b0`, background: '#fffdf7' }}>
         {/* kiri: gaya unggulan + peti */}
-        <div style={{ position: 'relative', width: '56%', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', padding: `${px(26)}px ${px(14)}px ${px(14)}px`, color: '#fff',
+        <div style={{ position: 'relative', width: '50%', flexShrink: 0, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', padding: `${px(26)}px ${px(14)}px ${px(14)}px`, color: '#fff',
           background: 'repeating-conic-gradient(from 0deg at 50% 38%, #123a86 0deg 9deg, #0d2f72 9deg 18deg)' }}>
           <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 60% 55% at 50% 45%, rgba(80,150,255,.55), transparent 72%)', pointerEvents: 'none' }} />
+          {([[22, 16, 14], [41, 9, 12], [58, 18, 10], [80, 8, 14], [72, 52, 10], [30, 56, 10], [90, 38, 10]] as [number, number, number][]).map(([x, y, z], i) => (
+            <span key={i} aria-hidden style={{ position: 'absolute', left: x + '%', top: y + '%', fontSize: px(z), color: '#cfe0ff', opacity: 0.8, lineHeight: 1, pointerEvents: 'none' }}>✦</span>
+          ))}
           {feat('pramuka')}
           <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', width: '32%' }}>
             <ChestArt size={px(150)} open={false} glow="#bcd8ff" colors={CHEST} />

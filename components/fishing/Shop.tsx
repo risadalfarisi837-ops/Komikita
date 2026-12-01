@@ -605,9 +605,6 @@ export default function ShopScreen(p: Props) {
           <span style={{ width: px(44), height: px(44), borderRadius: '50%', background: '#fff2d1', border: `${px(2.5)}px solid #fff`, boxShadow: '0 2px 0 rgba(0,0,60,.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}><StallIcon size={px(30)} /></span>
           <span style={{ color: '#fff', fontWeight: 700, fontSize: px(26) }}>Toko</span>
           <span style={{ marginLeft: 'auto', ...chipHdr }}><CrystalIcon size={px(34)} />{formatNum(crystal)}
-            <button onClick={() => setTopup('crystal')} aria-label="Top up Crystal" style={{ width: px(26), height: px(26), borderRadius: '50%', border: 0, background: 'radial-gradient(circle at 35% 30%,#58e89a,#1fa85a)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
-              <svg width={px(14)} height={px(14)} viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="#fff" strokeWidth="4" strokeLinecap="round" /></svg>
-            </button>
           </span>
           <span style={chipHdr}>
             <PermataIcon size={px(30)} />{formatNum(gems)}
