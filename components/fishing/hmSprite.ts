@@ -1,10 +1,9 @@
-// Karakter pemain "Anak Hoodie Hijau": rambut cokelat acak-acakan, hoodie hijau, tas hitam, celana hitam, sepatu hitam-putih.
-// Digambar dari referensi 4215.jpg. Kotak sprite tetap 20x30 piksel (kaki menapak di baris 29, titik tengah = kolom 10)
-// jadi posisi joran, bayangan, & nama tidak bergeser. 4 arah: bawah (depan), atas (punggung), kiri (samping);
-// kanan = kiri yang dicerminkan oleh pemanggil (drawPlayerRaw). Animasi jalan: kaki & tangan berayun bergantian,
-// kaki terangkat tiap langkah, badan naik-turun (ub dari pemanggil).
-// Warna bawaan = tampilan referensi; kalau pemain memilih warna lain di Lemari (kulit / rambut / baju / celana / sepatu / topi)
-// bagian itu ikut berubah.
+// Karakter pemain "Anak Rambut Hitam Jaket Teal" — diambil dari referensi 5073.jpg (rambut hitam acak, jaket teal di atas kaos putih,
+// celana hitam). Sprite 26x48 piksel; 1 piksel sprite = 0.5 satuan dunia (sama seperti sprite sebelumnya, jadi ukuran di game hampir sama).
+// 4 arah: bawah (depan), atas (punggung), kiri/kanan (samping). Samping digambar menghadap KIRI; kanan = kiri yang dicerminkan
+// oleh pemanggil (drawPlayerRaw). Tiap arah punya 4 frame jalan: diam, melangkah, diam, melangkah (urutan seperti di referensi).
+// Titik tengah kaki = kolom 13, kaki menapak di baris 47 -> posisi joran, bayangan, & nama tidak bergeser.
+// Warna bawaan = tampilan referensi; kalau pemain memilih warna lain di Lemari (kulit / rambut / baju / topi), bagian itu ikut berubah.
 import type { Pal, Dir } from './art';
 
 function mixHex(a: string, b: string, t: number): string {
@@ -18,193 +17,753 @@ function mixHex(a: string, b: string, t: number): string {
 const lighten = (c: string, t: number) => mixHex(c, '#ffffff', t);
 const darken = (c: string, t: number) => mixHex(c, '#000000', t);
 
-// Warna bawaan Lemari (PAL_PLAYER). Kalau masih ini, pakai warna asli referensi.
-const DEF_HAIR = ['#5a3a28', '#6b4426'], DEF_SKIN = '#fbd5bb', DEF_SHIRT = '#2f6fd0', DEF_PANTS = '#2b4375', DEF_BOOT = '#6a4426';
+// Huruf peta: 0-3 hitam/abu gelap (garis tepi, celana) · H/I/J/K rambut (gelap -> terang) · W/w/v putih (kaos) · t/u/y jaket teal (gelap -> terang)
+// s/k/b kulit (terang/bayangan/pipi) · e/f mata & bayangan teal · n/m coklat (tangan) · g emas · r merah
+const BASE: Record<string, string> = {
+  '0': '#171918',
+  '1': '#2c2d2c',
+  '2': '#434544',
+  '3': '#686a68',
+  'W': '#fcfcfa',
+  'w': '#dcd9d0',
+  'v': '#a9aea9',
+  't': '#3c5a58',
+  'u': '#5a7a77',
+  'y': '#7bb0ae',
+  's': '#fdecdc',
+  'k': '#f1c7b4',
+  'b': '#d9978c',
+  'e': '#4e6e75',
+  'f': '#8eb2a9',
+  'n': '#574642',
+  'm': '#7a5b52',
+  'g': '#d8b878',
+  'r': '#8e4d4d',
+  'H': '#171918',
+  'I': '#2c2d2c',
+  'J': '#434544',
+  'K': '#686a68'
+};
 
-interface Cols {
-  hair: string; hairL: string; hairD: string;
-  skin: string; skinD: string;
-  hood: string; hoodL: string; hoodD: string; hoodDD: string;
-  pants: string; pantsL: string; pantsD: string;
-  boot: string; sole: string; toe: string;
-  pack: string; packL: string; packD: string;
-  eye: string; iris: string; white: string; mouth: string;
-  acc: string | null;
+type Kind = 'down' | 'up' | 'side';
+const FRAMES: Record<Kind, string[][]> = {
+  down: [
+    [
+      '..........................',
+      '..........................',
+      '..........HHIIJ...........',
+      '.....KK..JJJJJJJJK........',
+      '.....KH..HJKJKJHHI........',
+      '.......HIJKKJJJJJJIKKH....',
+      '.....KKJJKKJJJJKJJJKK.....',
+      '.....KHKKKKJJJKKKKKJI.....',
+      '....IJJKKKKKKKKKKKJJJI....',
+      '....HJKKKKJJKKKJKKJKJH....',
+      '....IJJKKJIIKKJIJKKKJH....',
+      '..KIJJJJJJkvJJKkJJJJJJII..',
+      '..KJIIJJJIbKJJKvIIJJIIIH..',
+      '....012210002110002210....',
+      '....01202v23w112v30t30....',
+      '....t2123weus33ewv23ut....',
+      '.....t0fvWfvsswvWwf3t.....',
+      '.......n3swwsswkvbnu......',
+      '.......2msssssskbm13......',
+      '.......wv2wsssssnmv.......',
+      '..........n2n332vvv.......',
+      '........v.000110wwv.......',
+      '.......11122nt221003......',
+      '......ueuu11123vvu2tu.....',
+      '.....e1yfw011tvWsv3nt.....',
+      '....0uyyu03uWWWW3vWWv0....',
+      '....0tuyu0vvwwwwvvvv31....',
+      '....02tyu0Wsvvvvsv3tnr....',
+      '....1vWyu0WWWWWWswvwv1....',
+      '....13vyu0WWWWWWswvwv2....',
+      '....101yu0WWWWWWswvfuu....',
+      '..22sssut1WWWWWWswvwWWm1..',
+      '..22sssue1wsWWWWWwvwssm1..',
+      '..22ssWuetvkWWWsWwvwssm1..',
+      '....333222333uu3332333.u..',
+      '......u0133212222223.u....',
+      '.......013220013223.......',
+      '.......01312..31222.......',
+      '.......01302..u0220.......',
+      '.......01312..30220.......',
+      '.......01312..30220.......',
+      '.......01312..30220.......',
+      '.......01202..30211.......',
+      '.......01202..30211.......',
+      '.......01202..30211.......',
+      '.......01202..30210u......',
+      '.....3200112..3111023.....',
+      '.....3111113..u111113.....'
+    ],
+    [
+      '..........................',
+      '..........................',
+      '..........................',
+      '...........KJKKK..........',
+      '...........HHIIK..........',
+      '.......H.KHJJKKJHHI.......',
+      '.......KKJJKKJJJJJJK..K...',
+      '........HIKKJKJJJKKI..H...',
+      '.......HJJKKJJJKKKJJII....',
+      '.....KKIKKKKJJKKKKKKJJu...',
+      '.....HIKKKKKKKKKJKKKJKH...',
+      '.....IIKKKKIJKKJIJKKKJH...',
+      '....KIIJJJJKKJJKKJJJJJIKK.',
+      '...u0222222wv223sm2222200.',
+      '.....012210222222002220u..',
+      '.....00212n123n10221tt0...',
+      '.....0020mw2us312vv0uf0t..',
+      '......u0uvWyvskvywsutt....',
+      '.......0fwWfvsswfssf21....',
+      '........2usssssskbb2......',
+      '.........bmwsssssmr3......',
+      '.........b1sssWssn2.......',
+      '.........vw100120vw.......',
+      '........33u112221332......',
+      '........11122nntt110v.....',
+      '.......0yvw0001uWWW300....',
+      '.....uueyf32muvvWvvvfu3...',
+      '.....02yye03vWWWWuusss0...',
+      '.....002ye0Wwvvvvws321m...',
+      '....3n33ut0Wswwwwssu33n...',
+      '...m2sss210WWWWWWssvws23..',
+      '...m2sss210WWWWWWssvuuu...',
+      '...u3vvv210WWWWWWssvff3...',
+      '.....1113t0WWWWWWssvss1...',
+      '........332vwWWWWssv33u...',
+      '........222ufvvvvvv33.....',
+      '........123322222330......',
+      '........123321122222......',
+      '........123222122223......',
+      '........01313..u0220......',
+      '........01313..30220......',
+      '........01302..30220v.....',
+      '........01213..3022023....',
+      '........11213..3012022....',
+      '........11213..3012000....',
+      '.........3002..3000000....',
+      '...............30000f.....',
+      '...............u1000......'
+    ],
+    [
+      '..........................',
+      '..........................',
+      '..........HHIIJ...........',
+      '.....KJ.KJJJJJJJJK........',
+      '.....JH.KHJKJKJHHI........',
+      '.......HJJKJJJJJJJI.KH....',
+      '.....KKJJKKJJJJKKJJKKK....',
+      '.....JHKKKKJJKKKJKKIK.....',
+      '....HJJKKKKKKKKKKKKJIHK...',
+      '....HJKKKKJKKKKJKKKJIH....',
+      '....IJJKKKIJKKJIKKJKJI....',
+      '..JIJJJJJJkKJJKvJJJJJJIK..',
+      '..JJIJJJIIvKJJKuIIJJIIJJ..',
+      '....012200011210002210....',
+      '....01203v2fv112v30u20....',
+      '....2112vwevwm3uwv2uet....',
+      '.....20fwWfwsswvWwf2u.....',
+      '.......nvswssswkbb2.......',
+      '.......1vsssssskbm1.......',
+      '........m2wssssk1m........',
+      '........vvnnn33nvv........',
+      '........ws000211sw........',
+      '.......11122ntn1000.......',
+      '.....uueuu11123vf323u.....',
+      '.....t1yvk111tfWsw32u.....',
+      '....0yyy203wWWWs3vWW30....',
+      '....0euyt0vwwwwwvvvvm1....',
+      '....02tyt1WwvvvwWw3nnr....',
+      '....1wWf21WWWWWWswvs31....',
+      '....1vvy20WWWWWWswvwu2....',
+      '....100yt0WWWWWWswvuuu....',
+      '..n2sWWu20WWWWWWswvsWWmm..',
+      '..n2ssWu21wWWWWWswvsssmm..',
+      '..n2ssWu3tvwWWWsswvsssmm..',
+      '....333223333u33u32333....',
+      '......30233212222223......',
+      '.......023310012223.......',
+      '.......0231u..31221.......',
+      '.......0230u..u1320.......',
+      '.......0220...u1320.......',
+      '.......0220...u1320.......',
+      '.......0220...u1320.......',
+      '.......0120...u1210.......',
+      '.......0120...u1210.......',
+      '.......0120...u1210.......',
+      '.......1120...u1210.......',
+      '.....330111u..u11102......',
+      '.....2111012..u11111u.....'
+    ],
+    [
+      '..........................',
+      '..........................',
+      '..........................',
+      '.........KJKK.............',
+      '.........IHIIK............',
+      '....KJ.KHJJKKJHHK.........',
+      '.....KKJJJKKJJJJJK..K.....',
+      '......HIJKJKJJKJJHKvH.....',
+      '....KIJJKKJJJJKKJKJJ......',
+      '...KKJKKKKJJKKKKKJJJK.....',
+      '...HIKKKKKKKKKJKKJJJHI....',
+      '...IJKKKKIJKKJIJKKJJHK....',
+      '..KIJJJJJKKJJKKJJJJJIKK...',
+      '.20222221wv22usm2222211...',
+      '...012210122222012210u....',
+      '...012122123211221tt0u....',
+      '...0110twtus212vu0uu02....',
+      '....u1uvWyvskvywwu33......',
+      '....u1fwWvvsswfswf3t......',
+      '......1usssssswb31u.......',
+      '.......bmwsssssmmu........',
+      '.......b1wsWWssnnv........',
+      '.......vw100210vwv........',
+      '......t3u21222133nu.......',
+      '......112122tnn110u.......',
+      '....u2yvs1001uWWw311......',
+      '...ueuyy323uvvWvvvvuu.....',
+      '...0tyye03vWWWWuvssv02....',
+      '...00tyu0wwvvvvsv322r.....',
+      '...02uyu0wswwwwsvn333v....',
+      '...1uwyu0wWWWWWsv1vss3n...',
+      '...001yu0wWWWWWsv1vss3n...',
+      '...013ye0wWWWWWsvnvvv33...',
+      '...1uwet0wWWWWWswvm11n....',
+      '.....3332vwWWWWswv........',
+      '.....3223uvvvvvvv3........',
+      '......013322322220........',
+      '......013321122222........',
+      '......013222222223u.......',
+      '......01311..30220........',
+      '......01311..20220........',
+      '......01311..20220........',
+      '.....201211..202103.......',
+      '.....201211..201103.......',
+      '....u001211..201113.......',
+      '.....000001..3003.........',
+      '......00011...............',
+      '......01111...............'
+    ]
+  ],
+  up: [
+    [
+      '..........................',
+      '............JJJI..........',
+      '............IIIH..........',
+      '.........HHIKKKKHH.KJ.....',
+      '....K..KKIIJJJKKJJKK......',
+      '....Hu.IIKKJJJKKKJHK......',
+      '.....KIKKKKKJJJJKKKII.....',
+      '....KKJKKKKKKJKKKKKJJK....',
+      '....HJJJKKKKKKKKKKKKJH....',
+      '....HJJKKKKKKKKKKKKKJH....',
+      '...KIJJJJJJJJJJJJJJJJIKK..',
+      '..IHJJJJJJJJJJJJJJJJJJHH..',
+      '....HIJJJJJJJJJJJJJJIHv...',
+      '....HIJJJJJJJJJJJJJJIH....',
+      '....HIJJJJJJJJJJJJJJIH....',
+      '.....KJJJJJJJJJJJJJIJ.....',
+      '.....KJJJJJJJJJJJJJIK.....',
+      '.......IIJJJJJJJJJI.......',
+      '........KIJJJJJJJKg.......',
+      '........KIJJJJJJJK........',
+      '........vsHHJHHHwwv.......',
+      '.......JJJIJJJJIJJJ.......',
+      '.......11233t221222u......',
+      '.....t03vWWw2000fyye2.....',
+      '....uu3vvvWwu3m1euyue.....',
+      '....1uwwwusssswu02yyu0....',
+      '....r213uWvvvvwW1tye10....',
+      '....nmuuvswwwwwW1tyy31....',
+      '....1vsvwsWWWWWW1tywv1....',
+      '....3uuvwsWWWWWW1tye10....',
+      '....ffvvwsWWWWWW1tyu33f...',
+      '..32sssvwsWWWWWW12uvsWm1..',
+      '..32sssvwssWWWWW12uvssm1..',
+      '...3vvvufvvvvvvv22tuvv33..',
+      '....111013222222320111....',
+      '......v322221123320u......',
+      '.......222223222220u......',
+      '.......01302...02203......',
+      '.......01312..30220.......',
+      '.......01312..30221.......',
+      '.......01312..30220.......',
+      '.......01202..30220.......',
+      '.......01202..30210.......',
+      '.......01202..30210.......',
+      '.......01202..u0210.......',
+      '.......01212..30110.......',
+      '.......01113...1110u......',
+      '..........uu...u..........'
+    ],
+    [
+      '..........................',
+      '..........................',
+      '..........................',
+      '.............HIHH.........',
+      '..........KKKJJJIKK..K....',
+      '.........KHHIJKKKIH.JH....',
+      '.....HJ.IJKKJIJKKKJH......',
+      '.....JKKJJKKJJJJKKJIKK....',
+      '.......IKKJKJJJJKJJKHH....',
+      '.....JJJKKKKKKKKKKKKJJJ...',
+      '.....HIKJKKKKKKKKKKKKKH...',
+      '.....IIKKKKKKKKKKKKKKJIv..',
+      '...KIJJJJJJJJJJJJJJJJJJII.',
+      '...JIIJJJJJJJJJJJJJJJJIII.',
+      '.....HHJJJJJJJJJJJJJJJH...',
+      '.....HHJJJJJJJJJJJJJJJH...',
+      '.....HIJJJJJJJJJJJJJJJH...',
+      '.......IJJJJJJJJJJJJHH....',
+      '........JJJJJJJJJJJI......',
+      '........JJJJJJJJJJJI......',
+      '.........KIJJJJJJII.......',
+      '.........vvIIJIHHvv.......',
+      '.........fv112100fvu......',
+      '........00022tmn2000......',
+      '........2n3u32211tttuu....',
+      '......f2uvwWv3210uuyt2....',
+      '.....0mWWv3WWWWw300yff0...',
+      '.....1mvvvvwwwwwv10yuu0...',
+      '.....rn13vsvvvvwW20y210...',
+      '.....223vwsWWWWWW21yww1...',
+      '.....3uvuvsWWWWWW21yvv1...',
+      '....1sss1usWWWWWW21f100...',
+      '....2sss2usWWWWWW21uvk1...',
+      '....3vvvmvsWWWWWW21ews2...',
+      '.....111vwssWWWWW213ws1...',
+      '........23333u33u22123....',
+      '........22222222333033....',
+      '........322320013330......',
+      '........222232231230......',
+      '........02313..u0230......',
+      '........02303..30230......',
+      '........02313..30230......',
+      '........01213..30220......',
+      '........01213..30120......',
+      '........11103..30110......',
+      '........11113..30000......',
+      '................0000......',
+      '..........................'
+    ],
+    [
+      '..........................',
+      '............KJJIK.........',
+      '............JIIHJ.........',
+      '.........JHHJKKKJHK.H.....',
+      '.....K..KJJIJJKKJIJKK.....',
+      '....KI.KIJKKJJJJKKJI......',
+      '......IIKKKKKJIJKJKJH.....',
+      '.....KJJJKKJKKJJKKKKIKK...',
+      '.....HKKKKKJKKKKKKKKKHH...',
+      '....KIKKKKKJKKKKKKKKKII...',
+      '...KKIJJJJJJJJJJJJJJJII...',
+      '...HHJJJJJJJJJJJJJJJJJJHK.',
+      '....KHJJJJJJJJJJJJJJJHI...',
+      '....KHJJJJJJJJJJJJJJJHH...',
+      '....KHJJJJJJJJJJJJJJJHH...',
+      '......IJJJJJJJJJJJJJHv....',
+      '......JJJJJJJJJJJJJIH.....',
+      '.......KIJJJJJJJJJJJ......',
+      '.........JJJJJJJJJK.......',
+      '.........JJJJJJJJIK.......',
+      '.........wvHIIHHIsw.......',
+      '.......KIJJIJJJJIKJJ......',
+      '......uu12n3tn211222......',
+      '......013wWW31001ffy0.....',
+      '......3uvvwWvu322euytu....',
+      '....31wwwvvssssv30eyy11...',
+      '.....r223wwvvvvsw0ey200...',
+      '.....nuuuwswwwwsw0efu11...',
+      '....u2WwvwWWWWWWw0efWn2...',
+      '.....3ufvwWWWWWWw0ey101...',
+      '...u.ffvvwWWWWWWw0ey333...',
+      '...13sWwvwWWWWWWw0tusss1..',
+      '...13sswvwssWWWWw0tuWsw1u.',
+      '...3uvvvuvvvvvvvv123vvv3..',
+      '....3111022122222320112...',
+      '.......3322211123321......',
+      '........222222222321......',
+      '........0220...31321......',
+      '........0220u..31321......',
+      '........0220...31321......',
+      '........0220...31321......',
+      '........0220...31211......',
+      '........0110...31211......',
+      '........0110...31211......',
+      '........0110...31211......',
+      '........0110...31211......',
+      '.......30011u..31101......',
+      '........3.................'
+    ],
+    [
+      '..........................',
+      '..........................',
+      '..........................',
+      '..........KIIHH...........',
+      '........KKKJJJIK..KK......',
+      '.......KHHIKKJKIK.KJ......',
+      '...HK.HJKKJIJKKKJH........',
+      '...KKKJJKKJJJJJKJIK.......',
+      '....KIKKJKKKJJKJKKIJ......',
+      '...JJJKKKKKKKKJKKKJJI.....',
+      '...HIJJKKKKKKKJKKKKJHK....',
+      '...IJKKKKKKKKKKKKKKJHK....',
+      '.JIIJJJJJJJJJJJJJJJJIIJ...',
+      '.JIIJJJJJJJJJJJJJJJJIIJ...',
+      '...HIJJJJJJJJJJJJJJIHK....',
+      '...HIJJJJJJJJJJJJJJIHJ....',
+      '...IIJJJJJJJJJJJJJIIHK....',
+      '.....IJJJJJJJJJJJJHJ......',
+      '......IJJJJJJJJJJIf.......',
+      '......IJJJJJJJJJJI........',
+      '.......KIJJJJJJJK.........',
+      '.......vvIIJIHHvvv........',
+      '......ufv112100fvu........',
+      '......00022t3n2000........',
+      '.....31n3u3n211tttu.......',
+      '....unuvwWv3210uyytt......',
+      '...0uWWv3sWWWw312yyy0u....',
+      '...13vvvvwwwwwv12yue0u....',
+      '...rn23vsvvvvwW2tf310.....',
+      '...23wvwsWWWWWW212vwwu3...',
+      '...2uvvwsWWWWWW211vss3n...',
+      '...uuuvwsWWWWWW211vss3n...',
+      '...2uwvwsWWWWWW223mnn.....',
+      '...3bvvwsWWWWWW22u333u....',
+      '....32vwssWWWWW223........',
+      '......22333333u221........',
+      '......122222123320........',
+      '......322220013320........',
+      '......122122221220........',
+      '......02311..20220........',
+      '......01311..20220........',
+      '......01211..20220........',
+      '......01211..20110........',
+      '......01211..20210........',
+      '......01111..20110........',
+      '......00011..u1111........',
+      '......00011...............',
+      '.........u................'
+    ]
+  ],
+  side: [
+    [
+      '..............JJ..........',
+      '..........KKJKJJK.........',
+      '..........HHHHJJH.........',
+      '........JIJJJJKKJIHHK.HK..',
+      '...KK...JJKJKKJJKJIIKfKK..',
+      '...KI.KHJJKKKJJJKKKKII....',
+      '.....HIKJKKKJIJJJKKKII....',
+      '.....IIKKKKKKJKKJJJKJI....',
+      '.....IIKKKKKKKKKIJKKKJHK..',
+      '.....IIJJJJJJJJKwJHJJJHK..',
+      '.....IIJJJJJJJIJvKKJIIIK..',
+      '...KHJJJJJJJJJHHHvsJHI....',
+      '.....IIJJJJJIHKuJvsIJ.....',
+      '.....012222210vv2vs1u.....',
+      '......3013sm3sswfwW2......',
+      '........1tvvkssswssn3.....',
+      '........3tuvksssswv3......',
+      '..........01mssssm1.......',
+      '..........u2233u3un.......',
+      '.........wk200210f........',
+      '........20001ttt200.......',
+      '.......uueeet223v20.......',
+      '......u1yyyyu123W30.......',
+      '.....1eyyyyyyfwwvu30u.....',
+      '.....1eyyyuyyywswvu03.....',
+      '.....1eyyu0yyywWswv1......',
+      '.....112210uyuwWWwv0t.....',
+      '.....13vv31uyewWWwvtu.....',
+      '.....1uWsv1fyewWWwvu......',
+      '......unn202tuwWWwvwu3....',
+      '......3t123u3nvwWwvs32....',
+      '........n3ssv1bvWwvs32....',
+      '........n3ssv1n3u3n3uu....',
+      '........n3wwv122n21n......',
+      '........21111001233.......',
+      '........21212321221.......',
+      '........21312.21310.......',
+      '........21312.21310.......',
+      '........21312.21310.......',
+      '........21312.21310.......',
+      '........21212.21210.......',
+      '........21212.21210.......',
+      '........21212.21210.......',
+      '........21212.21210.......',
+      '........21112.21110u......',
+      '........210111110011......',
+      '..........................',
+      '..........................'
+    ],
+    [
+      '..........................',
+      '..............KK..........',
+      '..............JK..........',
+      '..........HHHHJJHK........',
+      '........KJIIIIJJIJKK..KK..',
+      '........HIKKKKJJKIHHK.IK..',
+      '...KH.KHKKKKKKJJKKKKII....',
+      '....HfKIKKKKJJJJKKKKII....',
+      '.....HIKKJJKJIJKKKKKII....',
+      '.....IIKJKKKKKKKJJKKKJJK..',
+      '.....IIJJJKKKKKKKJJKKJHK..',
+      '.....IIJJJJJJJJvsJHJJIHK..',
+      '...KJIIJJJJJJJIIJvvJII....',
+      '...30222222222000vw201....',
+      '.....112222210fu2vk0......',
+      '......1023v23vwvyww1u.....',
+      '......u213w3usswvww1......',
+      '........02fsssssWsw1u.....',
+      '........12t3bssssvuu......',
+      '..........11mkkww33.......',
+      '..........w000110u........',
+      '........03301122123.......',
+      '........11111ttnn11.......',
+      '......t1fyyyu01vW31.......',
+      '......2tyyyyy22vs32u......',
+      '.....1eyyyyyyywwvu30......',
+      '.....1122tyyyywWswv0......',
+      '....uuff1tyyyuwWWwv23u....',
+      '...u0wsw02yyyuwWWwvu22....',
+      '...u02nn02yyyuwWWwvwvv3...',
+      '...u13u312yyyuwWWwkssw1u..',
+      '...u1wsw1tyyyuwWWwvssw1u..',
+      '...u1wsw1tyyytvwWwvm33....',
+      '...3nkkk1nyyutuvwvvnnm....',
+      '.....21101132222212.......',
+      '.......u01232112223.......',
+      '.......v11322111233.......',
+      '......2033201222312.......',
+      '......30333.v012312.......',
+      '......31333..112311.......',
+      '.....123211...3122200003..',
+      '....212222....2122211103..',
+      '...u022223....3122211113..',
+      '...u111103......111212....',
+      '....u11102u.....11113u....',
+      '.....100101....u0000u.....',
+      '..........................',
+      '..........................'
+    ],
+    [
+      '..............JK..........',
+      '..........KKKKJJJK........',
+      '..........HHHHJIH.........',
+      '........HIJJJJKJJIHH..H...',
+      '.......KIJKKKKJJKJIIKfJ...',
+      '...KJ.JIKKKJJJJJJKKKHI....',
+      '....wHIKKJKKJIJKJKKKHI....',
+      '.....HIKKKKKKJKKJJKKIIK...',
+      '.....HIKKKKKKKKJIJKKKKH...',
+      '.....HIJJJJJJJJKwKIJJJH...',
+      '....KHIJJJJJJJIKvKKJIII...',
+      '...KHJJJJJJJJJHHHvwJHI....',
+      '.....HIJJJJJIHKKJvwHv.....',
+      '.....012222210vu2vk0......',
+      '......3023w2vsWwyww1......',
+      '.......u02vvwssswsw1......',
+      '........2tuvksssswvm......',
+      '..........01bssss32.......',
+      '..........31n333333.......',
+      '.........wv0001103........',
+      '........00002t32201.......',
+      '.......ueeeet223v21.......',
+      '......t1yyyye12vW31.......',
+      '.....0eyyyyyyywwvum0......',
+      '.....0eyyyuyyywwwv30......',
+      '.....0eyyu1yyywWswv0......',
+      '.....012211yyuwWWwv0......',
+      '.....0tvvu1fyuwWWwv2......',
+      '.....0uWWv2fyuwWWwv3......',
+      '......tnn20ttuwWWwvw33....',
+      '......u3123u3nvsWwks22....',
+      '........1msw31uwWwvs22....',
+      '........1mssb1n3u3n3vu....',
+      '........1mww3212n112......',
+      '........01111001233.......',
+      '........01213.21222.......',
+      '........0120u.32312.......',
+      '........0120u.32311.......',
+      '........0120u.32312.......',
+      '........0120u.32211.......',
+      '........0120u.31212.......',
+      '........0120u.31212.......',
+      '........0120u.31212.......',
+      '........0120u.31212.......',
+      '........01103.21111.......',
+      '........110011110111......',
+      '..........................',
+      '..........................'
+    ],
+    [
+      '..........................',
+      '...............J..........',
+      '..............KH..........',
+      '..........IHHHIJIJ........',
+      '.........KJIIIJKIJKK...K..',
+      '.........HJKKJJJJJHHJ.KI..',
+      '....IK.HHKKKKKJIJKKKJHJ...',
+      '.....J.IIKKKKJJJJJKKJHK...',
+      '.....KHJKKKKKJJJJKKKJHI...',
+      '.....KHJKJKKKKKKJJKKKJJI..',
+      '.....KHJJJKKKKKKKKJJKJJH..',
+      '.....KHJJJJJJJJIvvHHJJIH..',
+      '....KJIJJJJJJJIHIKvKJHJ...',
+      '....t1222222221002sv10t...',
+      '.....u022222202we3su2.....',
+      '.......112vv2vksfysvn.....',
+      '.......t21wwmwsWwwsvm.....',
+      '.........0yfsssssssvm.....',
+      '.........3tt3ksssw333.....',
+      '..........211vkwwvn3......',
+      '...........w100102........',
+      '.........3u3112n120.......',
+      '.........11112tnn203......',
+      '.......11yyyy211ww03......',
+      '.......ttyyyyet2wv13......',
+      '......1yyyyyyyyWwv322.....',
+      '......0yy2yyyyyWWwv32.....',
+      '......0eufwwyyuWWsv32.....',
+      '......122sWWfuuWWsv32.....',
+      '......0vvW3n2euWWsvuu.....',
+      '......uuuu113vvvwsvf3.....',
+      '.......10012ssv1vsvut.....',
+      '.........012ssv1vsv.......',
+      '.........012kkb1vwv.......',
+      '.........01111122203......',
+      '.........01121112223......',
+      '........v0113210123v......',
+      '.......102222w.122212.....',
+      '.......212220..112223.....',
+      '.......222221..112223w....',
+      '.....3012201....32222320..',
+      '....321221v.....31221110..',
+      '....211220......21211000..',
+      '......0110......2111103...',
+      '......u110u.....u3111uu...',
+      '.......11001......012.....',
+      '..........................',
+      '..........................'
+    ]
+  ]
+};
+
+const SW = 26, SH = 48;     // ukuran sprite (piksel)
+const TOP = 14;             // ruang kosong di atas kepala (topi, tangan terangkat)
+const CUT = 36;             // baris batas badan atas (bergerak naik-turun) dan kaki (tetap menapak)
+const OVL = 4;              // kaki digambar mulai CUT-OVL supaya tidak ada celah saat badan naik
+const CX = 13;              // kolom tengah kaki
+const U = 0.5;              // satuan dunia per piksel sprite
+
+// Warna bawaan Lemari (kalau masih ini, pakai warna asli referensi)
+const DEF_HAIR = ['#5a3a28', '#6b4426'], DEF_SKIN = '#fbd5bb', DEF_SHIRT = '#2f6fd0';
+
+function colorsFor(pal: Pal): Record<string, string> {
+  const m: Record<string, string> = { ...BASE };
+  if (!DEF_HAIR.includes(pal.hair)) {
+    m.H = darken(pal.hair, 0.55); m.I = darken(pal.hair, 0.32); m.J = pal.hair; m.K = lighten(pal.hair, 0.28);
+  }
+  if (pal.skin !== DEF_SKIN) {
+    m.s = lighten(pal.skin, 0.12); m.k = pal.skinD; m.b = darken(pal.skinD, 0.12);
+  }
+  if (pal.ltd) {
+    m.t = darken(pal.shirt, 0.35); m.u = darken(pal.shirt, 0.1); m.y = lighten(pal.shirt, 0.25);
+    m.g = pal.ltd === 'night' ? '#35e6ff' : '#ff8a2a';
+  } else if (pal.shirt !== DEF_SHIRT) {
+    m.t = darken(pal.shirt, 0.4); m.u = pal.shirt; m.y = lighten(pal.shirt, 0.3);
+  }
+  return m;
 }
-const colCache = new WeakMap<Pal, Cols>();
-function colorsFor(pal: Pal): Cols {
-  const hit = colCache.get(pal);
-  if (hit) return hit;
-  const defHair = DEF_HAIR.includes(pal.hair);
-  const hair = defHair ? '#683820' : pal.hair;
-  const defSkin = pal.skin === DEF_SKIN;
-  const defShirt = pal.shirt === DEF_SHIRT;
-  const hood = defShirt ? '#3f5a2a' : pal.ltd ? darken(pal.shirt, 0.15) : pal.shirt;
-  const hoodD = defShirt ? '#2a4119' : pal.shirtD;
-  const defPants = pal.pants === DEF_PANTS;
-  const pants = defPants ? '#17171d' : pal.pants;
-  const defBoot = pal.boot === DEF_BOOT;
-  const boot = defBoot ? '#17171d' : pal.boot;
-  const c: Cols = {
-    hair, hairL: lighten(hair, defHair ? 0.28 : 0.3), hairD: darken(hair, 0.35),
-    skin: defSkin ? '#f8c8a0' : pal.skin, skinD: defSkin ? '#e2a67c' : pal.skinD,
-    hood, hoodL: lighten(hood, 0.2), hoodD, hoodDD: darken(hood, 0.5),
-    pants, pantsL: lighten(pants, defPants ? 0.12 : 0.18), pantsD: darken(pants, defPants ? 0.4 : 0.25),
-    boot, sole: defBoot ? '#ececf2' : darken(boot, 0.5), toe: defBoot ? '#9a9aa8' : lighten(boot, 0.28),
-    pack: '#17171d', packL: '#2f3039', packD: '#0d0d11',
-    eye: '#2a1a14', iris: '#7a5238', white: '#ffffff', mouth: '#b0584a',
-    acc: pal.ltd === 'night' ? '#35e6ff' : pal.ltd === 'flame' ? '#ff8a2a' : null,
-  };
-  colCache.set(pal, c);
+
+function mk(w: number, h: number): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
   return c;
 }
 
-export function drawHmBody(ctx: CanvasRenderingContext2D, ox: number, oy: number, dir: Dir, moving: boolean, step: number, pal: Pal, armsUp: boolean, ub: number, _act = false) {
-  const c = colorsFor(pal);
-  const R = (x: number, y: number, w: number, h: number, col: string) => { ctx.fillStyle = col; ctx.fillRect(ox + x, oy + y, w, h); };
-  const u = (x: number, y: number, w: number, h: number, col: string) => R(x, y + ub, w, h, col); // bagian atas ikut naik-turun
-  // satu siklus langkah = 0.64 detik
-  const th = moving ? (step * Math.PI * 2) / 0.64 : 0;
-  const sn = moving ? Math.sin(th) : 0, cs = moving ? Math.cos(th) : 0;
-  const lA = moving ? -Math.max(0, Math.round(cs * 1.6)) : 0;   // angkat kaki A
-  const lB = moving ? -Math.max(0, Math.round(-cs * 1.6)) : 0;  // angkat kaki B
-  const drawStr = c.acc || c.hoodDD;
-  const hemCol = c.acc || c.hoodD;
-
-  if (dir === 'down' || dir === 'up') {
-    const front = dir === 'down';
-    const al = moving ? Math.round(-sn * 2) : 0; // tangan kiri berlawanan dengan kaki kiri
-    // ---- kaki ----
-    R(5, 22, 4, 5 + lA, c.pants); R(11, 22, 4, 5 + lB, c.pants);
-    R(5, 22, 1, 5 + lA, c.pantsL); R(14, 22, 1, 5 + lB, c.pantsD);
-    R(8, 22, 1, 5 + lA, c.pantsD); R(11, 22, 1, 5 + lB, c.pantsD);
-    R(4, 27 + lA, 5, 3, c.boot); R(11, 27 + lB, 5, 3, c.boot);
-    R(4, 29 + lA, 5, 1, c.sole); R(11, 29 + lB, 5, 1, c.sole);
-    if (front) { R(5, 28 + lA, 3, 1, c.toe); R(12, 28 + lB, 3, 1, c.toe); }
-    else { R(4, 27 + lA, 5, 1, c.packL); R(11, 27 + lB, 5, 1, c.packL); }
-    // ---- badan ----
-    if (front) {
-      u(2, 15, 1, 6, c.pack); u(17, 15, 1, 6, c.pack);            // tas menyembul di samping lengan
-      u(5, 13, 10, 9, c.hood);
-      u(5, 13, 1, 8, c.hoodL); u(14, 13, 1, 8, c.hoodD);
-      u(5, 21, 10, 1, hemCol);
-      u(5, 12, 3, 2, c.hoodD); u(12, 12, 3, 2, c.hoodD);            // tudung di bahu
-      u(8, 13, 4, 1, c.skin); u(8, 14, 4, 1, c.skinD);              // leher
-      u(6, 13, 1, 8, c.pack); u(13, 13, 1, 8, c.pack);              // tali tas
-      u(8, 15, 1, 4, drawStr); u(11, 15, 1, 4, drawStr);            // tali hoodie
-      u(7, 18, 6, 1, c.hoodDD); u(7, 19, 6, 2, c.hoodD);            // kantong
-    } else {
-      u(4, 13, 12, 8, c.pack);                                      // tas punggung
-      u(4, 13, 12, 2, c.packL); u(4, 13, 1, 8, c.packL);
-      u(6, 17, 8, 1, c.packL); u(6, 18, 8, 3, c.packD);             // kantong depan tas + resleting
-      u(5, 12, 10, 1, c.hood); u(6, 11, 8, 1, c.hoodD);             // tudung di belakang leher
-      u(4, 21, 12, 1, c.hood); u(4, 21, 12, 1, hemCol);
-    }
-    // ---- lengan ----
-    if (armsUp) {
-      const ax = front ? 3 : 2, bx = front ? 15 : 16;
-      u(ax, -3, 2, 15, c.hood); u(bx, -3, 2, 15, c.hood);
-      u(ax, -3, 1, 15, c.hoodL); u(bx + 1, -3, 1, 15, c.hoodD);
-      u(ax, 8, 4, 4, c.hood); u(bx - 2, 8, 4, 4, c.hood);
-      u(ax, -3, 2, 1, c.hoodD); u(bx, -3, 2, 1, c.hoodD);
-      u(ax, -5, 2, 2, c.skin); u(bx, -5, 2, 2, c.skin);
-    } else {
-      const ax = front ? 3 : 2, bx = front ? 15 : 16;
-      const aU = Math.round(al / 2);
-      u(ax, 14 + aU, 2, 5, c.hood); u(bx, 14 - aU, 2, 5, c.hood);
-      u(ax, 14 + aU, 1, 5, c.hoodL); u(bx + 1, 14 - aU, 1, 5, c.hoodD);
-      u(ax, 19 + al, 2, 1, c.hoodD); u(bx, 19 - al, 2, 1, c.hoodD);
-      u(ax, 20 + al, 2, 2, c.skin); u(bx, 20 - al, 2, 2, c.skin);
-      u(ax, 21 + al, 2, 1, c.skinD); u(bx, 21 - al, 2, 1, c.skinD);
-    }
-    // ---- kepala ----
-    if (front) {
-      u(5, 6, 10, 7, c.skin);                                       // wajah
-      u(5, 12, 10, 1, c.skinD);
-      // rambut: duri di atas, poni, jambang
-      u(6, 0, 3, 1, c.hair); u(11, 0, 3, 1, c.hair);
-      u(5, 1, 10, 1, c.hair); u(4, 2, 12, 1, c.hair); u(4, 3, 12, 2, c.hair); u(4, 5, 12, 1, c.hair);
-      u(7, 1, 3, 1, c.hairL); u(11, 2, 2, 1, c.hairL); u(5, 3, 2, 1, c.hairL);
-      u(4, 6, 2, 5, c.hair); u(14, 6, 2, 5, c.hair);
-      u(6, 6, 2, 1, c.hair); u(9, 6, 2, 1, c.hair); u(12, 6, 2, 1, c.hair);
-      u(4, 10, 1, 1, c.hairD); u(15, 10, 1, 1, c.hairD); u(8, 4, 3, 1, c.hairD);
-      // mata besar
-      u(6, 7, 3, 1, c.hairD); u(11, 7, 3, 1, c.hairD);
-      u(6, 8, 3, 3, c.eye); u(11, 8, 3, 3, c.eye);
-      u(7, 9, 1, 1, c.iris); u(12, 9, 1, 1, c.iris);
-      u(6, 8, 1, 1, c.white); u(11, 8, 1, 1, c.white);
-      u(9, 10, 2, 1, c.skinD);                                      // hidung
-      u(9, 11, 2, 1, c.mouth);
-    } else {
-      u(4, 1, 12, 10, c.hair);                                      // belakang kepala = semua rambut
-      u(6, 0, 3, 1, c.hair); u(11, 0, 3, 1, c.hair); u(5, 0, 1, 1, c.hairD);
-      u(5, 11, 2, 1, c.hair); u(9, 11, 2, 1, c.hair); u(13, 11, 2, 1, c.hair); // ujung rambut bergerigi
-      u(7, 12, 6, 1, c.skin);                                       // tengkuk
-      u(7, 2, 3, 1, c.hairL); u(11, 4, 2, 1, c.hairL); u(5, 5, 2, 1, c.hairL);
-      u(9, 6, 2, 1, c.hairD); u(6, 8, 3, 1, c.hairD); u(12, 9, 2, 1, c.hairD); u(8, 3, 3, 1, c.hairD);
-    }
-    hat(u, pal, 4, 12);
-    return;
-  }
-
-  // ===== SAMPING (menghadap kiri; kanan dicerminkan pemanggil) =====
-  const sw = moving ? Math.round(sn * 3) : 0;
-  // kaki belakang (B), digambar lebih gelap
-  R(9 - sw, 22, 4, 5 + lB, c.pantsD);
-  R(7 - sw, 27 + lB, 6, 3, darken(c.boot, 0.15)); R(7 - sw, 29 + lB, 6, 1, c.sole);
-  // kaki depan (A)
-  R(7 + sw, 22, 4, 5 + lA, c.pants); R(7 + sw, 22, 1, 5 + lA, c.pantsL);
-  R(5 + sw, 27 + lA, 6, 3, c.boot); R(5 + sw, 29 + lA, 6, 1, c.sole); R(5 + sw, 28 + lA, 2, 1, c.toe);
-  // tas punggung (di belakang badan = sisi kanan)
-  u(12, 13, 7, 9, c.pack); u(12, 13, 7, 1, c.packL); u(18, 14, 1, 7, c.packD);
-  u(15, 17, 3, 4, c.packD); u(15, 17, 3, 1, c.packL);
-  // badan hoodie
-  u(6, 13, 8, 9, c.hood);
-  u(6, 13, 1, 8, c.hoodL); u(12, 13, 2, 8, c.hoodD);
-  u(6, 21, 8, 1, hemCol);
-  u(8, 12, 6, 2, c.hood); u(9, 12, 5, 1, c.hoodD);                 // tudung di belakang leher
-  u(6, 12, 2, 1, c.skin);                                           // leher
-  u(10, 13, 1, 7, c.pack);                                          // tali tas
-  u(7, 14, 1, 4, drawStr);                                          // tali hoodie
-  u(7, 18, 4, 1, c.hoodDD);
-  // lengan (berayun berlawanan dengan kaki depan)
-  if (armsUp) {
-    u(3, -3, 2, 15, c.hood); u(15, -3, 2, 15, c.hood);
-    u(3, -3, 1, 15, c.hoodL); u(16, -3, 1, 15, c.hoodD);
-    u(3, 8, 4, 4, c.hood); u(13, 8, 4, 4, c.hood);
-    u(3, -3, 2, 1, c.hoodD); u(15, -3, 2, 1, c.hoodD);
-    u(3, -5, 2, 2, c.skin); u(15, -5, 2, 2, c.skin);
+function drawHat(c: CanvasRenderingContext2D, pal: Pal, kind: Kind, mirror: boolean) {
+  if (pal.nohat) return;
+  // kotak topi dihitung dari titik tengah kepala; tampak samping topi bergeser sedikit ke arah hadap
+  const sh = kind === 'side' ? (mirror ? -1 : 1) : 0;
+  const rx = (x: number, y: number, w: number, h: number, col: string) => {
+    c.fillStyle = col;
+    c.fillRect(CX - w / 2 + x + sh, TOP + y, w, h);
+  };
+  if (pal.cap) {
+    rx(0, 0, 18, 8, pal.hat);
+    rx(-9, 3, 1, 4, pal.hat); rx(8, 3, 1, 4, pal.hat);
+    rx(0, 7, 20, 1, pal.band);
+    rx(0, 8, 20, 1, pal.hatD);
+    rx(-4, 0, 5, 1, lighten(pal.hat, 0.3));
+    if (kind === 'down') rx(0, 9, 12, 2, pal.hatD);
+    else if (kind === 'side') rx(mirror ? -8 : 8, 8, 7, 3, pal.hatD);
   } else {
-    const ax = 8 - sw;
-    u(ax, 14, 3, 5, c.hood); u(ax, 14, 1, 5, c.hoodL); u(ax + 2, 14, 1, 5, c.hoodD);
-    u(ax, 19, 3, 1, c.hoodD);
-    u(ax, 20, 3, 2, c.skin); u(ax, 21, 3, 1, c.skinD);
+    rx(0, -2, 14, 8, pal.hat);
+    rx(0, 4, 14, 1, pal.band);
+    rx(-3, -2, 4, 1, lighten(pal.hat, 0.35));
+    rx(0, 6, 24, 2, pal.hat);
+    rx(0, 8, 22, 1, pal.hatD);
   }
-  // kepala
-  u(4, 6, 7, 7, c.skin);                                            // wajah
-  u(4, 12, 7, 1, c.skinD);
-  u(3, 9, 1, 2, c.skin);                                            // hidung mancung ke depan
-  u(6, 0, 3, 1, c.hair); u(11, 0, 2, 1, c.hair);
-  u(5, 1, 10, 1, c.hair); u(4, 2, 12, 1, c.hair); u(4, 3, 12, 2, c.hair); u(3, 4, 2, 2, c.hair);
-  u(4, 5, 7, 2, c.hair);                                            // poni
-  u(11, 6, 5, 5, c.hair); u(11, 11, 3, 1, c.hair);                  // rambut belakang
-  u(7, 1, 3, 1, c.hairL); u(11, 2, 2, 1, c.hairL); u(5, 3, 2, 1, c.hairL);
-  u(12, 8, 2, 1, c.hairD); u(14, 6, 1, 3, c.hairD); u(8, 4, 3, 1, c.hairD);
-  u(9, 8, 2, 2, c.skin); u(10, 9, 1, 1, c.skinD);                   // telinga
-  u(5, 7, 3, 1, c.hairD);                                           // alis
-  u(5, 8, 1, 3, c.white); u(6, 8, 2, 3, c.eye); u(7, 9, 1, 1, c.iris); // mata besar
-  u(5, 11, 2, 1, c.mouth);
-  hat(u, pal, 4, 12);
 }
 
-function hat(u: (x: number, y: number, w: number, h: number, c: string) => void, pal: Pal, hx: number, hw: number) {
-  if (pal.nohat) return;
-  const hy = 0;
-  if (pal.cap) {
-    u(hx + 1, hy - 1, hw - 2, 5, pal.hat); u(hx, hy + 1, 1, 3, pal.hat); u(hx + hw - 1, hy + 1, 1, 3, pal.hat);
-    u(hx, hy + 3, hw, 1, pal.band); u(hx + 3, hy - 1, 3, 1, lighten(pal.hat, 0.3)); u(hx, hy + 4, hw, 1, pal.hatD);
-  } else {
-    u(hx - 2, hy + 3, hw + 4, 2, pal.hat); u(hx - 2, hy + 4, hw + 4, 1, pal.hatD);
-    u(hx + 2, hy - 2, hw - 4, 5, pal.hat); u(hx + 2, hy + 2, hw - 4, 1, pal.band); u(hx + 4, hy - 2, 3, 1, lighten(pal.hat, 0.35));
+interface Built { upper: HTMLCanvasElement; lower: HTMLCanvasElement }
+const cache = new Map<string, Built>();
+
+function build(pal: Pal, kind: Kind, mirror: boolean, frame: number, armsUp: boolean): Built {
+  const col = colorsFor(pal);
+  const rows = FRAMES[kind][frame];
+  const flip = kind === 'side' && mirror; // sprite samping asli menghadap kanan -> cermin jadi menghadap kiri
+  const up = mk(SW, TOP + CUT), lo = mk(SW, SH - (CUT - OVL));
+  const cu = up.getContext('2d') as CanvasRenderingContext2D, cl = lo.getContext('2d') as CanvasRenderingContext2D;
+  for (let y = 0; y < SH; y++) {
+    const r = rows[y];
+    for (let x = 0; x < SW; x++) {
+      const ch = r[flip ? SW - 1 - x : x];
+      if (ch === '.') continue;
+      // tangan terangkat: lengan samping badan dihapus (depan/belakang), diganti lengan ke atas di bawah
+      if (armsUp && kind !== 'side' && y >= 22 && y <= 36 && (x <= 5 || x >= SW - 6)) continue;
+      cu.fillStyle = cl.fillStyle = col[ch];
+      if (y < CUT) cu.fillRect(x, TOP + y, 1, 1);
+      if (y >= CUT - OVL) cl.fillRect(x, y - (CUT - OVL), 1, 1);
+    }
   }
+  if (armsUp) {
+    const arms = kind === 'side' ? [CX - 2] : [3, SW - 6];
+    for (const a0 of arms) {
+      for (let y = -3; y <= 24; y++) {
+        cu.fillStyle = col['0']; cu.fillRect(a0 - 1, TOP + y, 1, 1); cu.fillRect(a0 + 3, TOP + y, 1, 1);
+        for (let k = 0; k < 3; k++) { cu.fillStyle = y < 0 ? col.s : k === 0 ? col.y : k === 2 ? col.t : col.u; cu.fillRect(a0 + k, TOP + y, 1, 1); }
+      }
+      cu.fillStyle = col['0']; cu.fillRect(a0 - 1, TOP - 4, 5, 1);
+    }
+  }
+  drawHat(cu, pal, kind, flip);
+  return { upper: up, lower: lo };
+}
+
+export function drawHmBody(ctx: CanvasRenderingContext2D, ox: number, oy: number, dir: Dir, moving: boolean, step: number, pal: Pal, armsUp: boolean, ub: number, _act = false) {
+  const kind: Kind = dir === 'down' ? 'down' : dir === 'up' ? 'up' : 'side';
+  const mirror = kind === 'side';
+  // fase jalan 0..3 (satu siklus langkah = 0.64 detik): 0 & 2 diam, 1 & 3 melangkah (urutan frame seperti referensi)
+  const ph = moving ? Math.floor((((step % 0.64) + 0.64) % 0.64) / 0.64 * 4) % 4 : 0;
+  const key = [kind, mirror ? 1 : 0, ph, armsUp ? 1 : 0, pal.hair, pal.skin, pal.skinD, pal.shirt, pal.ltd || '', pal.nohat ? 1 : 0, pal.cap ? 1 : 0, pal.hat, pal.hatD, pal.band].join('|');
+  let b = cache.get(key);
+  if (!b) { b = build(pal, kind, mirror, ph, armsUp); cache.set(key, b); }
+  // badan atas naik-turun pelan (napas saat diam, hentakan saat jalan); kaki tetap menapak
+  let dyPx = moving ? (ph === 1 || ph === 3 ? -1 : 0) : Math.round(ub * 2);
+  dyPx = Math.max(-2, Math.min(1, dyPx));
+  const sx = ox + 10 - CX * U;
+  const sy = oy + 29 - SH * U;
+  const was = ctx.imageSmoothingEnabled;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(b.lower, sx, sy + (CUT - OVL) * U, SW * U, (SH - (CUT - OVL)) * U);
+  ctx.drawImage(b.upper, sx, sy - TOP * U + dyPx * U, SW * U, (TOP + CUT) * U);
+  ctx.imageSmoothingEnabled = was;
 }
