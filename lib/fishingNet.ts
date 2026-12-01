@@ -33,7 +33,9 @@ export interface NetOptions {
   onOffset: (ms: number) => void;
 }
 
-export function startFishingNet(o: NetOptions): { stop: () => void; send: (msg: string) => void } {
+export type SendResult = 'ok' | 'wait' | 'empty';
+
+export function startFishingNet(o: NetOptions): { stop: () => void; send: (msg: string) => SendResult } {
   const base = o.db.ref('fishingRoom/' + (o.room || 'utama'));
   const me = base.child('players/' + o.uid);
   const SV = (window as any).firebase.database.ServerValue.TIMESTAMP;
@@ -69,11 +71,13 @@ export function startFishingNet(o: NetOptions): { stop: () => void; send: (msg: 
   const reEmit = setInterval(emit, 5000);
 
   const chatQ = base.child('chat').limitToLast(20);
+  const seen = new Set<string>(); // satu pesan cukup muncul sekali (cegah dobel/gelembung ulang)
   const onChat = (s: any) => {
     const v = s.val();
     if (!v || typeof v.msg !== 'string') return;
-    const t = Number(v.t) || Date.now();
-    if (t < joined + offset - 20000) return; // lewati pesan lama
+    if (s.key) { if (seen.has(s.key)) return; seen.add(s.key); if (seen.size > 100) seen.delete(seen.values().next().value as string); }
+    const t = Number(v.t) || Date.now() + offset;
+    if (t < joined + offset - 3000) return; // lewati pesan lama (termasuk pesan sebelum keluar-masuk)
     o.onChat({ uid: String(v.uid || ''), who: String(v.name || 'Tamu').slice(0, 20), msg: v.msg.slice(0, 80), t, mine: v.uid === o.uid, rl: cleanNameRole(v.rl) });
   };
   chatQ.on('child_added', onChat);
@@ -96,13 +100,15 @@ export function startFishingNet(o: NetOptions): { stop: () => void; send: (msg: 
   }, 150);
 
   return {
-    send(msg: string) {
+    send(msg: string): SendResult {
       const text = msg.trim().slice(0, 80);
       const now = Date.now();
-      if (!text || now - lastChat < 1000) return;
+      if (!text) return 'empty';
+      if (now - lastChat < 1000) return 'wait'; // kolom ketik jangan dikosongkan, pesannya belum terkirim
       lastChat = now;
       const rl = o.getSelf().role;
       base.child('chat').push({ uid: o.uid, name: o.getSelf().name, msg: text, t: SV, ...(rl ? { rl } : {}) }).catch(() => {});
+      return 'ok';
     },
     stop() {
       alive = false;

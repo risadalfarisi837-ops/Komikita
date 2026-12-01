@@ -448,6 +448,7 @@ export default function FishingGame(props: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
   const exitOkRef = useRef(false);
+  const exitTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   // tombol back HP / browser: tampilkan "Yakin keluar?" dulu (history ditahan satu langkah)
   useEffect(() => {
     // guard hanya satu langkah: jangan ditumpuk kalau game ter-mount ulang (kalau menumpuk, keluar harus berkali-kali)
@@ -478,12 +479,16 @@ export default function FishingGame(props: Props) {
     setConfirmExit(false);
     setExiting(true); // tampilan dibekukan + layar hitam, jadi putaran layar tidak terlihat glitch
     // beri waktu satu frame supaya layar hitam tampil dulu, lalu pindah halaman
-    setTimeout(() => {
+    const t1 = setTimeout(() => {
       try { history.go(-2); } catch { /* abaikan */ }
       // kalau tidak ada halaman sebelumnya, pakai jalur keluar biasa
-      setTimeout(() => { if (location.pathname.includes('mancing')) props.onExit(); }, 1800); // beri waktu history.go selesai dulu, supaya tidak keluar dua kali
+      const t2 = setTimeout(() => { if (location.pathname.includes('mancing')) props.onExit(); }, 1800); // beri waktu history.go selesai dulu, supaya tidak keluar dua kali
+      exitTimers.current.push(t2);
     }, 60);
+    exitTimers.current.push(t1);
   };
+  // game ditutup lalu dibuka lagi cepat: timer keluar yang lama tidak boleh menendang pemain keluar lagi
+  useEffect(() => () => { exitTimers.current.forEach(clearTimeout); exitTimers.current = []; }, []);
   const [shopTab, setShopTab] = useState<ShopTab>('toko');
   const [buying, setBuying] = useState('');
   const [pulling, setPulling] = useState(false);
@@ -533,13 +538,16 @@ export default function FishingGame(props: Props) {
   rotRef.current = rot;
   useEffect(() => {
     let t: ReturnType<typeof setTimeout> | null = null;
-    const apply = () => { if (!exitingRef.current) setVp({ w: window.innerWidth, h: window.innerHeight, touch: isTouchDevice() }); };
+    // keyboard HP membuka → ukuran jendela mengecil; selama mengetik chat, tampilan game jangan ikut berubah (itu yang bikin glitch)
+    const typing = () => (document.activeElement as HTMLElement | null)?.dataset?.gamechat === '1';
+    const apply = () => { if (!exitingRef.current && !typing()) setVp({ w: window.innerWidth, h: window.innerHeight, touch: isTouchDevice() }); };
     // saat layar berputar, browser mengirim beberapa resize dengan ukuran setengah jadi → tunggu stabil dulu
     const upd = () => { if (t) clearTimeout(t); t = setTimeout(apply, 140); };
     apply();
     window.addEventListener('resize', upd);
     window.addEventListener('orientationchange', upd);
-    return () => { if (t) clearTimeout(t); window.removeEventListener('resize', upd); window.removeEventListener('orientationchange', upd); };
+    window.addEventListener('focusout', upd);
+    return () => { if (t) clearTimeout(t); window.removeEventListener('resize', upd); window.removeEventListener('orientationchange', upd); window.removeEventListener('focusout', upd); };
   }, []);
   const toastT = useRef<ReturnType<typeof setTimeout> | null>(null);
   const px = (n: number) => Math.round(n * u);
@@ -656,6 +664,7 @@ export default function FishingGame(props: Props) {
     canvas.addEventListener('wheel', wheel, { passive: false });
 
     const fit = () => {
+      if ((document.activeElement as HTMLElement | null)?.dataset?.gamechat === '1') return; // keyboard chat terbuka: tahan ukuran
       const r = { width: wrap.offsetWidth, height: wrap.offsetHeight };
       setU(Math.max(0.8, Math.min(1.7, r.height / 360)));
       engine.resize(Math.max(1, Math.floor(r.width)), Math.max(1, Math.floor(r.height)), Math.min(window.devicePixelRatio || 1, gamePerf().dpr));
@@ -663,6 +672,9 @@ export default function FishingGame(props: Props) {
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(wrap);
+    let fitT: ReturnType<typeof setTimeout> | null = null;
+    const onBlur = () => { if (fitT) clearTimeout(fitT); fitT = setTimeout(fit, 250); }; // keyboard tutup → ukur ulang sekali
+    window.addEventListener('focusout', onBlur);
     engine.setPerf(gamePerf());
     engine.start();
     const poll = setInterval(() => { setStatus(engine.status()); setNow(new Date()); }, gamePerf().lowFx ? 600 : 250);
@@ -693,6 +705,8 @@ export default function FishingGame(props: Props) {
       canvas.removeEventListener('pointercancel', pup);
       canvas.removeEventListener('wheel', wheel);
       ro.disconnect();
+      if (fitT) clearTimeout(fitT);
+      window.removeEventListener('focusout', onBlur);
       engine.destroy();
       engineRef.current = null;
     };
@@ -702,7 +716,7 @@ export default function FishingGame(props: Props) {
   const outfit = props.outfit ?? DEFAULT_OUTFIT;
   const [online, setOnline] = useState(1);
   const [chatText, setChatText] = useState('');
-  const netRef = useRef<{ send: (m: string) => void } | null>(null);
+  const netRef = useRef<{ send: (m: string) => 'ok' | 'wait' | 'empty' } | null>(null);
   // mabar: satu ruangan untuk semua pemain
   useEffect(() => {
     let net: { stop: () => void; send: (m: string) => void } | null = null;
@@ -1069,8 +1083,8 @@ export default function FishingGame(props: Props) {
           <div style={box}>
             {chat.slice(-4).map(line)}
             {chatOpen && (
-              <form onSubmit={(e) => { e.preventDefault(); if (!netRef.current) { say('Login dulu buat chat'); return; } netRef.current.send(chatText); setChatText(''); }} style={{ display: 'flex', gap: hx(4), marginTop: hx(4) }}>
-                <input value={chatText} onChange={(e) => setChatText(e.target.value)} maxLength={80} placeholder="Ketik pesan..." onKeyDown={(e) => { e.stopPropagation(); e.nativeEvent.stopPropagation(); }} onKeyUp={(e) => { e.stopPropagation(); e.nativeEvent.stopPropagation(); }} style={{ flex: 1, minWidth: 0, borderRadius: hx(8), border: 0, padding: `${hx(3)}px ${hx(8)}px`, fontSize: hx(12.8), fontFamily: 'inherit', background: 'rgba(255,255,255,0.92)', color: '#222', outline: 'none' }} />
+              <form onSubmit={(e) => { e.preventDefault(); if (!netRef.current) { say('Login dulu buat chat'); return; } const r = netRef.current.send(chatText); if (r === 'wait') { say('Pelan-pelan, tunggu sebentar'); return; } setChatText(''); }} style={{ display: 'flex', gap: hx(4), marginTop: hx(4) }}>
+                <input data-gamechat="1" enterKeyHint="send" autoComplete="off" value={chatText} onChange={(e) => setChatText(e.target.value)} maxLength={80} placeholder="Ketik pesan..." onKeyDown={(e) => { e.stopPropagation(); e.nativeEvent.stopPropagation(); }} onKeyUp={(e) => { e.stopPropagation(); e.nativeEvent.stopPropagation(); }} style={{ flex: 1, minWidth: 0, borderRadius: hx(8), border: 0, padding: `${hx(3)}px ${hx(8)}px`, fontSize: hx(12.8), fontFamily: 'inherit', background: 'rgba(255,255,255,0.92)', color: '#222', outline: 'none' }} />
                 <button type="submit" style={{ border: 0, borderRadius: hx(8), background: '#f6c445', color: '#3b2a00', fontWeight: 700, fontSize: hx(12.8), padding: `0 ${hx(10)}px`, cursor: 'pointer' }}>Kirim</button>
               </form>
             )}

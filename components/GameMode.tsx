@@ -108,6 +108,9 @@ async function leaveGameMode() {
   const my = ++seq;
   const o = getOrient();
   try { await o?.lock?.('portrait'); } catch { /* tidak diizinkan, cukup di-unlock */ }
+  // pemain sudah masuk game lagi selagi kunci portrait diproses: jangan keluar dari layar penuh game yang baru,
+  // dan kembalikan landscape (kunci portrait yang telat selesai bisa menimpa landscape → tampilan miring/glitch)
+  if (my !== seq) { void lockLandscape(); return; }
   try { if (document.fullscreenElement) await document.exitFullscreen(); } catch { /* abaikan */ }
   setTimeout(() => {
     if (my !== seq) return;
@@ -118,6 +121,7 @@ async function leaveGameMode() {
 export default function GameMode() {
   useEffect(() => {
     enterGameMode();
+    const mountedAt = Date.now();
     // Sentuhan yang membuka halaman ini biasanya masih berlaku (± 5 detik): langsung masuk layar penuh + landscape.
     // Kalau ditolak (mis. dibuka lewat refresh), tampilkan "Ketuk untuk mulai" supaya jelas apa yang harus dilakukan.
     if (!document.fullscreenElement) enterFullscreenLandscape(); // ditolak? tidak ada pesan: sentuhan pertama berikutnya yang membukanya
@@ -139,7 +143,8 @@ export default function GameMode() {
       const isFs = !!document.fullscreenElement;
       if (!isFs) arm();
       // keluar layar penuh karena tombol back (bukan karena pindah aplikasi) → minta konfirmasi keluar
-      if (wasFs && !isFs && !leaving && document.visibilityState === 'visible' && Date.now() - visChangedAt > 1500) {
+      // abaikan 1,2 detik pertama: itu sisa keluar-layar-penuh dari sesi game sebelumnya, bukan tombol back
+      if (wasFs && !isFs && !leaving && document.visibilityState === 'visible' && Date.now() - visChangedAt > 1500 && Date.now() - mountedAt > 1200) {
         window.dispatchEvent(new Event(GAME_BACK_EVENT));
       }
       wasFs = isFs;
