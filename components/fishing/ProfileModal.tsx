@@ -655,31 +655,9 @@ export default function ProfileModal(p: Props) {
               {curLim && <span style={{ fontSize: px(15), color: '#2f8f3f' }}>✓ Dipakai</span>}
             </div>
             {!(p.limitedOwned ?? []).length && !p.dev && <div style={{ fontSize: px(14), fontWeight: 700, color: '#8a6d4a' }}>Belum punya baju limited. Buka peti di Toko &gt; Baju Limited atau Gacha Natal.</div>}
-            {lmLabel('Overall', cnt(SHIRTS))}
-            {itemGrid(SHIRTS.map((s, i) => itemTile('o' + i, 'overall', s.c, o.shirt === i, s.lv, () => set({ shirt: i }))))}
-            {lmLabel('Kemeja', cnt(TOPS))}
-            {itemGrid(TOPS.map((s, i) => itemTile('t' + i, 'kemeja', s.c, o.top === i, s.lv, () => set({ top: i }))))}
-            {lmLabel('Celana', cnt(PANTS))}
-            {itemGrid(PANTS.map((s, i) => itemTile('c' + i, 'celana', s.c, o.pants === i, s.lv, () => set({ pants: i }))))}
           </>
         )}
-        {tab === 'topi' && (
-          <>
-            {lmLabel('Model topi', cnt(HATS))}
-            <div style={{ display: 'flex', gap: px(10), flexWrap: 'wrap' }}>
-              {HATS.map((h, i) => {
-                const ok = open(h.lv);
-                return (
-                  <button key={h.n} onClick={() => { if (ok) set({ hat: i }); }} style={{ ...btn(o.hat === i), opacity: ok ? 1 : 0.55, cursor: ok ? 'pointer' : 'default' }}>{ok ? '' : '🔒 '}{h.n}{ok ? '' : ` Lv${h.lv}`}</button>
-                );
-              })}
-            </div>
-            {lmLabel('Warna topi', cnt(HAT_COLORS))}
-            <div style={{ opacity: o.hat === 0 ? 0.45 : 1 }}>
-              {lmGrid(HAT_COLORS.map((s, i) => colorTile('k' + i, s.c, o.hatCol === i, s.lv, () => set({ hatCol: i }))))}
-            </div>
-          </>
-        )}
+        {tab === 'topi' && soon('Topi')}
         {tab === 'kacamata' && soon('Kacamata')}
         {tab === 'punggung' && soon('Punggung')}
         {tab === 'pet' && soon('Pet')}
