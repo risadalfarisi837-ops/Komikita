@@ -23,6 +23,13 @@ export const ROLES: Record<Role, { label: string; bonus: number; color: string; 
   member: { label: 'MEMBER', bonus: 0, color: '#e6ecf2', bg: '#5b6b7a', desc: 'Member utama clan. Fokus ikut aktivitas, donasi, dan naik bareng clan.' },
 };
 export const ROLE_ORDER: Role[] = ['leader', 'vice', 'admiral', 'officer', 'member'];
+// Hak akses: makin kecil angka rank, makin tinggi jabatan
+export const RANK: Record<Role, number> = { leader: 0, vice: 1, admiral: 2, officer: 3, member: 4 };
+export const canReview = (r: Role) => RANK[r] <= 3; // terima/tolak permintaan gabung
+export const canEditClan = (r: Role) => r === 'leader' || r === 'vice'; // pengumuman, mode gabung, emblem/warna, gacha
+export const canGacha = canEditClan;
+export const canManage = (actor: Role, target: Role) => actor !== 'member' && RANK[actor] < RANK[target];
+export const assignable = (actor: Role): Role[] => ROLE_ORDER.filter((r) => r !== 'leader' && RANK[r] > RANK[actor]);
 export type Member = {
   uid: string; name: string; photo: string; role: Role; joinedAt: number;
   donated: number; lv: number; dDay: string; dAmt: number; cDay: string; wKey: string; wAmt: number;
@@ -89,7 +96,7 @@ export function gradeOf(donatedToday: number) {
   return { cur, next: nx, left: nx ? nx.min - donatedToday : 0 };
 }
 export const claimReward = (clanLevel: number, donatedToday: number, roleBonus = 0) => Math.round(Math.max(50, clanLevel * 3) * (1 + gradeOf(donatedToday).cur.bonus + roleBonus));
-export const claimTarget = (reward: number) => Math.ceil(reward * 0.5);
+export const claimTarget = (reward: number) => Math.ceil(reward * 0.8);
 
 export const dayKey = (t = Date.now()) => {
   const d = new Date(t + 7 * 3600000); // hari mengikuti WIB
@@ -287,13 +294,15 @@ export async function acceptRequest(db: any, clan: Clan, r: { uid: string; name:
     return fail('Gagal menerima (cek Rules Firebase sudah dipublish), coba lagi');
   }
 }
-export async function setRole(db: any, clan: Clan, uid: string, role: Role): Promise<R> {
+export async function setRole(db: any, clan: Clan, uid: string, role: Role, actor: Role, target: Role): Promise<R> {
   if (uid === clan.owner || role === 'leader') return fail('Peran Leader tidak bisa diubah di sini');
+  if (!canManage(actor, target) || !assignable(actor).includes(role)) return fail('Peranmu tidak punya izin untuk ini');
   try { await db.ref('clanMembers/' + clan.id + '/' + uid + '/role').set(role); return { ok: true, msg: 'Peran diubah ke ' + ROLES[role].label }; }
   catch { return fail('Gagal mengubah peran'); }
 }
-export async function kickMember(db: any, clan: Clan, uid: string): Promise<R> {
+export async function kickMember(db: any, clan: Clan, uid: string, actor: Role, target: Role): Promise<R> {
   if (uid === clan.owner) return fail('Leader tidak bisa dikeluarkan');
+  if (!canManage(actor, target)) return fail('Peranmu tidak punya izin untuk ini');
   clearClanTagCache();
   try {
     await db.ref('clanMembers/' + clan.id + '/' + uid).remove();
@@ -311,8 +320,8 @@ export async function leaveClan(db: any, uid: string, clan: Clan): Promise<R> {
       const ms = (await loadMembers(db, clan.id)).filter((m) => m.uid !== uid);
       if (ms.length) {
         const heir = ms.sort((a, b) => b.donated - a.donated)[0];
+        await db.ref('clanMembers/' + clan.id + '/' + heir.uid + '/role').set('leader'); // dulu, selagi masih Leader
         await db.ref('clans/' + clan.id + '/owner').set(heir.uid);
-        await db.ref('clanMembers/' + clan.id + '/' + heir.uid + '/role').set('leader');
       } else {
         await db.ref('clanMembers/' + clan.id + '/' + uid).remove();
         await db.ref('userClan/' + uid).remove();
@@ -378,7 +387,7 @@ export async function saveSettings(db: any, id: string, s: { announce: string; j
   try {
     const up: any = { announce: s.announce.slice(0, 600), join: s.join, minLevel: Math.max(1, Math.min(9999, Math.floor(s.minLevel) || 1)) };
     if (typeof s.pin === 'string') { up.pin = s.pin.slice(0, 200); up.pinBy = s.pin ? String(s.pinBy || '').slice(0, 40) : ''; }
-    await db.ref('clans/' + id).update(up);
+    for (const k of Object.keys(up)) await db.ref('clans/' + id + '/' + k).set(up[k]); // per kolom, supaya Vice Leader juga lolos Rules
     return { ok: true, msg: 'Pengaturan tersimpan' };
   } catch { return fail('Gagal menyimpan'); }
 }
@@ -437,8 +446,8 @@ function rollRarity(pityL: number, pityM: number, forceRare: boolean): Rarity {
   return res;
 }
 
-export async function pullGacha(db: any, clan: Clan, me: Me, kind: GachaKind, n: 1 | 10): Promise<R & { pulls?: Pull[]; treasury?: number; state?: GachaState }> {
-  if (clan.owner !== me.uid) return fail('Hanya Leader yang bisa pull gacha');
+export async function pullGacha(db: any, clan: Clan, me: Me, kind: GachaKind, n: 1 | 10, role: Role): Promise<R & { pulls?: Pull[]; treasury?: number; state?: GachaState }> {
+  if (!canGacha(role)) return fail('Hanya Leader dan Vice Leader yang bisa pull gacha');
   const cost = n === 10 ? GACHA_COST.ten : GACHA_COST.one;
   const sp = await db.ref('clans/' + clan.id + '/treasury').transaction((cur: any) => (typeof cur !== 'number' ? cur : cur >= cost ? cur - cost : undefined));
   if (!sp.committed) return fail('Treasury clan kurang (butuh ' + nf(cost) + ')');
@@ -474,7 +483,8 @@ export async function pullGacha(db: any, clan: Clan, me: Me, kind: GachaKind, n:
   }
 }
 
-export async function applyLook(db: any, clan: Clan, kind: GachaKind, k: number): Promise<R> {
+export async function applyLook(db: any, clan: Clan, kind: GachaKind, k: number, role: Role): Promise<R> {
+  if (!canGacha(role)) return fail('Hanya Leader dan Vice Leader yang bisa mengganti');
   try { await db.ref('clans/' + clan.id + '/' + kind).set(k); clearClanTagCache(); return { ok: true, msg: kind === 'emblem' ? 'Emblem dipakai' : 'Warna dipakai' }; }
   catch { return fail('Gagal memakai, coba lagi'); }
 }
