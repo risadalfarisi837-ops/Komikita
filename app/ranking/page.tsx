@@ -184,7 +184,7 @@ function LvPill({ e, size = 3.1 }: { e?: Extra; size?: number }) {
   return <TierPill tier={tier} text={text} fontSize={F(size, 11)} iconSize={13} style={{ flex: '0 0 auto' }} />;
 }
 
-// ───────────────────────── podium \"The Big 3\" ─────────────────────────
+// ───────────────────────── podium "The Big 3" ─────────────────────────
 const DOTS: [number, number][] = [[69, 3.5], [64.8, 12], [78.6, 31.5], [83.8, 80], [93, 58], [96.5, 40], [51, 68], [8, 20], [22, 46], [12, 62]];
 
 const POD = {
@@ -212,7 +212,7 @@ function PodiumCol({ it, pos, chip, board, ex, favs, onFav }: { it?: Item; pos: 
           <Link href={`/user?uid=${r.uid}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', color: 'inherit', textDecoration: 'none' }}>
             <div style={{ position: 'relative', marginTop: pos === 1 ? U(4) : 0 }}>
               <Ava name={nm} photo={ex?.photoURL || r.photo} size={U(c.avD)} ring={c.ring} ringW={U(pos === 1 ? 1 : 0.8)} borderKey={ex?.activeBorder} />
-              {pos === 1 && <div style={{ position: 'absolute', top: U(-4.6), left: '50%', width: U(7.6), transform: 'translateX(-50%)', zIndex: 3 }}><CrownGem w=\"100%\" /></div>}
+              {pos === 1 && <div style={{ position: 'absolute', top: U(-4.6), left: '50%', width: U(7.6), transform: 'translateX(-50%)', zIndex: 3 }}><CrownGem w="100%" /></div>}
             </div>
             <div style={{ marginTop: U(2), width: '100%' }}><NameLine name={nm} ex={ex} size={F(c.nameSz, 12)} weight={700} center /></div>
             <div style={{ marginTop: U(0.4), fontSize: F(3.2, 11), fontWeight: 500, color: MUTED, whiteSpace: 'nowrap' }}>{formatShortId(ex?.shortId, r.uid)}</div>
