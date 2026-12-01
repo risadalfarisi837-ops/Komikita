@@ -123,11 +123,46 @@ export function npcHeadH(name?: string): number {
   return id ? NPC_SPRITES[id].h * NPC_SPRITES[id].u : 21;
 }
 
-/** gambar sprite NPC; (x, y) = tengah kaki */
-export function drawNpcSprite(ctx: CanvasRenderingContext2D, id: string, x: number, y: number) {
+/**
+ * gambar sprite NPC dengan animasi idle; (x, y) = tengah kaki.
+ * t = waktu (detik). Tanpa t -> gambar statis seperti dulu.
+ * Animasi (semuanya per-piksel supaya tetap gaya pixel art):
+ *  - napas: badan + kepala naik 1 piksel dunia secara berkala (kaki diam, badan melar)
+ *  - kepala menoleh kiri/kanan sebentar tiap beberapa detik
+ */
+export function drawNpcSprite(ctx: CanvasRenderingContext2D, id: string, x: number, y: number, t?: number) {
   const s = NPC_SPRITES[id];
+  const src = canvasFor(id);
   const was = ctx.imageSmoothingEnabled;
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(canvasFor(id), Math.round(x - (s.w * s.u) / 2), Math.round(y - s.h * s.u), s.w * s.u, s.h * s.u);
+  const W = s.w * s.u;
+  const H = s.h * s.u;
+  const left = Math.round(x - W / 2);
+  const bottom = Math.round(y);
+  if (t === undefined) {
+    ctx.drawImage(src, left, bottom - H, W, H);
+    ctx.imageSmoothingEnabled = was;
+    return;
+  }
+  const ph = (x * 0.173 + y * 0.291) % 6.28; // tiap NPC beda fase
+  // napas: siklus ~2.6 dtk, naik 1px selama separuh siklus
+  const b = Math.sin(t * 2.4 + ph) > 0.15 ? 1 : 0;
+  // menoleh: tiap ~5 dtk, geser kepala 1px ke kiri / kanan selama ~0.7 dtk
+  const cyc = (t + ph) % 5.2;
+  const look = cyc > 2.2 && cyc < 2.9 ? -1 : cyc > 4.1 && cyc < 4.8 ? 1 : 0;
+
+  const headEnd = Math.round(s.h * 0.44);  // baris 0..headEnd = kepala
+  const legStart = Math.round(s.h * 0.64); // baris legStart..h = kaki (diam)
+  const dh = headEnd * s.u;
+  const dt = (legStart - headEnd) * s.u;
+  const dl = (s.h - legStart) * s.u;
+  const legTop = bottom - dl;
+  const torsoTop = legTop - dt - b;
+  // kaki (diam)
+  ctx.drawImage(src, 0, legStart, s.w, s.h - legStart, left, legTop, W, dl);
+  // badan (melar 1px saat napas)
+  ctx.drawImage(src, 0, headEnd, s.w, legStart - headEnd, left, torsoTop, W, dt + b);
+  // kepala (naik + menoleh)
+  ctx.drawImage(src, 0, 0, s.w, headEnd, left + look, torsoTop - dh, W, dh);
   ctx.imageSmoothingEnabled = was;
 }

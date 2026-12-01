@@ -2917,9 +2917,12 @@ function pixText(ctx: CanvasRenderingContext2D, text: string, x: number, y: numb
   }
 }
 
-function shopRaw(ctx: CanvasRenderingContext2D, p: Prop, t: number) {
+function shopRaw(ctx: CanvasRenderingContext2D, p: Prop, t: number, part: 'all' | 'back' | 'front' = 'all') {
+  const doBack = part !== 'front';
+  const doFront = part !== 'back';
   const X = p.x * TILE;
   const Y = p.y * TILE; // area 64x48
+  if (doBack) {
   ell(ctx, X + 32, Y + 46, 31, 3, 'rgba(0,20,10,0.28)');
   // dinding belakang
   R(ctx, X + 3, Y + 14, 58, 26, '#a9743f');
@@ -2933,8 +2936,10 @@ function shopRaw(ctx: CanvasRenderingContext2D, p: Prop, t: number) {
   R(ctx, X + 42, Y + 22, 14, 1, '#5e3b1a');
   R(ctx, X + 44, Y + 18, 3, 4, '#f5c451');
   R(ctx, X + 49, Y + 19, 3, 3, '#7dd87a');
-  // penjual di balik meja
-  drawNpcSprite(ctx, 'pinku', X + 32, Y + 34);
+  }
+  // penjual di balik meja (animasi: digambar langsung, bukan di cache)
+  if (part === 'all') drawNpcSprite(ctx, 'pinku', X + 32, Y + 34, t);
+  if (doFront) {
   // meja
   R(ctx, X + 4, Y + 33, 56, 9, '#8b5a2b');
   R(ctx, X + 4, Y + 33, 56, 2, '#d9a066');
@@ -2969,6 +2974,7 @@ function shopRaw(ctx: CanvasRenderingContext2D, p: Prop, t: number) {
   pixText(ctx, 'TOKO', X + 24, Y - 5, '#5a3a1c');
   // lentera kedip
   R(ctx, X + 1, Y + 20, 3, 4, Math.sin(t * 6) > 0 ? '#ffd86b' : '#ffc23d');
+  }
 }
 
 
@@ -3269,12 +3275,16 @@ export function drawUmbrella(ctx: CanvasRenderingContext2D, p: Prop) { drawBaked
 export function drawRock(ctx: CanvasRenderingContext2D, p: Prop) { drawBaked(ctx, p, p.v > 0.5 ? 'rockB' : 'rock', [48, 64, 16, 32], rockRaw); }
 export function drawNpc(ctx: CanvasRenderingContext2D, p: Prop, t: number) {
   const sid = p.name ? NPC_BY_NAME[p.name] : undefined;
-  if (sid) { drawNpcSprite(ctx, sid, p.x * TILE + 8, p.y * TILE + 15); return; }
+  if (sid) { drawNpcSprite(ctx, sid, p.x * TILE + 8, p.y * TILE + 15, t); return; }
   drawBaked(ctx, p, 'npc', [64, 96, 16, 48], (c, q) => npcRaw(c, q, t));
 }
 export function drawShop(ctx: CanvasRenderingContext2D, p: Prop, t: number) {
   if (!ART_FX.bake) { shopRaw(ctx, p, t); return; }
-  blit(ctx, p, bakeLayers('shop', [96, 96, 16, 32], p, [(c, q) => shopRaw(c, q, 0)], true)[0]);
+  // 2 lapis: belakang (dinding, rak) -> Pinku animasi -> depan (meja, tenda, papan)
+  const [back, front] = bakeLayers('shop2', [96, 96, 16, 32], p, [(c, q) => shopRaw(c, q, 0, 'back'), (c, q) => shopRaw(c, q, 0, 'front')], true);
+  blit(ctx, p, back);
+  drawNpcSprite(ctx, 'pinku', p.x * TILE + 32, p.y * TILE + 34, t);
+  blit(ctx, p, front);
   // lentera kedip (digambar langsung di atas hasil cache)
   R(ctx, p.x * TILE + 1, p.y * TILE + 20, 3, 4, Math.sin(t * 6) > 0 ? '#ffd86b' : '#ffc23d');
 }
