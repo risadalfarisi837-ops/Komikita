@@ -8,7 +8,7 @@ import { MAX_LEVEL, RARITY, RODS, SPECIES, SPECIES_BY_ID, TITLES, formatNum, for
 import type { BagItem } from '@/lib/fishing';
 import { FISH_H, FISH_W, drawFish, drawPlayer } from './art';
 import type { Dir } from './art';
-import { HATS, HAT_COLORS, HAIRS, LIMITED_OUTFITS, PANTS, SHIRTS, SKINS, TOPS, palFromOutfit, randomOutfit, titleOf, displayTitle } from './outfit';
+import { HATS, HAT_COLORS, HAIRS, HAIR_STYLES, LIMITED_OUTFITS, PANTS, SHIRTS, SKINS, TOPS, palFromOutfit, randomOutfit, titleOf, displayTitle } from './outfit';
 import type { Outfit } from './outfit';
 import { ICONS, ICON_PAL } from './bookIcons';
 import { bookStats } from './FishBook';
@@ -44,12 +44,14 @@ interface Props {
   /** Tombol Up Stats: kalau ada titik merah menandakan ada poin yang belum dipakai. */
   onUpStats?: () => void;
   upStatsNew?: boolean;
+  /** Bonus dari gaya yang dipakai (tampil sebagai 3 chip di bawah nama di Lemari); kosong = chip disembunyikan. */
+  bonus?: { luck: number; xp: number; gem: number };
   onSave: (o: Outfit) => void;
   onClose: () => void;
 }
 
 type View = 'profil' | 'lemari' | 'title';
-type Tab = 'tubuh' | 'baju' | 'topi';
+type Tab = 'tubuh' | 'baju' | 'topi' | 'kacamata' | 'punggung' | 'pet';
 
 const BROWN = '#5a3b1e';
 const EDGE = '#ead9b0';
@@ -137,6 +139,27 @@ function ItemIcon({ kind, color, size, dim }: { kind: IconKind; color: string; s
   return <canvas ref={ref} width={16} height={16} style={{ width: size, height: size, imageRendering: 'pixelated', display: 'block', opacity: dim ? 0.4 : 1 }} />;
 }
 
+
+// Pratinjau kepala (arah depan) dengan gaya rambut tertentu, digambar dengan mesin karakter yang sama.
+function HeadThumb({ outfit, k }: { outfit: Outfit; k: number }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = ref.current;
+    const ctx = c?.getContext('2d');
+    if (!c || !ctx) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.imageSmoothingEnabled = false;
+    drawPlayer(ctx, 20, 33, 'down', false, 0, false, 0, palFromOutfit(outfit));
+  }, [outfit]);
+  // kepala ada di sekitar x 8..32, y 7..21 pada kanvas 40x40
+  return (
+    <div style={{ width: 24 * k, height: 15 * k, overflow: 'hidden', position: 'relative', flex: 'none' }}>
+      <canvas ref={ref} width={40} height={40} style={{ position: 'absolute', left: -8 * k, top: -7 * k, width: 40 * k, height: 40 * k, imageRendering: 'pixelated' }} />
+    </div>
+  );
+}
+
 export default function ProfileModal(p: Props) {
   const { px, font } = p;
   const [view, setView] = useState<View>('profil');
@@ -202,7 +225,6 @@ export default function ProfileModal(p: Props) {
   };
   const count = (list: { lv: number }[]) => <span style={{ fontSize: px(14), fontWeight: 800, opacity: 0.7 }}>{list.filter((x) => open(x.lv)).length}/{list.length}</span>;
 
-  const tabs: [Tab, string, string][] = [['tubuh', '🙂', 'Tubuh'], ['baju', '👕', 'Baju'], ['topi', '👒', 'Topi']];
 
   const header = (icon: ReactNode, text: string, back: () => void) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: px(16), background: 'linear-gradient(180deg,#3d8ef2,#2069d2)', padding: `${px(6)}px ${px(14)}px`, boxShadow: '0 3px 0 #1559b8', position: 'relative', zIndex: 2 }}>
@@ -497,38 +519,121 @@ export default function ProfileModal(p: Props) {
   }
 
   // ================= LEMARI =================
+  const LM_TABS: [Tab, ReactNode, string][] = [
+    ['tubuh', <span key="a" style={{ fontSize: px(26) }}>🙂</span>, 'Tubuh'],
+    ['baju', <span key="b" style={{ display: 'flex' }}><ItemIcon kind="kemeja" color="#2f9bd0" size={px(30)} dim={false} /></span>, 'Baju'],
+    ['topi', <span key="c" style={{ fontSize: px(26) }}>👒</span>, 'Topi'],
+    ['kacamata', <span key="d" style={{ fontSize: px(26) }}>🕶️</span>, 'Kacamata'],
+    ['punggung', <span key="e" style={{ fontSize: px(26) }}>🪽</span>, 'Punggung'],
+    ['pet', <span key="f" style={{ fontSize: px(26) }}>🐾</span>, 'Pet'],
+  ];
+  const RAR_COL: Record<string, string> = { Common: '#4d5d78', Rare: '#2468c8', Epic: '#7c4fd0' };
+  const tileBox = (on: boolean, ok: boolean): CSSProperties => ({
+    position: 'relative', width: '100%', aspectRatio: '1 / 1', padding: 0, cursor: ok ? 'pointer' : 'default', fontFamily: 'inherit',
+    display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', borderRadius: px(18),
+    border: `${px(on ? 4 : 3)}px solid ${on ? '#0f4a9a' : '#ead9b0'}`,
+    background: on ? '#e4f0ff' : ok ? '#fffdf6' : '#e3d9c6',
+    boxShadow: on ? 'none' : `0 ${px(3)}px 0 #e6d3a2`,
+  });
+  const checkBadge = (
+    <span style={{ position: 'absolute', top: px(-6), right: px(-6), width: px(26), height: px(26), borderRadius: '50%', background: '#2f8f3f', color: '#fff', border: `${px(2)}px solid #fff`, boxSizing: 'border-box', fontSize: px(15), fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>✓</span>
+  );
+  const lockBadge = (
+    <span style={{ position: 'absolute', right: px(5), bottom: px(4), fontSize: px(13) }} title="Terkunci">🔒</span>
+  );
+  const lmGrid = (kids: ReactNode) => <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: px(10) }}>{kids}</div>;
+  const lmLabel = (t: string, right?: ReactNode) => (
+    <div style={{ display: 'flex', alignItems: 'center', margin: `${px(12)}px 0 ${px(8)}px`, fontSize: px(16), fontWeight: 800, color: '#7a6446' }}>
+      <span style={{ flex: 1 }}>{t}</span>{right}
+    </div>
+  );
+  const cnt = (list: { lv: number }[]) => <span style={{ fontSize: px(14), fontWeight: 800, color: '#9a8260' }}>{list.filter((x) => open(x.lv)).length}/{list.length}</span>;
+  const colorTile = (key: string, color: string, on: boolean, need: number, pick: () => void) => {
+    const ok = open(need);
+    return (
+      <button key={key} onClick={() => { if (ok) pick(); }} aria-label={ok ? 'Pilih' : `Terkunci, butuh level ${need}`} style={tileBox(on, ok)}>
+        <span style={{ width: '40%', aspectRatio: '1 / 1', borderRadius: '50%', background: color, border: `${px(2.5)}px solid rgba(0,0,0,.22)`, boxShadow: 'inset 0 -3px 0 rgba(0,0,0,.12)', opacity: ok ? 1 : 0.4 }} />
+        {on && checkBadge}
+        {!ok && lockBadge}
+      </button>
+    );
+  };
+  const curStyle = HAIR_STYLES[o.hs] ?? HAIR_STYLES[0];
+  const soon = (t: string) => (
+    <div style={{ ...card, padding: px(24), textAlign: 'center', fontWeight: 800, fontSize: px(17), color: '#8a6d4a', marginTop: px(6) }}>{t} segera hadir</div>
+  );
+  const bonusChip = (icon: ReactNode, v: string) => (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: px(4), background: '#dfeaf6', borderRadius: 99, padding: `${px(3)}px ${px(9)}px`, fontWeight: 800, fontSize: px(13), color: '#1d6b3a', whiteSpace: 'nowrap' }}>{icon}{v}</span>
+  );
+  const lmScroll = `.lm-scroll{scrollbar-width:thin;scrollbar-color:#cdbb92 transparent}.lm-scroll::-webkit-scrollbar{width:${px(8)}px}.lm-scroll::-webkit-scrollbar-thumb{background:#cdbb92;border-radius:99px}.lm-scroll::-webkit-scrollbar-track{background:transparent}`;
+
   return shell(
-    header('👕', 'Lemari', () => setView('profil')),
+    header(<ItemIcon kind="kemeja" color="#2f9bd0" size={px(32)} dim={false} />, 'Lemari', () => setView('profil')),
     <>
-      <div style={{ ...card, width: px(130), flex: 'none', padding: px(8), display: 'flex', flexDirection: 'column', gap: px(8) }}>
-        {tabs.map(([k, ic, t]) => (
-          <button key={k} onClick={() => setTab(k)} style={{ ...btn(tab === k), justifyContent: 'flex-start', padding: `${px(10)}px ${px(10)}px` }}><span style={{ fontSize: px(20) }}>{ic}</span>{t}</button>
-        ))}
+      <style>{lmScroll}</style>
+      {/* sidebar tab */}
+      <div style={{ ...card, width: '17.4%', flex: 'none', padding: px(8), display: 'flex', flexDirection: 'column', gap: px(4), borderRadius: px(22), overflowY: 'auto', boxShadow: 'none' }}>
+        {LM_TABS.map(([k, ic, t]) => {
+          const on = tab === k;
+          return (
+            <button key={k} onClick={() => setTab(k)} style={{ display: 'flex', alignItems: 'center', gap: px(12), flex: 1, minHeight: px(54), border: 0, cursor: 'pointer', fontFamily: 'inherit', fontWeight: 800, fontSize: px(18), borderRadius: px(16), padding: `0 ${px(12)}px`, textAlign: 'left',
+              background: on ? 'linear-gradient(180deg,#1a78e6,#0a56c2)' : 'transparent', color: on ? '#fff' : BROWN, boxShadow: on ? `0 ${px(4)}px 0 #083f8f` : 'none' }}>
+              <span style={{ width: px(34), display: 'flex', justifyContent: 'center', flex: 'none' }}>{ic}</span>{t}
+            </button>
+          );
+        })}
       </div>
-      <div style={{ ...card, width: px(230), flex: 'none', padding: px(12), display: 'flex', flexDirection: 'column', alignItems: 'center', gap: px(8) }}>
-        {stage}
+      {/* karakter */}
+      <div style={{ ...card, width: '25.4%', flex: 'none', padding: px(12), display: 'flex', flexDirection: 'column', alignItems: 'center', gap: px(8), borderRadius: px(22), background: 'linear-gradient(180deg,#fcf1d8,#f5e5bf)' }}>
+        <button onClick={rotate} aria-label="Putar karakter" style={{ flex: 1, minHeight: 0, width: '100%', border: 0, cursor: 'pointer', display: 'flex', justifyContent: 'center', alignItems: 'center', background: 'radial-gradient(ellipse 55% 45% at 50% 55%, rgba(255,200,170,.55), transparent 70%)' }}>
+          <Avatar outfit={o} dir={dir} scale={Math.max(2, Math.round(px(6)))} />
+        </button>
         <div style={{ fontSize: px(20), fontWeight: 800, textAlign: 'center', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</div>
-        <div style={{ fontSize: px(12), fontWeight: 700, opacity: 0.6 }}>Ketuk karakter untuk memutar</div>
-        <button onClick={() => p.onSave(randomOutfit(lv.level, p.dev, o))} style={{ ...btn(), width: '100%', marginTop: 'auto' }}>🎲 Cari gaya baru</button>
+        {p.bonus ? (
+          <div style={{ display: 'flex', gap: px(6), flexWrap: 'wrap', justifyContent: 'center' }}>
+            {bonusChip(<span style={{ fontSize: px(15) }}>🍀</span>, `+${p.bonus.luck}%`)}
+            {bonusChip(<span style={{ background: '#2f6fd0', color: '#fff', fontSize: px(9), fontWeight: 900, borderRadius: px(4), padding: `0 ${px(3)}px` }}>XP</span>, `+${p.bonus.xp}%`)}
+            {bonusChip(<span style={{ fontSize: px(14) }}>💎</span>, `+${p.bonus.gem}%`)}
+          </div>
+        ) : null}
+        <button onClick={() => p.onSave(randomOutfit(lv.level, p.dev, o))} style={{ ...btn(), width: '100%', padding: `${px(12)}px 0`, fontSize: px(17), borderRadius: px(16) }}>Cari gaya baru</button>
       </div>
-      <div style={{ flex: 1, minWidth: 0, overflowY: 'auto', paddingRight: px(6) }}>
+      {/* isi tab */}
+      <div className="lm-scroll" style={{ flex: 1, minWidth: 0, overflowY: 'auto', paddingRight: px(10) }}>
         {tab === 'tubuh' && (
           <>
-            {label('Warna kulit', count(SKINS))}
-            {grid(SKINS.map((s, i) => swatch('s' + i, s.c, o.skin === i, s.lv, () => set({ skin: i }))))}
-            {label('Warna rambut', count(HAIRS))}
-            {grid(HAIRS.map((s, i) => swatch('h' + i, s.c, o.hair === i, s.lv, () => set({ hair: i }))))}
+            {lmLabel('Warna kulit')}
+            {lmGrid(SKINS.map((s, i) => colorTile('s' + i, s.c, o.skin === i, s.lv, () => set({ skin: i }))))}
+            {lmLabel('Warna rambut', cnt(HAIRS))}
+            {lmGrid(HAIRS.map((s, i) => colorTile('h' + i, s.c, o.hair === i, s.lv, () => set({ hair: i }))))}
+            {lmLabel('Rambut cowok', cnt(HAIR_STYLES))}
+            {lmGrid(HAIR_STYLES.map((h, i) => {
+              const ok = open(h.lv);
+              const on = o.hs === i;
+              return (
+                <button key={h.n} onClick={() => { if (ok) set({ hs: i }); }} aria-label={ok ? h.n : `Terkunci, butuh level ${h.lv}`} style={tileBox(on, ok)}>
+                  <span style={{ opacity: ok ? 1 : 0.45, display: 'flex' }}><HeadThumb outfit={{ ...o, hs: i }} k={Math.max(2, Math.round(px(3.2)))} /></span>
+                  {on && checkBadge}
+                  {!ok && lockBadge}
+                </button>
+              );
+            }))}
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: px(10), margin: `${px(10)}px 0 ${px(14)}px`, fontWeight: 800, fontSize: px(17) }}>
+              <span>{curStyle.n}</span>
+              <span style={{ fontSize: px(14), color: RAR_COL[curStyle.r] }}>{curStyle.r}</span>
+              <span style={{ fontSize: px(15), color: '#2f8f3f' }}>✓ Dipakai</span>
+            </div>
           </>
         )}
         {tab === 'baju' && (
           <>
-            {label('Overall', count(SHIRTS))}
+            {lmLabel('Overall', cnt(SHIRTS))}
             {itemGrid(SHIRTS.map((s, i) => itemTile('o' + i, 'overall', s.c, o.shirt === i, s.lv, () => set({ shirt: i }))))}
-            {label('Kemeja', count(TOPS))}
+            {lmLabel('Kemeja', cnt(TOPS))}
             {itemGrid(TOPS.map((s, i) => itemTile('t' + i, 'kemeja', s.c, o.top === i, s.lv, () => set({ top: i }))))}
-            {label('Celana', count(PANTS))}
+            {lmLabel('Celana', cnt(PANTS))}
             {itemGrid(PANTS.map((s, i) => itemTile('c' + i, 'celana', s.c, o.pants === i, s.lv, () => set({ pants: i }))))}
-            {label('Baju Limited', <span style={{ fontSize: px(13), opacity: 0.6 }}>dari Gacha Baju Limited</span>)}
+            {lmLabel('Baju Limited', <span style={{ fontSize: px(13), color: '#9a8260' }}>dari Gacha Baju Limited</span>)}
             <div style={{ display: 'flex', gap: px(10), flexWrap: 'wrap' }}>
               <button onClick={() => set({ limited: 0 })} style={btn(o.limited === 0)}>Lepas baju limited</button>
               {LIMITED_OUTFITS.map((l, i) => {
@@ -543,7 +648,7 @@ export default function ProfileModal(p: Props) {
         )}
         {tab === 'topi' && (
           <>
-            {label('Model topi', count(HATS))}
+            {lmLabel('Model topi', cnt(HATS))}
             <div style={{ display: 'flex', gap: px(10), flexWrap: 'wrap' }}>
               {HATS.map((h, i) => {
                 const ok = open(h.lv);
@@ -552,12 +657,15 @@ export default function ProfileModal(p: Props) {
                 );
               })}
             </div>
-            {label('Warna topi', count(HAT_COLORS))}
+            {lmLabel('Warna topi', cnt(HAT_COLORS))}
             <div style={{ opacity: o.hat === 0 ? 0.45 : 1 }}>
-              {grid(HAT_COLORS.map((s, i) => swatch('k' + i, s.c, o.hatCol === i, s.lv, () => set({ hatCol: i }))))}
+              {lmGrid(HAT_COLORS.map((s, i) => colorTile('k' + i, s.c, o.hatCol === i, s.lv, () => set({ hatCol: i }))))}
             </div>
           </>
         )}
+        {tab === 'kacamata' && soon('Kacamata')}
+        {tab === 'punggung' && soon('Punggung')}
+        {tab === 'pet' && soon('Pet')}
       </div>
     </>,
   );

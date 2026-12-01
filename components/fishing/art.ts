@@ -1807,7 +1807,7 @@ export function drawRodPreview(ctx: CanvasRenderingContext2D, rodId: string) {
   R(ctx, g.tx + 2, by + 2, 3, 1, '#ffffff');
 }
 
-export interface Pal { skin: string; skinD: string; hair: string; shirt: string; shirtD: string; pants: string; boot: string; hat: string; hatD: string; band: string; cap?: boolean; nohat?: boolean; top?: string; fx?: 'night' | 'flame'; ltd?: 'night' | 'flame' }
+export interface Pal { hs?: number; skin: string; skinD: string; hair: string; shirt: string; shirtD: string; pants: string; boot: string; hat: string; hatD: string; band: string; cap?: boolean; nohat?: boolean; top?: string; fx?: 'night' | 'flame'; ltd?: 'night' | 'flame' }
 export const PAL_PLAYER: Pal = { skin: '#fbd5bb', skinD: '#e6a98c', hair: '#6b4426', shirt: '#2f6fd0', shirtD: '#234f96', pants: '#2b4375', boot: '#6a4426', hat: '#2b4375', hatD: '#1b2c52', band: '#f0c75a', nohat: true, top: '#f6eee0' };
 export const PAL_BAYU: Pal = { skin: '#e2b48a', skinD: '#c4936a', hair: '#d9d6cf', shirt: '#6b9a4e', shirtD: '#527a3a', pants: '#c8a96a', boot: '#6b4a2a', hat: '#ead69a', hatD: '#c9b06a', band: '#8a5a2b' };
 

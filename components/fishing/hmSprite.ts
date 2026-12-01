@@ -713,12 +713,70 @@ function drawHat(c: CanvasRenderingContext2D, pal: Pal, kind: Kind, mirror: bool
   }
 }
 
+
+// ---- Gaya rambut cowok (Lemari > Tubuh) ----
+// 0 = Acak (asli sprite), 1 = Rapi (jumbai dibuang), 2 = Cepak (jidat terlihat), 3 = Jabrik (rapi + duri di atas).
+// Dibuat dengan mengubah peta piksel kepala (huruf H/I/J/K = rambut) sebelum digambar, jadi ikut semua arah & frame jalan.
+const HAIR_CH = 'HIJK';
+export function hairVariant(rows: string[], kind: Kind, hs: number): string[] {
+  if (!hs) return rows;
+  const g = rows.map((r) => r.split(''));
+  const H = g.length, W = g[0].length;
+  const faceY = kind === 'up' ? 17 : 13; // mulai baris ini ke bawah bukan rambut kepala lagi
+  const hair = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && HAIR_CH.includes(g[y][x]);
+  const rowSpan = (y: number): [number, number, number] => {
+    let l = -1, r = -1, n = 0;
+    for (let x = 0; x < W; x++) if (hair(x, y)) { if (l < 0) l = x; r = x; n++; }
+    return [l, r, n];
+  };
+  const topRow = () => { for (let y = 0; y < faceY; y++) if (rowSpan(y)[2] > 0) return y; return 0; };
+  // rapi: buang duri di puncak & jumbai lepas
+  const tidy = () => {
+    const t0 = topRow();
+    for (let y = t0; y <= t0 + 3 && y < faceY; y++) if (rowSpan(y)[2] <= 6) for (let x = 0; x < W; x++) if (hair(x, y)) g[y][x] = '.';
+    for (let pass = 0; pass < 2; pass++) {
+      const kill: [number, number][] = [];
+      for (let y = 0; y < faceY; y++) for (let x = 0; x < W; x++) {
+        if (!hair(x, y)) continue;
+        const nb = (hair(x - 1, y) ? 1 : 0) + (hair(x + 1, y) ? 1 : 0) + (hair(x, y - 1) ? 1 : 0) + (hair(x, y + 1) ? 1 : 0);
+        const rim = g[y][x] === 'K' && (!hair(x - 1, y) || !hair(x + 1, y)); // jumbai terang di tepi siluet
+        if (nb <= 1 || rim) kill.push([x, y]);
+      }
+      kill.forEach(([x, y]) => { g[y][x] = '.'; });
+    }
+  };
+  tidy();
+  if (hs === 2 && kind !== 'up') {
+    const t0 = topRow();
+    for (let y = t0 + 6; y < faceY; y++) {
+      const [l, r] = rowSpan(y);
+      if (l < 0) continue;
+      for (let x = l; x <= r; x++) {
+        if (!hair(x, y)) continue;
+        const outer = x < l + 2 || x > r - 2;
+        const backOfHead = kind === 'side' && x < 14;
+        if (outer || backOfHead) continue;
+        g[y][x] = 's';
+      }
+    }
+  } else if (hs === 3) {
+    const t0 = topRow();
+    const [l, r] = rowSpan(t0 + 1);
+    let i = 0;
+    for (let x = l + 1; x <= r - 1; x += 3, i++) {
+      const hgt = i % 2 === 0 ? 2 : 1;
+      for (let k = 1; k <= hgt; k++) if (t0 - k >= 0) g[t0 - k][x] = k === hgt ? 'K' : 'J';
+    }
+  }
+  return g.map((r) => r.join(''));
+}
+
 interface Built { upper: HTMLCanvasElement; lower: HTMLCanvasElement }
 const cache = new Map<string, Built>();
 
 function build(pal: Pal, kind: Kind, mirror: boolean, frame: number, armsUp: boolean): Built {
   const col = colorsFor(pal);
-  const rows = FRAMES[kind][frame];
+  const rows = hairVariant(FRAMES[kind][frame], kind, pal.hs || 0);
   const flip = kind === 'side' && mirror; // sprite samping asli menghadap kanan -> cermin jadi menghadap kiri
   const up = mk(SW, TOP + CUT), lo = mk(SW, SH - (CUT - OVL));
   const cu = up.getContext('2d') as CanvasRenderingContext2D, cl = lo.getContext('2d') as CanvasRenderingContext2D;
@@ -753,7 +811,7 @@ export function drawHmBody(ctx: CanvasRenderingContext2D, ox: number, oy: number
   const mirror = kind === 'side';
   // fase jalan 0..3 (satu siklus langkah = 0.64 detik): 0 & 2 diam, 1 & 3 melangkah (urutan frame seperti referensi)
   const ph = moving ? Math.floor((((step % 0.64) + 0.64) % 0.64) / 0.64 * 4) % 4 : 0;
-  const key = [kind, mirror ? 1 : 0, ph, armsUp ? 1 : 0, pal.hair, pal.skin, pal.skinD, pal.shirt, pal.ltd || '', pal.nohat ? 1 : 0, pal.cap ? 1 : 0, pal.hat, pal.hatD, pal.band].join('|');
+  const key = [kind, mirror ? 1 : 0, ph, armsUp ? 1 : 0, pal.hair, pal.hs || 0, pal.skin, pal.skinD, pal.shirt, pal.ltd || '', pal.nohat ? 1 : 0, pal.cap ? 1 : 0, pal.hat, pal.hatD, pal.band].join('|');
   let b = cache.get(key);
   if (!b) { b = build(pal, kind, mirror, ph, armsUp); cache.set(key, b); }
   // badan atas naik-turun pelan (napas saat diam, hentakan saat jalan); kaki tetap menapak
