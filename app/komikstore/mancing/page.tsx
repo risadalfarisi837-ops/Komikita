@@ -9,7 +9,7 @@ import FishingLobby from '@/components/fishing/FishingLobby';
 import FishLoading from '@/components/fishing/FishLoading';
 import { MAIN_ROOM, islandName } from '@/lib/fishingIslands';
 import {
-  DEFAULT_ROD, GACHA_DUPLICATE_REFUND, GACHA_PITY, GACHA_PRICE, ROD_MAX_LV, RODS_BY_ID, SPECIES_BY_ID, clampRodLv, fishPrice, rodAt, rodUpgradeCost, rollGacha, nextPity, sanitizeBag, sanitizeBaits, sanitizeRodLv, sanitizeRods,
+  BAG_MAX, DEFAULT_ROD, GACHA_DUPLICATE_REFUND, GACHA_PITY, GACHA_PRICE, ROD_MAX_LV, RODS_BY_ID, SPECIES_BY_ID, clampRodLv, fishPrice, rodAt, rodUpgradeCost, rollGacha, nextPity, sanitizeBag, sanitizeBaits, sanitizeRodLv, sanitizeRods,
 } from '@/lib/fishing';
 import type { BagItem, Rarity, Rod } from '@/lib/fishing';
 import { DEFAULT_OUTFIT, sanitizeOutfit } from '@/components/fishing/outfit';
@@ -37,6 +37,8 @@ export default function MancingPage() {
   const [xp, setXp] = useState(0);
   const [outfit, setOutfit] = useState<Outfit>(DEFAULT_OUTFIT);
   const [bag, setBagState] = useState<BagItem[]>([]);
+  const [tank, setTank] = useState<BagItem[]>([]); // ikan di akuarium Rumahku (maks 6)
+  const tankRef = useRef<BagItem[]>([]);
   const [err, setErr] = useState('');
   const [limited, setLimited] = useState<{ owned: string[]; pity: number }>({ owned: [], pity: 0 });
   const limitedRef = useRef<{ owned: string[]; pity: number; items: Record<string, number> }>({ owned: [], pity: 0, items: {} });
@@ -119,6 +121,7 @@ export default function MancingPage() {
           setXp(fx);
           setOutfit(sanitizeOutfit(v.fishing?.outfit));
           setBag(sanitizeBag(v.fishing?.bag));
+          { const tk = sanitizeBag(v.fishing?.tank).slice(0, 6); tankRef.current = tk; setTank(tk); }
           const owned = sanitizeRods(v.fishing?.rods);
           setRods(owned);
           setRodLv(sanitizeRodLv(v.fishing?.rodLv));
@@ -226,6 +229,33 @@ export default function MancingPage() {
     setXp(nx);
     if (!uid.current || !fb.current) return;
     fb.current.db.ref('users/' + uid.current + '/fishing').update({ xp: nx }).catch(() => warn('XP belum tersimpan'));
+  }, [warn]);
+
+  // Rumahku: pindahkan ikan tas <-> akuarium (satu update, jadi ikan tidak bisa dobel)
+  const onTankMove = useCallback(async (act: 'put' | 'take', id: string): Promise<'ok' | 'penuh' | 'gagal'> => {
+    if (!uid.current || !fb.current) return 'gagal';
+    const bagNow = bagRef.current, tankNow = tankRef.current;
+    let nb = bagNow, nt = tankNow;
+    if (act === 'put') {
+      const it = bagNow.find((b) => b.id === id);
+      if (!it) return 'gagal';
+      if (tankNow.length >= 6) return 'penuh';
+      nb = bagNow.filter((b) => b.id !== id); nt = [...tankNow, it];
+    } else {
+      const it = tankNow.find((b) => b.id === id);
+      if (!it) return 'gagal';
+      if (bagNow.length >= BAG_MAX) return 'penuh';
+      nt = tankNow.filter((b) => b.id !== id); nb = [...bagNow, it];
+    }
+    setBag(nb); tankRef.current = nt; setTank(nt);
+    try {
+      await fb.current.db.ref('users/' + uid.current + '/fishing').update({ bag: nb, tank: nt });
+      return 'ok';
+    } catch {
+      setBag(bagNow); tankRef.current = tankNow; setTank(tankNow);
+      warn('Gagal menyimpan akuarium');
+      return 'gagal';
+    }
   }, [warn]);
 
   // return: Crystal yang didapat, atau -1 kalau belum login
@@ -696,7 +726,7 @@ export default function MancingPage() {
       <FishingGame
         name={name} photo={photo} crystal={crystal} gems={gems} onTopUp={onTopUp} onTopUpPoll={onTopUpPoll} onTopUpPaid={refreshWallet} onPromoPaid={refreshWallet} freeBaitClaimed={freeBaitDay !== dayKey()} baits={baits} onClaimBait={onClaimBait} promoBought={promoBought} onOpenLimited={onOpenLimited} limitedPity={limited.pity} onOpenRodBanner={onOpenRodBanner} rodBannerPity={rodBannerPity} onOpenNatal={onOpenNatal} natalPity={natal.pity} natalOwned={natal.owned} onOpenGaya={onOpenGaya} gayaPity={gaya.pity} gayaOwned={gaya.owned} limitedOwned={limited.owned} xp={xp} bag={bag}
         rods={rods} equippedRod={equippedRod} rodLv={rodLv} onUpgradeRod={onUpgradeRod} dev={isDev} role={nameRole} onDevGive={onDevGive} onDevPity={onDevPity}
-        onCatch={onCatch} onSetXp={onSetXp} outfit={outfit} onSaveOutfit={onSaveOutfit} onSell={onSell} onBuyRod={onBuyRod} onEquipRod={onEquipRod} onGacha={onGacha}
+        onCatch={onCatch} onSetXp={onSetXp} outfit={outfit} onSaveOutfit={onSaveOutfit} onSell={onSell} tank={tank} onTankMove={onTankMove} onBuyRod={onBuyRod} onEquipRod={onEquipRod} onGacha={onGacha}
         room={room} pity={pity} caught={caught} best={best} bookClaimed={bookClaimed} onClaimBook={onClaimBook} starterClaimed={starter} onClaimStarter={onClaimStarter}
         onExit={() => router.push('/komikstore')}
       />

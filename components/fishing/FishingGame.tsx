@@ -19,6 +19,7 @@ import { BAITS as KBAITS } from '@/lib/fishing';
 import DevTools, { DevFab, EMPTY_STATS } from './DevTools';
 import FishBook from './FishBook';
 import ProfileModal from './ProfileModal';
+import RumahkuRoom from './RumahkuRoom';
 import { DEFAULT_OUTFIT, encodeOutfit, titleOf, roleLabel } from './outfit';
 import type { Outfit } from './outfit';
 import { startFishingNet } from '@/lib/fishingNet';
@@ -94,6 +95,8 @@ interface Props {
   onClaimBait?: () => Promise<boolean>;
   promoBought?: Record<string, number>;
   onPromoPaid?: () => void;
+  tank?: BagItem[]; // ikan di akuarium Rumahku
+  onTankMove?: (act: 'put' | 'take', id: string) => Promise<'ok' | 'penuh' | 'gagal'>;
   onExit: () => void;
   room?: string; // kode pulau dari lobi (kosong = pulau utama)
   dev?: boolean; // role Developer: buka Dev Tools (auto fishing dll)
@@ -513,6 +516,8 @@ export default function FishingGame(props: Props) {
   const [menuSeen, setMenuSeen] = useState(false);
   const [bagSort, setBagSort] = useState<'baru' | 'nilai'>('baru');
   const [menu2, setMenu2] = useState(false);
+  const [rumahku, setRumahku] = useState<null | { owner: string | null }>(null); // Rumahku: null = tertutup, owner null = rumah sendiri
+  const [islandList, setIslandList] = useState<{ id: string; name: string }[]>([]);
   // ---- Mode Developer (auto fishing dll) ----
   const [auto, setAuto] = useState(false);
   const autoRef = useRef(false);
@@ -731,7 +736,7 @@ export default function FishingGame(props: Props) {
           db, uid: u.uid, room: propsRef.current.room,
           getSelf: () => ({ role: cleanNameRole(propsRef.current.role), name: propsRef.current.name || u.displayName || 'Tamu', level: levelFromXp(propsRef.current.xp).level, rodId: propsRef.current.equippedRod, outfit: encodeOutfit(propsRef.current.outfit ?? DEFAULT_OUTFIT) }),
           getPose: () => (engineRef.current ? engineRef.current.netPose() : null),
-          onPlayers: (l) => { engineRef.current?.setRemotes(l); setOnline(l.length + 1); },
+          onPlayers: (l) => { engineRef.current?.setRemotes(l); setOnline(l.length + 1); setIslandList(l.map((r) => ({ id: r.id, name: String(r.name || '') }))); },
           onChat: (m) => { setChat((c) => [...c.slice(-19), { who: m.who, rl: m.rl, msg: m.msg, t: Date.now() }]); engineRef.current?.setBubble(m.mine ? 'me' : m.uid, m.msg); },
           onOffset: (ms) => engineRef.current?.setClockOffset(ms),
         });
@@ -1049,7 +1054,7 @@ export default function FishingGame(props: Props) {
         const soon = () => say('Fitur ini segera hadir');
         const go = (path: string) => () => { window.location.assign(path); };
         const items: { k: string; icon: string; label: string; act: () => void }[] = [
-          { k: 'rumahku', icon: 'rumahku', label: 'Rumahku', act: soon },
+          { k: 'rumahku', icon: 'rumahku', label: 'Rumahku', act: () => setRumahku({ owner: null }) },
           { k: 'clan', icon: 'clan', label: 'Clan', act: soon },
           { k: 'hadiah', icon: 'hadiah', label: 'Hadiah', act: () => say('Belum ada hadiah hari ini 🎁') },
           { k: 'buku', icon: 'buku', label: 'Buku', act: () => setBookOpen(true) },
@@ -1440,6 +1445,18 @@ export default function FishingGame(props: Props) {
             <button onClick={() => setMenuOpen(false)} style={{ borderRadius: px(12), border: 0, background: 'transparent', color: 'rgba(255,255,255,0.6)', fontFamily: HUD, fontWeight: 600, fontSize: px(14), padding: `${px(6)}px 0`, cursor: 'pointer' }}>Tutup</button>
           </div>
         </div>
+      )}
+
+      {/* Rumahku: rumah + akuarium */}
+      {rumahku && (
+        <RumahkuRoom
+          key={rumahku.owner ?? 'me'}
+          ownerUid={rumahku.owner} name={name || 'Tamu'} photo={photo} xp={xp} outfit={outfit}
+          bag={bag} tank={props.tank ?? []} onTankMove={props.onTankMove ?? (async () => 'gagal')}
+          islandPlayers={islandList} say={say}
+          onVisit={(uid) => setRumahku({ owner: uid === 'me' ? null : uid })}
+          onClose={() => setRumahku(null)}
+        />
       )}
 
       {/* Buku Koleksi */}
