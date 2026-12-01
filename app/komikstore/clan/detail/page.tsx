@@ -176,7 +176,7 @@ function DetailInner() {
   const doDonate = () => run(async () => {
     if (!mine) return;
     const { db } = await fb();
-    const r = await donate(db, meUid, clan, mine, Number(amt));
+    const r = await donate(db, meUid, clan, mine, Number(amt), isDev);
     say(r.msg || (r.ok ? 'Donasi berhasil' : 'Gagal donasi'));
     if (r.ok) {
       setClan({ ...clan, ...(r.clan || {}) });
@@ -403,13 +403,13 @@ function DetailInner() {
       )}
 
       <Sheet open={sheet === 'donasi'} onClose={() => setSheet('')} title="Donasi ke Clan">
-        <div style={{ fontSize: 14, color: MUTED, marginBottom: 12 }}>1 Crystal = 1 XP clan. Sisa batas hari ini: {nf(Math.max(0, DAILY_CAP - dAmt))}</div>
+        <div style={{ fontSize: 14, color: MUTED, marginBottom: 12 }}>1 Crystal = 1 XP clan. {isDev ? 'Developer: donasi tanpa batas harian' : 'Sisa batas hari ini: ' + nf(Math.max(0, DAILY_CAP - dAmt))}</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 10, marginBottom: 12 }}>
           {DONATE_STEPS.map((n) => (
             <button key={n} type="button" onClick={() => setAmt(String(n))} style={{ height: 48, borderRadius: 14, border: '1.5px solid ' + (amt === String(n) ? '#fff' : 'rgba(255,255,255,.14)'), background: '#17181c', color: '#fff', fontSize: 16, fontWeight: 800, fontFamily: 'inherit', cursor: 'pointer' }}>{nf(n)}</button>
           ))}
         </div>
-        <input value={amt} inputMode="numeric" onChange={(e) => setAmt(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="Jumlah Crystal" style={field} />
+        <input value={amt} inputMode="numeric" onChange={(e) => setAmt(e.target.value.replace(/\D/g, '').slice(0, isDev ? 9 : 6))} placeholder="Jumlah Crystal" style={field} />
         <button type="button" disabled={busy || !amt} onClick={doDonate} className="cl-tap" style={{ marginTop: 14, width: '100%', height: 56, borderRadius: 18, border: 0, background: BLUE, color: '#fff', fontSize: 18, fontWeight: 800, opacity: busy || !amt ? 0.55 : 1, fontFamily: 'inherit', cursor: 'pointer' }}>{busy ? 'Memproses...' : 'Donasi'}</button>
         <div style={{ textAlign: 'center', marginTop: 10, fontSize: 13, color: MUTED }}>Saldo kamu: {nf(crystal)} Crystal</div>
       </Sheet>

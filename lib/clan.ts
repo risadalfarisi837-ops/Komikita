@@ -294,12 +294,12 @@ export async function leaveClan(db: any, uid: string, clan: Clan): Promise<R> {
   } catch { return fail('Gagal keluar, coba lagi'); }
 }
 
-export async function donate(db: any, uid: string, clan: Clan, m: Member, amount: number): Promise<R & { clan?: Partial<Clan>; dAmt?: number }> {
+export async function donate(db: any, uid: string, clan: Clan, m: Member, amount: number, noCap = false): Promise<R & { clan?: Partial<Clan>; dAmt?: number }> {
   const today = dayKey();
   const already = m.dDay === today ? m.dAmt : 0;
   const amt = Math.floor(amount);
   if (!(amt > 0)) return fail('Isi jumlah donasi');
-  if (already + amt > DAILY_CAP) return fail('Batas donasi harian ' + nf(DAILY_CAP));
+  if (!noCap && already + amt > DAILY_CAP) return fail('Batas donasi harian ' + nf(DAILY_CAP));
   if (!(await spend(db, uid, amt))) return fail('Crystal kurang');
   try {
     const cx = await db.ref('clans/' + clan.id + '/xp').transaction((cur: any) => (typeof cur === 'number' ? cur : 0) + amt);
