@@ -37,19 +37,23 @@ const PINK = '#FF5C9A';
 const ACCENT_BLUE = '#2E6BE6';
 
 // ───────────────────────── papan & tema ─────────────────────────
-type BoardId = 'reader' | 'premium';
-type Chip = 'xp' | 'level' | 'premium';
+type BoardId = 'reader' | 'premium' | 'charisma';
+type Chip = 'level' | 'premium' | 'charisma';
 type Theme = { id: BoardId; title: string; accent: string; accentText: string; cardBg: string; cardBorder: string; rowRing: string; rowGlow: string };
 const THEMES: Record<BoardId, Theme> = {
   reader: { id: 'reader', title: 'Top Pembaca', accent: '#35D6EE', accentText: '#062B33', cardBg: 'linear-gradient(180deg,#17566A 0%,#10394A 45%,#0C2531 100%)', cardBorder: '#2A8197', rowRing: 'linear-gradient(135deg,#FF6B8E,#C13584)', rowGlow: 'rgba(255,92,154,.45)' },
-  premium: { id: 'premium', title: 'Top Premium', accent: '#FF7BAA', accentText: '#3A0A1E', cardBg: 'linear-gradient(180deg,#7A3A58 0%,#4D2438 45%,#2C1622 100%)', cardBorder: '#8F4668', rowRing: 'linear-gradient(135deg,#C66BFF,#7A3FE0)', rowGlow: 'rgba(184,100,255,.45)' },
+  premium: { id: 'premium', title: 'Top Premium', accent: '#F5C451', accentText: '#2A2208', cardBg: 'linear-gradient(180deg,#6B5420 0%,#443515 45%,#261D0C 100%)', cardBorder: '#9A7B2E', rowRing: 'linear-gradient(135deg,#FFD66B,#B8860B)', rowGlow: 'rgba(245,196,81,.4)' },
+  charisma: { id: 'charisma', title: 'Top Charisma', accent: '#FF7BAA', accentText: '#3A0A1E', cardBg: 'linear-gradient(180deg,#7A3A58 0%,#4D2438 45%,#2C1622 100%)', cardBorder: '#8F4668', rowRing: 'linear-gradient(135deg,#FF8DB5,#C13584)', rowGlow: 'rgba(255,92,154,.45)' },
 };
 const CHIPS: { k: Chip; label: string }[] = [
-  { k: 'xp', label: 'XP' },
-  { k: 'level', label: 'Level' },
   { k: 'premium', label: 'Premium' },
+  { k: 'level', label: 'Level' },
+  { k: 'charisma', label: 'Charisma' },
 ];
-const PILL_TXT: Record<Chip, string> = { xp: 'Peringkat XP', level: 'Peringkat Level', premium: 'Peringkat Premium' };
+const PILL_TXT: Record<Chip, string> = { level: 'Peringkat Level', premium: 'Peringkat Premium', charisma: 'Peringkat Charisma' };
+// alamat ?board=... <-> tab (Level memakai papan 'reader' supaya link lama tetap jalan)
+const chipOf = (b: string): Chip => (b === 'premium' ? 'premium' : b === 'charisma' ? 'charisma' : 'level');
+const boardParam = (k: Chip) => (k === 'level' ? 'reader' : k);
 
 // ───────────────────────── data ─────────────────────────
 type BRow = { uid: string; name: string; photo: string; value: number; points?: number };
@@ -83,6 +87,18 @@ async function loadRows(b: BoardId, tab: string, seasonId: number): Promise<BRow
     if (u) await pushSeasonScore(); // sinkronkan poin lokal dulu
     const top = await fetchTop(seasonId);
     return top.map((r) => ({ uid: r.uid, name: r.name, photo: r.photo, value: r.points, points: r.points }));
+  }
+  if (b === 'charisma') {
+    // Charisma = jumlah hati (like) yang diterima komentar, sepanjang waktu: charisma/all/<uid>
+    let snap: any;
+    try { snap = await db.ref('charisma/all').orderByValue().limitToLast(100).get(); }
+    catch { snap = await db.ref('charisma/all').get(); }
+    const rows: BRow[] = [];
+    snap.forEach((c: any) => {
+      const n = Number(c.val()) || 0;
+      if (n > 0) rows.push({ uid: String(c.key), name: 'User', photo: '', value: n });
+    });
+    return rows.sort((a, b2) => b2.value - a.value).slice(0, 100);
   }
   {
     const now = Date.now();
@@ -200,8 +216,13 @@ const POD = {
 function valueOf(r: BRow, e: Extra | undefined, chip: Chip, board: BoardId): ReactNode {
   const unit = (t: string) => <span style={{ fontSize: '0.5em', fontWeight: 700, opacity: 0.8, marginLeft: '0.25em' }}>{t}</span>;
   if (board === 'premium') return <>{r.value}{unit('hari')}</>;
-  if (chip === 'level') return e?.adminLevel ? 'Lv ?' : e?.level !== undefined ? 'Lv ' + nf(Number(e.level) || 1) : 'Lv –';
-  return <>{fmtC(r.value)}{unit('XP')}</>;
+  if (board === 'charisma') return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.28em' }}>
+      <svg aria-hidden viewBox="0 0 24 24" style={{ width: '0.9em', height: '0.9em' }} fill={PINK} stroke={PINK} strokeWidth={2} strokeLinejoin="round"><path d={HEART_D} /></svg>
+      {fmtC(r.value)}
+    </span>
+  );
+  return e?.adminLevel ? 'Lv ?' : e?.level !== undefined ? 'Lv ' + nf(Number(e.level) || 1) : 'Lv –';
 }
 
 function PodiumCol({ it, pos, chip, board, ex, favs, onFav }: { it?: Item; pos: 1 | 2 | 3; chip: Chip; board: BoardId; ex?: Extra; favs: string[]; onFav: (uid: string) => void }) {
@@ -302,7 +323,7 @@ function RankingInner() {
   const season = currentSeason();
   const mine = useUserStats((s) => s.season);
   const [mounted, setMounted] = useState(false);
-  const [chip, setChip] = useState<Chip>(spBoard === 'premium' ? 'premium' : 'xp');
+  const [chip, setChip] = useState<Chip>(chipOf(spBoard));
   const [data, setData] = useState<Record<string, { rows: BRow[]; err?: string }>>({});
   const [ex, setEx] = useState<Record<string, Extra>>({});
   const exRef = useRef<Record<string, Extra>>({});
@@ -332,12 +353,10 @@ function RankingInner() {
     getUser().then((u) => { setMe(u || null); if (u) fetchExtras([u.uid], putEx, exRef.current); }).catch(() => {});
   }, []);
 
-  // papan mengikuti alamat (?board=reader|premium), jadi banner langsung buka papan yang sesuai
-  useEffect(() => {
-    setChip((prev) => ((spBoard === 'premium') === (prev === 'premium') ? prev : spBoard === 'premium' ? 'premium' : 'xp'));
-  }, [spBoard]);
+  // papan mengikuti alamat (?board=reader|premium|charisma), jadi banner langsung buka papan yang sesuai
+  useEffect(() => { setChip(chipOf(spBoard)); }, [spBoard]);
 
-  const board: BoardId = chip === 'premium' ? 'premium' : 'reader';
+  const board: BoardId = chip === 'level' ? 'reader' : chip;
   const theme = THEMES[board];
   const key = board;
   const cur = data[key];
@@ -362,7 +381,7 @@ function RankingInner() {
   const rows = cur?.rows || [];
   const loading = !cur;
 
-  // urutan tampilan: XP / Premium = urutan dari server, Level = urut level tertinggi
+  // urutan tampilan: Premium / Charisma = urutan dari server, Level = urut level tertinggi
   let ranked: Item[] = rows.map((r, i) => ({ r, rank: i + 1 }));
   if (chip === 'level') {
     ranked = [...ranked]
@@ -390,19 +409,22 @@ function RankingInner() {
 
   let myVal = 0;
   if (board === 'reader') myVal = pts;
+  else if (board === 'charisma') myVal = me ? (rows.find((r) => r.uid === me.uid)?.value || 0) : 0;
   else { const pu = Number(meEx?.premiumUntil) || 0; myVal = pu > Date.now() ? Math.ceil((pu - Date.now()) / 86400000) : 0; }
   const myRank = myIndex >= 0 ? String(myIndex + 1) : me && myVal > 0 ? '100+' : '–';
 
   const pickChip = (k: Chip) => {
     if (k === chip) return;
     setChip(k);
-    try { window.history.replaceState(null, '', '/ranking?board=' + (k === 'premium' ? 'premium' : 'reader')); } catch {}
+    try { window.history.replaceState(null, '', '/ranking?board=' + boardParam(k)); } catch {}
   };
   const goBack = () => { if (window.history.length > 1) router.back(); else router.push('/'); };
 
   const emptyMsg: ReactNode = board === 'premium'
     ? <>Belum ada pengguna Premium aktif.<br />Jadi yang pertama lewat menu Premium.</>
-    : <>Belum ada pembaca di peringkat ini.<br />Baca chapter untuk jadi yang pertama.</>;
+    : board === 'charisma'
+      ? <>Belum ada yang mendapat hati.<br />Tulis komentar dan kumpulkan hati dari pembaca lain.</>
+      : <>Belum ada pembaca di peringkat ini.<br />Baca chapter untuk jadi yang pertama.</>;
 
   return (
     <div className={'rk-root ' + rob.className} style={{ ['--u' as string]: 'min(1vw, 4.48px)', background: '#141416', color: '#fff', minHeight: '100vh', paddingBottom: 152, maxWidth: 448, margin: '0 auto -112px' } as CSSProperties}>
@@ -505,6 +527,16 @@ a{text-decoration:none;color:inherit} button{font-family:inherit;cursor:pointer}
                   • +{NIGHT_BONUS} XP kalau baca jam 22.00–04.59<br />
                   • Chapter yang sama hanya dihitung sekali per musim<br />
                   • XP direset tiap musim (2 bulan)
+                </div>
+              </>
+            )}
+            {board === 'charisma' && (
+              <>
+                <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: -1 }}>Top Charisma</div>
+                <div style={{ color: '#D6D4DE', fontWeight: 700, fontSize: 14, lineHeight: 1.6, marginTop: 8 }}>
+                  • Charisma = jumlah hati (like) yang diterima komentarmu<br />
+                  • Urutan berdasarkan hati terbanyak sepanjang waktu<br />
+                  • Makin banyak orang menyukai komentarmu, makin tinggi peringkatmu
                 </div>
               </>
             )}
