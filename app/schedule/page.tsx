@@ -11,6 +11,7 @@ function detectFlag(title: string, link: string): string {
 }
 
 import { Search, SlidersHorizontal, Star, Loader2, ChevronDown, X, ChevronUp } from 'lucide-react';
+import { readBrowseCache, writeBrowseCache, browseUrl, uuidOf, BROWSE_FRESH_MS } from '@/lib/browseCache';
 
 interface MangaItem {
   title: string;
@@ -20,6 +21,7 @@ interface MangaItem {
   score?: string;
   chapter?: string;
   time?: string;
+  pending?: boolean; // chapter terbaru belum diketahui, dilengkapi lewat /api/manga/latest
 }
 
 const GENRES = [
@@ -196,44 +198,88 @@ export default function BrowsePage() {
     return DEFAULT_PATH.replace('orderby=popular', `orderby=${sort}`);
   }, [sort]);
 
+  // Lengkapi chapter terbaru komik yang masih pending (per 6 komik). Kartu sudah tampil duluan, jadi tidak menahan layar.
+  const fillPending = useCallback(async (list: MangaItem[], key: string, onDone?: (full: MangaItem[]) => void) => {
+    const ids = list.filter(m => m.pending).map(m => uuidOf(m.link)).filter(Boolean);
+    let cur = list;
+    for (let i = 0; i < ids.length; i += 6) {
+      if (currentKeyRef.current !== key) return;
+      try {
+        const res = await fetch(`/api/manga/latest?ids=${ids.slice(i, i + 6).join(',')}`);
+        const json = await res.json();
+        if (!json.success || currentKeyRef.current !== key) continue;
+        const info = json.data as Record<string, { ok: boolean; chapter: string; time: string }>;
+        const merge = (arr: MangaItem[]) => arr.flatMap(m => {
+          const r = m.pending ? info[uuidOf(m.link)] : undefined;
+          if (!r) return [m];
+          if (!r.ok) return []; // tidak ada chapter yang bisa dibaca di sini
+          return [{ ...m, pending: false, chapter: r.chapter ? `Chapter ${r.chapter}` : '', time: r.time }];
+        });
+        cur = merge(cur);
+        setItems(prev => merge(prev));
+      } catch { /* lewati: chapter dibiarkan kosong */ }
+    }
+    if (currentKeyRef.current === key) onDone?.(cur);
+  }, []);
+
   const fetchPage = useCallback(async (
     genre: string | null, format: string | null, status: string | null,
     q: string, pg: number, append: boolean
   ) => {
     const key = `${genre}||${format}||${status}||${q}||${sort}`;
-    if (pg === 1) setLoading(true); else setLoadingMore(true);
+    const basePath = buildPath(genre, format, status);
+    const sep = basePath.includes('?') ? '&' : '?';
+    const pagePath = pg === 1 ? basePath : `${basePath}${sep}page=${pg}`;
+
+    // Halaman 1 daftar biasa: tampilkan cache di HP dulu (instan), lalu segarkan di belakang layar
+    let cached = false;
+    if (!q && pg === 1) {
+      const c = readBrowseCache(pagePath);
+      if (c) {
+        cached = true;
+        setItems(c.items); setHasMore(c.hasMore); setLoading(false);
+        if (Date.now() - c.ts < BROWSE_FRESH_MS) {
+          fillPending(c.items, key, full => writeBrowseCache(pagePath, full, c.hasMore));
+          return;
+        }
+      }
+    }
+    if (!cached) { if (pg === 1) setLoading(true); else setLoadingMore(true); }
 
     try {
-      let data: MangaItem[] = [];
-
       if (q) {
-        const res = await fetch(`/api/manga/search?q=${encodeURIComponent(q)}`);
+        const res = await fetch(`/api/manga/search?q=${encodeURIComponent(q)}&fast=1`);
         const json = await res.json();
-        data = json.success ? (json.data || []) : [];
+        const data: MangaItem[] = json.success ? (json.data || []) : [];
         if (currentKeyRef.current !== key) return;
         setItems(data);
         setHasMore(false);
+        fillPending(data, key);
       } else {
-        const basePath = buildPath(genre, format, status);
-        const sep = basePath.includes('?') ? '&' : '?';
-        const pagePath = pg === 1 ? basePath : `${basePath}${sep}page=${pg}`;
-        const res = await fetch(`/api/manga/browse?path=${encodeURIComponent(pagePath)}`);
+        const res = await fetch(browseUrl(pagePath));
         const json = await res.json();
-        data = json.success ? (json.data?.items || []) : [];
         if (currentKeyRef.current !== key) return;
+        if (!json.success && cached) return; // gagal segarkan: pakai cache yang sudah tampil
+        const data: MangaItem[] = json.success ? (json.data?.items || []) : [];
+        const more = json.success ? !!(json.data?.hasMore ?? data.length >= 18) : false;
         if (append) setItems(prev => [...prev, ...data]);
         else setItems(data);
-        setHasMore(data.length >= 18);
+        setHasMore(more);
+        if (pg === 1) {
+          writeBrowseCache(pagePath, data, more);
+          fillPending(data, key, full => writeBrowseCache(pagePath, full, more));
+        } else {
+          fillPending(data, key);
+        }
       }
     } catch {
-      if (currentKeyRef.current !== key) return;
+      if (currentKeyRef.current !== key || cached) return;
       if (!append) setItems([]);
       setHasMore(false);
     } finally {
-      setLoading(false);
-      setLoadingMore(false);
+      if (currentKeyRef.current === key) { setLoading(false); setLoadingMore(false); }
     }
-  }, [buildPath, sort]);
+  }, [buildPath, sort, fillPending]);
 
   // Reset & load page 1 when filters change
   useEffect(() => {
@@ -359,9 +405,14 @@ export default function BrowsePage() {
       {/* Grid */}
       <div style={{ padding: '0 14px' }}>
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-24 gap-3">
-            <Loader2 className="w-10 h-10 animate-spin text-gray-500" />
-            <p className="text-gray-500 text-sm">Memuat komik...</p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '18px 10px' }} aria-busy="true" aria-label="Memuat komik...">
+            {Array.from({ length: 9 }).map((_, i) => (
+              <div key={i} className="animate-pulse">
+                <div style={{ paddingTop: '150%', borderRadius: 22, background: '#2A2931' }} />
+                <div style={{ height: 12, borderRadius: 6, background: '#2A2931', marginTop: 10, width: '85%' }} />
+                <div style={{ height: 10, borderRadius: 6, background: '#2A2931', marginTop: 6, width: '45%' }} />
+              </div>
+            ))}
           </div>
         ) : shown.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-24 gap-2 text-center">
@@ -378,7 +429,7 @@ export default function BrowsePage() {
                   <Link key={item.link + i} href={`/manga?url=${encodeURIComponent(item.link)}`} style={{ minWidth: 0 }}>
                     <div style={{ position: 'relative', paddingTop: '150%', borderRadius: 22, overflow: 'hidden', background: '#2A2931' }}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={item.thumb} alt={item.title} loading="lazy" referrerPolicy="no-referrer" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+                      <img src={item.thumb} alt={item.title} loading={i < 9 ? 'eager' : 'lazy'} decoding="async" referrerPolicy="no-referrer" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
                       <div style={{ position: 'absolute', top: 8, left: 8, display: 'flex', gap: 4 }}>
                         <span style={{ background: 'rgba(20,19,24,.82)', fontSize: 10, fontWeight: 800, padding: '3px 8px', borderRadius: 7 }}>{label}</span>
                         {isFresh(item.time) && <span style={{ background: CORAL, color: '#fff', fontSize: 10, fontWeight: 800, padding: '3px 8px', borderRadius: 7 }}>BARU</span>}

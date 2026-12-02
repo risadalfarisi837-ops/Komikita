@@ -151,21 +151,37 @@ async function latestReadable(id: string): Promise<Latest> {
 }
 
 // Buang komik yang tidak punya chapter terbaca dalam LANGS, dan tentukan chapter terbarunya.
-async function resolveLatest(list: any[], chMap: Record<string, any>) {
-    const res = await Promise.all(list.map(async (m) => {
+// fast = true: JANGAN memanggil MangaDex satu-satu per komik (itu yang bikin Jelajah lama: tiap komik = 1 request
+// yang diantre 230ms). Komik yang belum diketahui ditandai pending dan dilengkapi belakangan lewat /api/manga/latest.
+type Resolved = { m: any; chapter: string; publishAt?: string; pending?: boolean };
+async function resolveLatest(list: any[], chMap: Record<string, any>, fast = false): Promise<Resolved[]> {
+    const res = await Promise.all(list.map(async (m): Promise<Resolved | null> => {
         const l = chMap[m.attributes?.latestUploadedChapter];
         const future = l?.publishAt && new Date(l.publishAt).getTime() > Date.now();
         if (l && l.pages > 0 && !l.externalUrl && !future && LANGS.includes(l.translatedLanguage)) {
             return { m, chapter: String(l.chapter ?? ''), publishAt: l.publishAt as string | undefined };
         }
+        const c = readableCache.get(m.id);
+        if (c && Date.now() - c.t < 3600_000) return c.ok ? { m, chapter: c.chapter, publishAt: c.publishAt } : null;
+        if (fast) return { m, chapter: '', pending: true };
         const info = await latestReadable(m.id);
         return info.ok ? { m, chapter: info.chapter, publishAt: info.publishAt } : null;
     }));
-    return res.filter(Boolean) as { m: any; chapter: string; publishAt?: string }[];
+    return res.filter(Boolean) as Resolved[];
+}
+
+// Dipakai /api/manga/latest: lengkapi chapter terbaru untuk komik yang tadinya pending.
+export async function latestInfo(ids: string[]) {
+    const out: Record<string, { ok: boolean; chapter: string; time: string }> = {};
+    await Promise.all(ids.map(async (id) => {
+        const v = await latestReadable(id);
+        out[id] = { ok: v.ok, chapter: v.chapter, time: timeAgo(v.publishAt) };
+    }));
+    return out;
 }
 
 // Tambahkan skor, jumlah follow, dan chapter terbaru ke tiap manga (2 request batch untuk seluruh daftar).
-async function toCards(list: any[]) {
+async function toCards(list: any[], opts: { fast?: boolean } = {}) {
     if (!list.length) return [];
     const ids = list.map((m) => m.id);
     const latestIds = list.map((m) => m.attributes?.latestUploadedChapter).filter(Boolean);
@@ -180,8 +196,8 @@ async function toCards(list: any[]) {
     const chMap: Record<string, any> = {};
     chapterPages.forEach((pg: any) => (pg?.data || []).forEach((c: any) => { chMap[c.id] = c.attributes; }));
 
-    const shown = await resolveLatest(list, chMap);
-    return shown.map(({ m, chapter, publishAt }) => {
+    const shown = await resolveLatest(list, chMap, !!opts.fast);
+    return shown.map(({ m, chapter, publishAt, pending }) => {
         const st = stats?.statistics?.[m.id];
         const rating = st?.rating?.bayesian;
         const score = rating ? rating.toFixed(1) : 'N/A';
@@ -195,6 +211,7 @@ async function toCards(list: any[]) {
             chapter: chapter ? `Chapter ${chapter}` : '',
             time: timeAgo(publishAt),
             views: st?.follows ? String(st.follows) : '',
+            ...(pending ? { pending: true } : {}),
         };
     }).filter((c) => c.title && c.thumb);
 }
@@ -263,15 +280,15 @@ async function queryManga(f: BrowseFilter) {
     return { list: json.data || [], total: json.total || 0, limit, page };
 }
 
-export async function browse(f: BrowseFilter) {
+export async function browse(f: BrowseFilter, opts: { fast?: boolean } = {}) {
     const { list, total, limit, page } = await queryManga(f);
-    const items = await toCards(list);
+    const items = await toCards(list, opts);
     return { items, hasMore: page * limit < total, total, page };
 }
 
-export async function searchManga(q: string) {
+export async function searchManga(q: string, opts: { fast?: boolean } = {}) {
     const { list } = await queryManga({ title: q, limit: 40 });
-    return toCards(list);
+    return toCards(list, opts);
 }
 
 // ---------- Home ----------

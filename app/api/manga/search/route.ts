@@ -10,7 +10,7 @@ export async function GET(request: Request) {
     }
 
     try {
-        const data = await searchManga(q);
+        const data = await searchManga(q, { fast: searchParams.get('fast') === '1' });
         return NextResponse.json({ success: true, data });
     } catch (error: any) {
         return NextResponse.json({ success: false, message: error.message }, { status: 500 });

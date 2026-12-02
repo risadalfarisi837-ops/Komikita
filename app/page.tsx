@@ -19,6 +19,7 @@ import AdminBadge from '@/components/AdminBadge';
 import StreamerBadge from '@/components/StreamerBadge';
 import TemanBadge from '@/components/TemanBadge';
 import { formatShortId } from '@/lib/utils';
+import { prefetchBrowse } from '@/lib/browseCache';
 
 // ─── Firebase ────────────────────────────────────────────────────────────────
 declare global { interface Window { firebase: any; _fbReady: boolean; } }
@@ -818,6 +819,13 @@ export default function Home() {
     }, 3000);
     return () => clearTimeout(t);
   }, []);
+
+  // Siapkan data tab Jelajah di belakang layar setelah beranda selesai (supaya Jelajah langsung terisi)
+  useEffect(() => {
+    if (loading) return;
+    const t = setTimeout(() => { prefetchBrowse(); }, 800);
+    return () => clearTimeout(t);
+  }, [loading]);
 
   useEffect(() => {
     const CACHE_KEY = 'komiku_home_v4'; // v4: buang cache lama yang chapternya ngawur (chapter bahasa lain)
