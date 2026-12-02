@@ -14,9 +14,25 @@ export type Clan = {
   xp: number; treasury: number; members: number; minLevel: number; join: JoinMode;
   createdAt: number; announce: string; pin?: string; pinBy?: string;
 };
+export type Role = 'leader' | 'vice' | 'admiral' | 'officer' | 'member';
+export const ROLES: Record<Role, { label: string; bonus: number; color: string; bg: string; desc: string }> = {
+  leader: { label: 'LEADER', bonus: 0.25, color: '#2a1d00', bg: '#f5b800', desc: 'Pemilik clan. Atur peran anggota, pengumuman, mode gabung, review request, dan kick.' },
+  vice: { label: 'VICE LEADER', bonus: 0.2, color: '#ffffff', bg: '#8b5cf6', desc: 'Wakil leader yang membantu menjaga clan tetap rapi.' },
+  admiral: { label: 'ADMIRAL', bonus: 0.15, color: '#2a1600', bg: '#f08a3a', desc: 'Pengurus senior untuk membantu member dan menjaga aktivitas clan.' },
+  officer: { label: 'OFFICER', bonus: 0.1, color: '#032a2a', bg: '#2dd4bf', desc: 'Pengurus harian yang membantu menjaga suasana clan.' },
+  member: { label: 'MEMBER', bonus: 0, color: '#e6ecf2', bg: '#5b6b7a', desc: 'Member utama clan. Fokus ikut aktivitas, donasi, dan naik bareng clan.' },
+};
+export const ROLE_ORDER: Role[] = ['leader', 'vice', 'admiral', 'officer', 'member'];
+// Hak akses: makin kecil angka rank, makin tinggi jabatan
+export const RANK: Record<Role, number> = { leader: 0, vice: 1, admiral: 2, officer: 3, member: 4 };
+export const canReview = (r: Role) => RANK[r] <= 3; // terima/tolak permintaan gabung
+export const canEditClan = (r: Role) => r === 'leader' || r === 'vice'; // pengumuman, mode gabung, emblem/warna, gacha
+export const canGacha = canEditClan;
+export const canManage = (actor: Role, target: Role) => actor !== 'member' && RANK[actor] < RANK[target];
+export const assignable = (actor: Role): Role[] => ROLE_ORDER.filter((r) => r !== 'leader' && RANK[r] > RANK[actor]);
 export type Member = {
-  uid: string; name: string; photo: string; role: 'leader' | 'member'; joinedAt: number;
-  donated: number; lv: number; dDay: string; dAmt: number; cDay: string;
+  uid: string; name: string; photo: string; role: Role; joinedAt: number;
+  donated: number; lv: number; dDay: string; dAmt: number; cDay: string; wKey: string; wAmt: number;
 };
 export type Me = { uid: string; name: string; photo: string };
 
@@ -79,12 +95,20 @@ export function gradeOf(donatedToday: number) {
   const cur = GRADES[i], nx = GRADES[i + 1] || null;
   return { cur, next: nx, left: nx ? nx.min - donatedToday : 0 };
 }
-export const claimReward = (clanLevel: number, donatedToday: number) => Math.round(Math.max(50, clanLevel * 3) * (1 + gradeOf(donatedToday).cur.bonus));
-export const claimTarget = (reward: number) => Math.ceil(reward * 0.5);
+export const claimReward = (clanLevel: number, donatedToday: number, roleBonus = 0) => Math.round(Math.max(50, clanLevel * 3) * (1 + gradeOf(donatedToday).cur.bonus + roleBonus));
+export const claimTarget = (reward: number) => Math.ceil(reward * 0.8);
 
 export const dayKey = (t = Date.now()) => {
   const d = new Date(t + 7 * 3600000); // hari mengikuti WIB
   return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
+};
+
+// Minggu mulai hari Senin (WIB)
+export const weekKey = (t = Date.now()) => {
+  const d = new Date(t + 7 * 3600000);
+  const back = (d.getUTCDay() + 6) % 7;
+  const m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - back));
+  return m.getUTCFullYear() + '-' + String(m.getUTCMonth() + 1).padStart(2, '0') + '-' + String(m.getUTCDate()).padStart(2, '0');
 };
 
 export const nf = (n: number) => Math.round(Number(n) || 0).toLocaleString('id-ID');
@@ -165,10 +189,11 @@ export async function loadMembers(db: any, id: string): Promise<Member[]> {
   const v = (await db.ref('clanMembers/' + id).get()).val() || {};
   return Object.keys(v).map((uid): Member => ({
     uid, name: String(v[uid]?.name || 'User'), photo: String(v[uid]?.photo || ''),
-    role: v[uid]?.role === 'leader' ? 'leader' : 'member', joinedAt: Number(v[uid]?.joinedAt) || 0,
+    role: (ROLE_ORDER as string[]).includes(v[uid]?.role) ? (v[uid].role as Role) : 'member', joinedAt: Number(v[uid]?.joinedAt) || 0,
     donated: Number(v[uid]?.donated) || 0, lv: Number(v[uid]?.lv) || 1,
     dDay: String(v[uid]?.dDay || ''), dAmt: Number(v[uid]?.dAmt) || 0, cDay: String(v[uid]?.cDay || ''),
-  })).sort((a, b) => (a.role === 'leader' ? -1 : 0) - (b.role === 'leader' ? -1 : 0) || b.donated - a.donated);
+    wKey: String(v[uid]?.wKey || ''), wAmt: Number(v[uid]?.wAmt) || 0,
+  })).sort((a, b) => ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role) || b.donated - a.donated);
 }
 export type SortBy = 'xp' | 'members' | 'createdAt';
 export async function topClans(db: any, by: SortBy, n = 100): Promise<Clan[]> {
@@ -264,9 +289,27 @@ export async function acceptRequest(db: any, clan: Clan, r: { uid: string; name:
     await db.ref('clanReq/' + clan.id + '/' + r.uid).remove();
     return { ok: true };
   } catch {
+    await db.ref('clanMembers/' + clan.id + '/' + r.uid).remove().catch(() => {});
     await db.ref('clans/' + clan.id + '/members').transaction((c: any) => Math.max(0, (Number(c) || 1) - 1)).catch(() => {});
-    return fail('Gagal menerima, coba lagi');
+    return fail('Gagal menerima (cek Rules Firebase sudah dipublish), coba lagi');
   }
+}
+export async function setRole(db: any, clan: Clan, uid: string, role: Role, actor: Role, target: Role): Promise<R> {
+  if (uid === clan.owner || role === 'leader') return fail('Peran Leader tidak bisa diubah di sini');
+  if (!canManage(actor, target) || !assignable(actor).includes(role)) return fail('Peranmu tidak punya izin untuk ini');
+  try { await db.ref('clanMembers/' + clan.id + '/' + uid + '/role').set(role); return { ok: true, msg: 'Peran diubah ke ' + ROLES[role].label }; }
+  catch { return fail('Gagal mengubah peran'); }
+}
+export async function kickMember(db: any, clan: Clan, uid: string, actor: Role, target: Role): Promise<R> {
+  if (uid === clan.owner) return fail('Leader tidak bisa dikeluarkan');
+  if (!canManage(actor, target)) return fail('Peranmu tidak punya izin untuk ini');
+  clearClanTagCache();
+  try {
+    await db.ref('clanMembers/' + clan.id + '/' + uid).remove();
+    await db.ref('userClan/' + uid).remove();
+    await db.ref('clans/' + clan.id + '/members').transaction((c: any) => Math.max(0, (Number(c) || 1) - 1));
+    return { ok: true, msg: 'Anggota dikeluarkan' };
+  } catch { return fail('Gagal mengeluarkan anggota'); }
 }
 export const rejectRequest = (db: any, id: string, uid: string) => db.ref('clanReq/' + id + '/' + uid).remove();
 
@@ -277,8 +320,8 @@ export async function leaveClan(db: any, uid: string, clan: Clan): Promise<R> {
       const ms = (await loadMembers(db, clan.id)).filter((m) => m.uid !== uid);
       if (ms.length) {
         const heir = ms.sort((a, b) => b.donated - a.donated)[0];
+        await db.ref('clanMembers/' + clan.id + '/' + heir.uid + '/role').set('leader'); // dulu, selagi masih Leader
         await db.ref('clans/' + clan.id + '/owner').set(heir.uid);
-        await db.ref('clanMembers/' + clan.id + '/' + heir.uid + '/role').set('leader');
       } else {
         await db.ref('clanMembers/' + clan.id + '/' + uid).remove();
         await db.ref('userClan/' + uid).remove();
@@ -293,18 +336,19 @@ export async function leaveClan(db: any, uid: string, clan: Clan): Promise<R> {
   } catch { return fail('Gagal keluar, coba lagi'); }
 }
 
-export async function donate(db: any, uid: string, clan: Clan, m: Member, amount: number): Promise<R & { clan?: Partial<Clan>; dAmt?: number }> {
+export async function donate(db: any, uid: string, clan: Clan, m: Member, amount: number, noCap = false): Promise<R & { clan?: Partial<Clan>; dAmt?: number }> {
   const today = dayKey();
   const already = m.dDay === today ? m.dAmt : 0;
   const amt = Math.floor(amount);
   if (!(amt > 0)) return fail('Isi jumlah donasi');
-  if (already + amt > DAILY_CAP) return fail('Batas donasi harian ' + nf(DAILY_CAP));
+  if (!noCap && already + amt > DAILY_CAP) return fail('Batas donasi harian ' + nf(DAILY_CAP));
   if (!(await spend(db, uid, amt))) return fail('Crystal kurang');
   try {
     const cx = await db.ref('clans/' + clan.id + '/xp').transaction((cur: any) => (typeof cur === 'number' ? cur : 0) + amt);
     await db.ref('clans/' + clan.id + '/treasury').transaction((cur: any) => (typeof cur === 'number' ? cur : 0) + amt);
     const mref = db.ref('clanMembers/' + clan.id + '/' + uid);
-    await mref.update({ donated: m.donated + amt, dDay: today, dAmt: already + amt });
+    const wk = weekKey();
+    await mref.update({ donated: m.donated + amt, dDay: today, dAmt: already + amt, wKey: wk, wAmt: (m.wKey === wk ? m.wAmt : 0) + amt });
     return { ok: true, msg: '+' + nf(amt) + ' XP untuk clan', clan: { xp: Number(cx.snapshot.val()) || clan.xp + amt, treasury: clan.treasury + amt }, dAmt: already + amt };
   } catch {
     await refund(db, uid, amt);
@@ -316,7 +360,7 @@ export async function claimDaily(db: any, uid: string, clan: Clan, m: Member): P
   const today = dayKey();
   if (m.cDay === today) return fail('Sudah diklaim hari ini');
   const done = m.dDay === today ? m.dAmt : 0;
-  const reward = claimReward(levelOf(clan.xp).level, done);
+  const reward = claimReward(levelOf(clan.xp).level, done, ROLES[m.role].bonus);
   const need = claimTarget(reward);
   if (done < need) return fail('Donasi dulu ' + nf(need - done) + ' lagi');
   try {
@@ -343,7 +387,7 @@ export async function saveSettings(db: any, id: string, s: { announce: string; j
   try {
     const up: any = { announce: s.announce.slice(0, 600), join: s.join, minLevel: Math.max(1, Math.min(9999, Math.floor(s.minLevel) || 1)) };
     if (typeof s.pin === 'string') { up.pin = s.pin.slice(0, 200); up.pinBy = s.pin ? String(s.pinBy || '').slice(0, 40) : ''; }
-    await db.ref('clans/' + id).update(up);
+    for (const k of Object.keys(up)) await db.ref('clans/' + id + '/' + k).set(up[k]); // per kolom, supaya Vice Leader juga lolos Rules
     return { ok: true, msg: 'Pengaturan tersimpan' };
   } catch { return fail('Gagal menyimpan'); }
 }
@@ -358,4 +402,89 @@ export async function devSetClanLevel(db: any, clan: Clan, level: number): Promi
     clearClanTagCache();
     return { ok: true, msg: 'Level clan jadi Lv ' + lv, xp };
   } catch { return { ok: false, msg: 'Gagal ubah level (kamu harus anggota clan ini)' }; }
+}
+
+// ───────── gacha clan (emblem & warna) ─────────
+// Data: clans/{cid}/gacha -> { pityL, pityM, owned: { e{k}: jumlah, c{k}: jumlah }, hist: { id: {...} } }
+export type Rarity = 'common' | 'rare' | 'epic' | 'legendary' | 'mythic';
+export const RARITY: { k: Rarity; l: string; p: number; c: string }[] = [
+  { k: 'common', l: 'Common', p: 60, c: '#c9ced6' },
+  { k: 'rare', l: 'Rare', p: 25, c: '#5aa9ff' },
+  { k: 'epic', l: 'Epic', p: 10, c: '#b07cff' },
+  { k: 'legendary', l: 'Legendary', p: 4, c: '#f5b800' },
+  { k: 'mythic', l: 'Mythic', p: 1, c: '#ff4d7a' },
+];
+export const GACHA_COST = { one: 400, ten: 3600 };
+export const PITY = { leg: 500, myth: 2000 };
+const EMB_POOL: Record<Rarity, number[]> = { common: [4, 5, 7], rare: [6, 8, 10], epic: [9], legendary: [11], mythic: [0, 1, 2, 3] };
+const COL_POOL: Record<Rarity, number[]> = { common: [0, 6], rare: [3, 7], epic: [1, 4], legendary: [2], mythic: [5] };
+export const rarityOf = (kind: 'emblem' | 'color', k: number): Rarity => {
+  const pool = kind === 'emblem' ? EMB_POOL : COL_POOL;
+  return (RARITY.find((r) => pool[r.k].includes(k))?.k) || 'common';
+};
+export type GachaKind = 'emblem' | 'color';
+export type Pull = { kind: GachaKind; k: number; rarity: Rarity; dup: boolean };
+export type GachaHist = { id: string; t: number; n: number; kind: GachaKind; best: Rarity; dup: number; by: string };
+export type GachaState = { pityL: number; pityM: number; owned: { emblem: number[]; color: number[] }; hist: GachaHist[] };
+
+export async function loadGacha(db: any, clan: Clan): Promise<GachaState> {
+  const v = (await db.ref('clans/' + clan.id + '/gacha').get()).val() || {};
+  const own = v.owned || {};
+  const pick = (p: string) => Object.keys(own).filter((x) => x[0] === p && Number(own[x]) > 0).map((x) => Number(x.slice(1)));
+  const emblem = Array.from(new Set([clan.emblem, ...pick('e')]));
+  const color = Array.from(new Set([clan.color, ...pick('c')]));
+  const hist: GachaHist[] = Object.keys(v.hist || {}).map((id): GachaHist => ({ id, t: Number(v.hist[id]?.t) || 0, n: Number(v.hist[id]?.n) || 1, kind: (v.hist[id]?.kind === 'color' ? 'color' : 'emblem') as GachaKind, best: (v.hist[id]?.best || 'common') as Rarity, dup: Number(v.hist[id]?.dup) || 0, by: String(v.hist[id]?.by || '') })).sort((a, b) => b.t - a.t).slice(0, 10);
+  return { pityL: Number(v.pityL) || 0, pityM: Number(v.pityM) || 0, owned: { emblem, color }, hist };
+}
+
+function rollRarity(pityL: number, pityM: number, forceRare: boolean): Rarity {
+  const r = Math.random() * 100;
+  let res: Rarity = r < 1 ? 'mythic' : r < 5 ? 'legendary' : r < 15 ? 'epic' : r < 40 ? 'rare' : 'common';
+  if (pityM + 1 >= PITY.myth) return 'mythic';
+  if (pityL + 1 >= PITY.leg && res !== 'mythic' && res !== 'legendary') res = 'legendary';
+  if (forceRare && res === 'common') res = 'rare';
+  return res;
+}
+
+export async function pullGacha(db: any, clan: Clan, me: Me, kind: GachaKind, n: 1 | 10, role: Role): Promise<R & { pulls?: Pull[]; treasury?: number; state?: GachaState }> {
+  if (!canGacha(role)) return fail('Hanya Leader dan Vice Leader yang bisa pull gacha');
+  const cost = n === 10 ? GACHA_COST.ten : GACHA_COST.one;
+  const sp = await db.ref('clans/' + clan.id + '/treasury').transaction((cur: any) => (typeof cur !== 'number' ? cur : cur >= cost ? cur - cost : undefined));
+  if (!sp.committed) return fail('Treasury clan kurang (butuh ' + nf(cost) + ')');
+  try {
+    const st = await loadGacha(db, clan);
+    let { pityL, pityM } = st;
+    const have = new Set((kind === 'emblem' ? st.owned.emblem : st.owned.color).map(String));
+    const pool = kind === 'emblem' ? EMB_POOL : COL_POOL;
+    const pulls: Pull[] = [];
+    for (let i = 0; i < n; i++) {
+      let rar = rollRarity(pityL, pityM, n === 10 && i === 9 && !pulls.some((p) => p.rarity !== 'common'));
+      if (!pool[rar].length) rar = 'common';
+      const k = pool[rar][Math.floor(Math.random() * pool[rar].length)];
+      const dup = have.has(String(k));
+      have.add(String(k));
+      pulls.push({ kind, k, rarity: rar, dup });
+      if (rar === 'mythic') { pityL = 0; pityM = 0; } else if (rar === 'legendary') { pityL = 0; pityM++; } else { pityL++; pityM++; }
+    }
+    const up: any = { pityL, pityM };
+    const own = (await db.ref('clans/' + clan.id + '/gacha/owned').get()).val() || {};
+    const cnt: Record<string, number> = {};
+    for (const p of pulls) { const key = (kind === 'emblem' ? 'e' : 'c') + p.k; cnt[key] = (cnt[key] || 0) + 1; }
+    for (const key of Object.keys(cnt)) up['owned/' + key] = (Number(own[key]) || 0) + cnt[key];
+    const best = RARITY.map((r) => r.k).reverse().find((r) => pulls.some((p) => p.rarity === r)) || 'common';
+    const hid = db.ref('clans/' + clan.id + '/gacha/hist').push().key;
+    up['hist/' + hid] = { t: Date.now(), n, kind, best, dup: pulls.filter((p) => p.dup).length, by: me.name.slice(0, 30) };
+    await db.ref('clans/' + clan.id + '/gacha').update(up);
+    const state = await loadGacha(db, clan);
+    return { ok: true, pulls, treasury: Number(sp.snapshot.val()) || 0, state };
+  } catch {
+    await db.ref('clans/' + clan.id + '/treasury').transaction((cur: any) => (typeof cur === 'number' ? cur : 0) + cost).catch(() => {});
+    return fail('Gagal pull, treasury dikembalikan');
+  }
+}
+
+export async function applyLook(db: any, clan: Clan, kind: GachaKind, k: number, role: Role): Promise<R> {
+  if (!canGacha(role)) return fail('Hanya Leader dan Vice Leader yang bisa mengganti');
+  try { await db.ref('clans/' + clan.id + '/' + kind).set(k); clearClanTagCache(); return { ok: true, msg: kind === 'emblem' ? 'Emblem dipakai' : 'Warna dipakai' }; }
+  catch { return fail('Gagal memakai, coba lagi'); }
 }

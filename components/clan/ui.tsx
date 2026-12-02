@@ -41,10 +41,12 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
       <div onClick={onClose} style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,.6)' }} />
       <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, maxWidth: 448, margin: '0 auto', maxHeight: '86%', overflowY: 'auto', background: '#202126', borderRadius: '24px 24px 0 0', padding: '10px 18px 26px', animation: 'clUp .22s ease-out', border: '1px solid rgba(255,255,255,.08)', borderBottom: 0 }}>
         <div style={{ width: 44, height: 5, borderRadius: 3, background: 'rgba(255,255,255,.22)', margin: '0 auto 14px' }} />
+        {title !== '' && (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
           <div style={{ fontSize: 19, fontWeight: 800 }}>{title}</div>
           <button type="button" onClick={onClose} aria-label="Tutup" style={{ width: 34, height: 34, borderRadius: 10, border: 0, background: 'rgba(255,255,255,.08)', color: '#fff', fontSize: 18, fontWeight: 800, cursor: 'pointer' }}>×</button>
         </div>
+        )}
         {children}
       </div>
     </div>

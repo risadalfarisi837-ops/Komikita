@@ -5,11 +5,17 @@ import type { CSSProperties, ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { loginWithGoogle } from '@/lib/firebase-client';
 import {
-  CLAN_COLORS, DAILY_CAP, DONATE_STEPS, TIER_AT, acceptRequest, claimDaily, claimReward, claimTarget, crystalOf, dayKey, donate, fb, gradeOf,
+  CLAN_COLORS, DAILY_CAP, DONATE_STEPS, ROLES, ROLE_ORDER, TIER_AT, assignable, canEditClan, canManage, canReview, acceptRequest, kickMember, setRole, weekKey, claimDaily, claimReward, claimTarget, crystalOf, dayKey, donate, fb, gradeOf, GRADES,
   joinClan, leaveClan, levelOf, loadClan, loadMembers, loadRequests, memberCap, myClanId, myLevel, nf, rankOf, rejectRequest, saveSettings, syncLevel, devSetClanLevel, tierOf, xpShort,
 } from '@/lib/clan';
-import type { Clan, JoinMode, Member } from '@/lib/clan';
+import type { Clan, JoinMode, Member, Role } from '@/lib/clan';
 import { ClanRibbon } from '@/components/clan/ClanBadge';
+import { LevelPill } from '@/components/LevelPill';
+import VerifiedBadge from '@/components/VerifiedBadge';
+import { formatShortId } from '@/lib/utils';
+import { nameRoleOf, isStaffRole } from '@/lib/premium';
+import { getRel, sendRequest, cancelRequest, acceptRequest as acceptFriend } from '@/lib/friends';
+import type { Rel } from '@/lib/friends';
 import { BLUE, CSS, Gem, MUTED, Sheet, Toast, field } from '@/components/clan/ui';
 
 const ORANGE = '#f5a524';
@@ -42,6 +48,126 @@ function useU() {
   return (n: number) => (w / 1080) * n;
 }
 
+
+const hexA = (hex: string, a: number) => {
+  const n = parseInt(hex.replace('#', ''), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+};
+const GB = 'rgba(255,255,255,.13)';
+const GRADE_C = ['#9aa3ad', '#4ade80', '#f87171', '#f5b800'];
+const PAGE = 40; // baris yang dirender per kali (clan bisa punya ribuan anggota)
+
+// ID pendek + status premium tiap anggota, diambil malas hanya untuk baris yang tampil, di-cache
+const META = new Map<string, { id: string; prem: boolean; staff: boolean }>();
+function useMeta(uid: string) {
+  const [m, setM] = useState(META.get(uid) || null);
+  useEffect(() => {
+    if (m) return;
+    let stop = false;
+    (async () => {
+      try {
+        const { db } = await fb();
+        const [sid, role, pu] = await Promise.all(['shortId', 'role', 'premiumUntil'].map((k) => db.ref('users/' + uid + '/' + k).get().then((x: any) => x.val()).catch(() => null)));
+        const v = { id: formatShortId(sid, uid), prem: nameRoleOf(role || '', Number(pu) || 0) === 'premium', staff: isStaffRole(role || '') };
+        META.set(uid, v);
+        if (!stop) setM(v);
+      } catch { /* abaikan */ }
+    })();
+    return () => { stop = true; };
+  }, [uid, m]);
+  return m;
+}
+
+type U = (n: number) => number;
+function Photo({ src, s }: { src: string; s: number }) {
+  return src
+    // eslint-disable-next-line @next/next/no-img-element
+    ? <img src={src} alt="" referrerPolicy="no-referrer" loading="lazy" style={{ width: s, height: s, borderRadius: '50%', objectFit: 'cover', display: 'block', flex: '0 0 auto' }} />
+    : <span style={{ width: s, height: s, borderRadius: '50%', background: '#2c2d33', display: 'block', flex: '0 0 auto' }} />;
+}
+
+function AnggotaRow({ m, clan, clanLv, me, tap, onPick, u, grade, weekly }: { m: Member; clan: Clan; clanLv: number; me: boolean; tap: boolean; onPick: () => void; u: U; grade: number; weekly: number }) {
+  const meta = useMeta(m.uid);
+  const r = ROLES[m.role];
+  const gc = GRADE_C[grade] || GRADE_C[0];
+  const pill: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: u(13), height: u(52), padding: '0 ' + u(24) + 'px', borderRadius: 999, border: u(2) + 'px solid rgba(255,255,255,.1)', background: 'rgba(255,255,255,.07)', fontSize: u(30), fontWeight: 800, whiteSpace: 'nowrap' };
+  const rh = u(86);
+  return (
+    <button type="button" onClick={onPick} className={tap ? 'cl-tap' : undefined} style={{ width: '100%', display: 'flex', alignItems: 'flex-start', gap: u(32), padding: u(24) + 'px 0 ' + u(46) + 'px', background: 'transparent', border: 0, color: '#fff', fontFamily: 'inherit', textAlign: 'left', cursor: tap ? 'pointer' : 'default' }}>
+      <span style={{ position: 'relative', flex: '0 0 ' + u(138) + 'px', width: u(138), height: u(138) }}>
+        <Photo src={m.photo} s={u(138)} />
+        <span style={{ position: 'absolute', left: '50%', bottom: u(-19), transform: 'translateX(-50%)', height: u(41), padding: '0 ' + u(18) + 'px', borderRadius: u(13), background: r.bg, color: r.color, fontSize: u(22), fontWeight: 800, letterSpacing: 0.3, display: 'flex', alignItems: 'center', whiteSpace: 'nowrap' }}>{r.label}</span>
+      </span>
+      <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: u(8) }}>
+        <span style={{ display: 'flex', alignItems: 'center', gap: u(14), minWidth: 0, height: u(50) }}>
+          <span style={{ fontSize: u(35), fontWeight: 800, letterSpacing: -0.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{m.name}{me ? ' (kamu)' : ''}</span>
+          {meta && <span style={{ fontSize: u(28), fontWeight: 600, color: MUTED, flex: '0 0 auto' }}>{meta.id}</span>}
+          {meta?.prem && <span style={{ display: 'flex', flex: '0 0 auto' }}><VerifiedBadge size={u(40)} /></span>}
+        </span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: u(16), height: u(66) }}>
+          <ClanRibbon emblem={clan.emblem} color={clan.color} tag={clan.tag} level={clanLv} height={rh} style={{ marginLeft: -(32 * rh) / 70 }} />
+          <LevelPill level={m.lv} admin={!!meta?.staff} label="Lvl." fontSize={u(30) + 'px'} iconSize={u(34)} style={{ height: u(52) }} />
+        </span>
+        <span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', height: u(48), padding: '0 ' + u(24) + 'px', borderRadius: 999, border: u(2) + 'px solid ' + hexA(gc, 0.55), background: hexA(gc, 0.14), color: gc, fontSize: u(28), fontWeight: 800, whiteSpace: 'nowrap' }}>Grade {GRADES[grade]?.g || 'I'}</span>
+        </span>
+      </span>
+      <span style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: u(14), marginTop: u(13) }}>
+        <span style={pill}><Gem s={u(30)} />{xpShort(m.donated)}</span>
+        <span style={pill}>
+          <svg width={u(26)} height={u(26)} viewBox="0 0 24 24" style={{ flex: '0 0 auto' }}><path d="M12 2l3 6.5 7 .9-5.2 4.8 1.4 7L12 17.8 5.8 21.2l1.4-7L2 9.4l7-.9z" fill="#f5b800" /></svg>{xpShort(weekly)}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+function DonRow({ i, m, today, weekly, ok, u, target }: { i: number; m: Member; today: number; weekly: number; ok: boolean; u: U; target: number }) {
+  const r = ROLES[m.role];
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', height: u(137) }}>
+      <span style={{ flex: '0 0 ' + u(69) + 'px', width: u(69), paddingRight: u(18), boxSizing: 'border-box', textAlign: 'center', fontSize: u(30), fontWeight: 800, color: '#a3a4ab' }}>{i}</span>
+      <span style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: u(22) }}>
+        <Photo src={m.photo} s={u(84)} />
+        <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: u(10) }}>
+          <span style={{ maxWidth: '100%', fontSize: u(35), fontWeight: 800, letterSpacing: -0.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</span>
+          <span style={{ height: u(33), padding: '0 ' + u(14) + 'px', borderRadius: u(12), background: r.bg, color: r.color, fontSize: u(22), fontWeight: 800, letterSpacing: 0.3, display: 'flex', alignItems: 'center', whiteSpace: 'nowrap' }}>{r.label}</span>
+        </span>
+      </span>
+      <span style={{ flex: '0 0 ' + u(190) + 'px', width: u(190), textAlign: 'right', whiteSpace: 'nowrap', fontSize: u(32), fontWeight: 800, color: ok ? '#4ade80' : today > 0 ? '#f5c542' : MUTED }}>
+        {today > 0 ? (ok ? '✓ ' : '') + xpShort(today) : '–'}
+      </span>
+      <span style={{ flex: '0 0 ' + u(185) + 'px', width: u(185), textAlign: 'right', whiteSpace: 'nowrap', fontSize: u(32), fontWeight: 600, color: '#e6e6ea' }}>{xpShort(weekly)}</span>
+      <span style={{ flex: '0 0 ' + u(150) + 'px', width: u(150), textAlign: 'right', whiteSpace: 'nowrap', fontSize: u(32), fontWeight: 600, color: '#e6e6ea' }}>{xpShort(m.donated)}</span>
+    </div>
+  );
+}
+
+function MemberHead({ m, u, grade, days }: { m: Member; u: U; grade: number; days: number }) {
+  const meta = useMeta(m.uid);
+  const gc = GRADE_C[grade] || GRADE_C[0];
+  const r = ROLES[m.role];
+  const sub = [meta?.id || '', days >= 0 ? (days === 0 ? 'bergabung hari ini' : 'bergabung ' + days + ' hari lalu') : ''].filter(Boolean).join(' · ');
+  const pill: CSSProperties = { display: 'inline-flex', alignItems: 'center', height: u(56), padding: '0 ' + u(28) + 'px', borderRadius: 999, fontSize: u(30), fontWeight: 800, whiteSpace: 'nowrap' };
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: u(34) }}>
+      <Photo src={m.photo} s={u(150)} />
+      <div style={{ minWidth: 0, flex: 1 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: u(14), minWidth: 0 }}>
+          <span style={{ fontSize: u(46), fontWeight: 800, lineHeight: 1.15, letterSpacing: -0.4, wordBreak: 'break-word', minWidth: 0 }}>{m.name}</span>
+          {meta?.prem && <span style={{ display: 'flex', flex: '0 0 auto' }}><VerifiedBadge size={u(42)} /></span>}
+        </div>
+        {sub && <div style={{ fontSize: u(30), color: MUTED, fontWeight: 500, marginTop: u(8) }}>{sub}</div>}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: u(16), marginTop: u(22) }}>
+          <LevelPill level={m.lv} admin={!!meta?.staff} label="Lvl." fontSize={u(30) + 'px'} iconSize={u(34)} style={{ height: u(56) }} />
+          <span style={{ ...pill, border: u(2) + 'px solid ' + hexA(gc, 0.55), background: hexA(gc, 0.14), color: gc }}>Grade {GRADES[grade]?.g || 'I'}</span>
+          <span style={{ ...pill, background: r.bg, color: r.color }}>{r.label}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function DetailInner() {
   const router = useRouter();
   const sp = useSearchParams();
@@ -56,7 +182,7 @@ function DetailInner() {
   const [lvMe, setLvMe] = useState(1);
   const [hasClan, setHasClan] = useState(false);
   const [toast, setToast] = useState<{ t: string; k: number } | null>(null);
-  const [sheet, setSheet] = useState<'' | 'donasi' | 'menu' | 'tier' | 'peran' | 'tutorial' | 'devlv'>('');
+  const [sheet, setSheet] = useState<'' | 'donasi' | 'menu' | 'tier' | 'peran' | 'tutorial' | 'devlv' | 'member'>('');
   const [isDev, setIsDev] = useState(false);
   const [devLv, setDevLv] = useState('');
   const [amt, setAmt] = useState('');
@@ -68,7 +194,18 @@ function DetailInner() {
   const [sMin, setSMin] = useState('1');
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [sPin, setSPin] = useState('');
+  const [members, setMembers] = useState<Member[]>([]);
+  const [tab, setTab] = useState<'anggota' | 'donasi'>('anggota');
+  const [q, setQ] = useState('');
+  const [filt, setFilt] = useState<'all' | 'no' | 'tgt'>('all');
+  const [roleF, setRoleF] = useState<'all' | Role>('all');
+  const [pick, setPick] = useState<Member | null>(null);
+  const [kickAsk, setKickAsk] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const [rel, setRel] = useState<Rel | null>(null);
+  const [asc, setAsc] = useState(false);
+  const [shown, setShown] = useState(PAGE);
+  const [sentinel, setSentinel] = useState<HTMLDivElement | null>(null);
   const u = useU();
   const say = (t: string) => setToast({ t, k: Date.now() });
 
@@ -81,14 +218,15 @@ function DetailInner() {
       setState('ok');
       setSAnn(c.announce); setSPin(c.pin || ''); setSJoin(c.join); setSMin(String(c.minLevel));
       rankOf(db, id).then(setRank).catch(() => {});
+      let ms: Member[] = [];
+      if (uid) { try { ms = await loadMembers(db, id); } catch {} }
+      setMembers(ms);
       if (!uid) return;
       try { setIsDev((await db.ref('users/' + uid + '/role').get()).val() === 'Developer'); } catch {}
       setLvMe(await myLevel(db, uid));
       setCrystal(await crystalOf(db, uid));
       const own = await myClanId(db, uid);
       setHasClan(!!own);
-      let ms: Member[] = [];
-      try { ms = await loadMembers(db, id); } catch {}
       const me = ms.find((m) => m.uid === uid) || null;
       setMine(me);
       if (me) {
@@ -114,6 +252,21 @@ function DetailInner() {
     return () => { stop = true; if (off) off(); };
   }, [id, load]);
 
+  useEffect(() => { setShown(PAGE); }, [tab, q, filt, roleF, asc]);
+  useEffect(() => {
+    setRel(null);
+    if (sheet !== 'member' || !pick || !meUid || pick.uid === meUid) return;
+    let stop = false;
+    fb().then(({ db }) => getRel(db, meUid, pick.uid)).then((r) => { if (!stop) setRel(r); }).catch(() => {});
+    return () => { stop = true; };
+  }, [sheet, pick, meUid]);
+  useEffect(() => {
+    if (!sentinel || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) setShown((n) => n + PAGE); }, { rootMargin: '600px 0px' });
+    io.observe(sentinel);
+    return () => io.disconnect();
+  }, [sentinel, shown]);
+
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 30000);
     return () => clearInterval(t);
@@ -138,6 +291,9 @@ function DetailInner() {
   const cap = memberCap(L.level);
   const pal = CLAN_COLORS[clan.color % 6];
   const isLeader = !!mine && mine.role === 'leader';
+  const myRole: Role = mine ? mine.role : 'member';
+  const canRev = !!mine && canReview(mine.role);
+  const canEdit = !!mine && canEditClan(mine.role);
   const doDevLevel = async (target: number) => {
     if (!clan || busy) return;
     setBusy(true);
@@ -151,7 +307,8 @@ function DetailInner() {
   const today = dayKey();
   const dAmt = mine && mine.dDay === today ? mine.dAmt : 0;
   const claimed = !!mine && mine.cDay === today;
-  const reward = claimReward(L.level, dAmt);
+  const rb = mine ? ROLES[mine.role].bonus : 0;
+  const reward = claimReward(L.level, dAmt, rb);
   const target = claimTarget(reward);
   const gr = gradeOf(dAmt);
   const pct = Math.min(100, (L.into / L.need) * 100);
@@ -176,11 +333,14 @@ function DetailInner() {
   const doDonate = () => run(async () => {
     if (!mine) return;
     const { db } = await fb();
-    const r = await donate(db, meUid, clan, mine, Number(amt));
+    const r = await donate(db, meUid, clan, mine, Number(amt), isDev);
     say(r.msg || (r.ok ? 'Donasi berhasil' : 'Gagal donasi'));
     if (r.ok) {
       setClan({ ...clan, ...(r.clan || {}) });
-      setMine({ ...mine, donated: mine.donated + Number(amt), dDay: today, dAmt: r.dAmt || dAmt });
+      const wk0 = weekKey();
+      const upd = { donated: mine.donated + Number(amt), dDay: today, dAmt: r.dAmt || dAmt, wKey: wk0, wAmt: (mine.wKey === wk0 ? mine.wAmt : 0) + Number(amt) };
+      setMine({ ...mine, ...upd });
+      setMembers((ms) => ms.map((x) => (x.uid === meUid ? { ...x, ...upd } : x)));
       setCrystal(await crystalOf(db, meUid));
       setAmt(''); setSheet('');
     }
@@ -197,7 +357,7 @@ function DetailInner() {
   const openMenu = async () => {
     setConfirmLeave(false);
     setSheet('menu');
-    if (isLeader) { try { const { db } = await fb(); setReqs(await loadRequests(db, clan.id)); } catch {} }
+    if (canRev) { try { const { db } = await fb(); setReqs(await loadRequests(db, clan.id)); } catch {} }
   };
 
   const doLeave = () => run(async () => {
@@ -220,7 +380,7 @@ function DetailInner() {
     if (ok) {
       const res = await acceptRequest(db, clan, r);
       say(res.ok ? r.name + ' diterima' : res.msg || 'Gagal');
-      if (res.ok) setClan({ ...clan, members: clan.members + 1 });
+      if (res.ok) { setClan({ ...clan, members: clan.members + 1 }); try { setMembers(await loadMembers(db, clan.id)); } catch {} }
     } else { await rejectRequest(db, clan.id, r.uid); say('Permintaan ditolak'); }
     setReqs((x) => x.filter((y) => y.uid !== r.uid));
   });
@@ -228,10 +388,37 @@ function DetailInner() {
   const act = (k: string) => {
     if (k === 'chat') router.push('/chat');
     else if (k === 'rank') router.push('/komikstore/clan/cari');
-    else say(k === 'hall' ? 'Hall segera hadir' : 'Gacha badge segera hadir');
+    else if (k === 'gacha') router.push('/komikstore/clan/gacha?id=' + clan.id);
+    else say('Hall segera hadir');
   };
 
   const GREY = 'linear-gradient(90deg,#c4c5c9,#8b8c92)';
+  const doRole = (r: Role) => run(async () => {
+    if (!pick) return;
+    const { db } = await fb();
+    const res = await setRole(db, clan, pick.uid, r, myRole, pick.role);
+    say(res.msg || (res.ok ? 'Selesai' : 'Gagal'));
+    if (res.ok) { setMembers((ms) => ms.map((x) => (x.uid === pick.uid ? { ...x, role: r } : x))); setSheet(''); }
+  });
+  const doKick = () => {
+    if (!kickAsk) { setKickAsk(true); return; }
+    return run(async () => {
+      if (!pick) return;
+      const { db } = await fb();
+      const res = await kickMember(db, clan, pick.uid, myRole, pick.role);
+      say(res.msg || (res.ok ? 'Selesai' : 'Gagal'));
+      if (res.ok) { setMembers((ms) => ms.filter((x) => x.uid !== pick.uid)); setClan({ ...clan, members: Math.max(0, clan.members - 1) }); setSheet(''); }
+    });
+  };
+  const doFriend = () => run(async () => {
+    if (!pick || !meUid || rel === null) return;
+    const { db } = await fb();
+    try {
+      if (rel === 'none') { await sendRequest(db, meUid, pick.uid); setRel('sent'); say('Permintaan teman terkirim'); }
+      else if (rel === 'sent') { await cancelRequest(db, meUid, pick.uid); setRel('none'); say('Permintaan dibatalkan'); }
+      else if (rel === 'received') { await acceptFriend(db, meUid, pick.uid); setRel('friends'); say('Sekarang kalian berteman'); }
+    } catch (e: any) { say(e?.message || 'Gagal, coba lagi'); }
+  });
   const TRACK = '#3a3b3f';
   const canJoin = !mine && !hasClan;
   const card = (st?: CSSProperties): CSSProperties => ({ background: 'rgba(255,255,255,.07)', border: u(3) + 'px solid rgba(255,255,255,.13)', borderRadius: u(44), ...st });
@@ -265,10 +452,126 @@ function DetailInner() {
     </button>
   );
 
+  const wk = weekKey();
+  const dOf = (m: Member) => (m.dDay === today ? m.dAmt : 0);
+  const wOf = (m: Member) => (m.wKey === wk ? m.wAmt : 0);
+  const qq = q.trim().toLowerCase();
+  const byName = (m: Member) => !qq || m.name.toLowerCase().includes(qq);
+  const listA = members
+    .filter((m) => byName(m) && (roleF === 'all' || m.role === roleF))
+    .sort((a, b) => (ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role)) * (asc ? -1 : 1) || b.donated - a.donated);
+  const listD = members
+    .filter((m) => byName(m) && (filt === 'all' || (filt === 'no' ? dOf(m) === 0 : dOf(m) < target)))
+    .sort((a, b) => dOf(b) - dOf(a) || wOf(b) - wOf(a) || b.donated - a.donated);
+  const donors = members.filter((m) => dOf(m) > 0).length;
+  const todaySum = members.reduce((s, m) => s + dOf(m), 0);
+  const metOk = members.filter((m) => dOf(m) >= target).length;
+  const gradeIdx = (m: Member) => Math.max(0, GRADES.indexOf(gradeOf(dOf(m)).cur));
+
+  const searchIco = <svg width={u(40)} height={u(40)} viewBox="0 0 24 24" fill="none" stroke="#9c9ca4" strokeWidth={2.2} strokeLinecap="round" style={{ flex: '0 0 auto' }}><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>;
+  const searchBox = (
+    <label style={{ flex: 1, minWidth: 0, height: u(102), display: 'flex', alignItems: 'center', gap: u(26), padding: '0 ' + u(36) + 'px', borderRadius: 999, border: u(2) + 'px solid ' + GB, background: 'rgba(255,255,255,.04)', boxSizing: 'border-box' }}>
+      {searchIco}
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari member (nama)" style={{ flex: 1, minWidth: 0, background: 'transparent', border: 0, outline: 'none', color: '#fff', fontSize: u(32), fontWeight: 500, fontFamily: 'inherit', padding: 0 }} />
+    </label>
+  );
+  const chip = (on: boolean): CSSProperties => ({ height: u(79), padding: '0 ' + u(38) + 'px', borderRadius: 999, border: 0, background: on ? '#2f6fe4' : 'rgba(255,255,255,.07)', color: on ? '#fff' : '#d4d5da', fontSize: u(32), fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap', flex: '0 0 auto' });
+  const isAnggotaTab = tab === 'anggota' || !mine;
+  const moreA = listA.slice(0, shown);
+  const moreD = listD.slice(0, shown);
+  const more = (isAnggotaTab ? listA.length : listD.length) > shown;
+
+  const tabsBlock = (
+    <div style={{ marginTop: u(48) }}>
+      {mine ? (
+      <div style={{ display: 'flex', padding: u(8), borderRadius: 999, background: 'rgba(255,255,255,.05)', border: u(2) + 'px solid ' + GB, height: u(105), boxSizing: 'border-box' }}>
+        {(['anggota', 'donasi'] as const).map((t) => (
+          <button key={t} type="button" onClick={() => setTab(t)} style={{ flex: 1, borderRadius: 999, border: 0, background: tab === t ? '#2f6fe4' : 'transparent', color: tab === t ? '#fff' : '#b9bac1', fontSize: u(32), fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>{t === 'anggota' ? 'Anggota' : 'Donasi'}</button>
+        ))}
+      </div>
+      ) : (
+        <div style={{ fontSize: 16, fontWeight: 700, lineHeight: '20px', padding: '0 4px' }}>Anggota <span style={{ color: MUTED, fontWeight: 600 }}>· {nf(clan.members)}</span></div>
+      )}
+
+      {isAnggotaTab ? (
+        <div style={{ marginTop: u(28) }}>
+          <div style={{ display: 'flex', gap: u(23) }}>
+            {searchBox}
+            <label style={{ position: 'relative', flex: '0 0 ' + u(180) + 'px', width: u(180), height: u(102), display: 'flex', alignItems: 'center', justifyContent: 'center', gap: u(16), borderRadius: 999, border: u(2) + 'px solid ' + GB, background: 'rgba(255,255,255,.04)', fontSize: roleF === 'all' ? u(32) : u(24), fontWeight: 800, boxSizing: 'border-box', whiteSpace: 'nowrap', overflow: 'hidden' }}>
+              {roleF === 'all' ? 'Role' : ROLES[roleF].label}
+              <svg width={u(28)} height={u(28)} viewBox="0 0 24 24" fill="#c9c9cf" style={{ flex: '0 0 auto' }}><path d="M4 8l8 9 8-9z" /></svg>
+              <select value={roleF} onChange={(e) => setRoleF(e.target.value as 'all' | Role)} aria-label="Filter role" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }}>
+                <option value="all">Semua role</option>
+                {ROLE_ORDER.map((r) => <option key={r} value={r}>{ROLES[r].label}</option>)}
+              </select>
+            </label>
+            <button type="button" onClick={() => setAsc((v) => !v)} aria-label="Urutkan" style={{ flex: '0 0 ' + u(104) + 'px', width: u(104), height: u(102), borderRadius: u(44), border: u(2) + 'px solid ' + GB, background: 'rgba(255,255,255,.03)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
+              <svg width={u(44)} height={u(44)} viewBox="0 0 24 24" fill="none" stroke="#8a8b93" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ transform: asc ? 'rotate(180deg)' : 'none' }}><path d="M12 4v16M6 14l6 6 6-6" /></svg>
+            </button>
+          </div>
+          <div style={{ marginTop: u(26) }}>
+            {listA.length === 0 && <div style={{ padding: '22px 0', textAlign: 'center', color: MUTED, fontSize: 14 }}>{!meUid ? 'Masuk untuk melihat anggota clan' : 'Tidak ada anggota'}</div>}
+            {moreA.map((m) => (
+              <AnggotaRow key={m.uid} m={m} clan={clan} clanLv={L.level} me={m.uid === meUid} u={u} grade={gradeIdx(m)} weekly={wOf(m)}
+                tap
+                onPick={() => { setPick(m); setKickAsk(false); setSheet('member'); }} />
+            ))}
+            {more && <div ref={setSentinel} style={{ height: u(120) }} />}
+          </div>
+        </div>
+      ) : (
+        <div style={{ marginTop: u(28) }}>
+          <div style={card({ overflow: 'hidden' })}>
+            <div style={{ display: 'flex', height: u(146), alignItems: 'center' }}>
+              {[
+                { v: nf(donors), s: '/' + nf(members.length), l: 'Donatur hari ini' },
+                { v: nf(todaySum), l: 'Crystal hari ini', gem: true },
+                { v: nf(dAmt), s: '/' + nf(DAILY_CAP), l: 'Donasi kamu' },
+              ].map((x, i) => (
+                <div key={x.l} style={{ flex: 1, minWidth: 0, textAlign: 'center', borderLeft: i ? u(2) + 'px solid rgba(255,255,255,.13)' : 0, height: u(76), display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+                  <div style={{ fontSize: u(38), lineHeight: u(44) + 'px', fontWeight: 800, display: 'flex', justifyContent: 'center', alignItems: 'baseline', gap: u(12), whiteSpace: 'nowrap' }}>
+                    {x.gem && <span style={{ alignSelf: 'center', display: 'flex' }}><Gem s={u(30)} /></span>}{x.v}{x.s && <span style={{ fontSize: u(30), fontWeight: 600, color: MUTED }}>{x.s}</span>}
+                  </div>
+                  <div style={{ fontSize: u(26), lineHeight: u(32) + 'px', fontWeight: 500, color: MUTED, marginTop: u(10) }}>{x.l}</div>
+                </div>
+              ))}
+            </div>
+            <div style={{ height: u(74), display: 'flex', alignItems: 'center', justifyContent: 'center', borderTop: u(2) + 'px solid rgba(255,255,255,.13)', fontSize: u(28), fontWeight: 500, color: '#c4c5cb' }}>Target 80% · {nf(metOk)} memenuhi</div>
+          </div>
+          <div style={{ display: 'flex', marginTop: u(28) }}>{searchBox}</div>
+          <div className="no-scrollbar" style={{ display: 'flex', gap: u(21), marginTop: u(26), overflowX: 'auto' }}>
+            {([['all', 'Semua'], ['no', 'Belum donasi'], ['tgt', 'Belum target']] as const).map(([k, l]) => (
+              <button key={k} type="button" onClick={() => setFilt(k)} style={chip(filt === k)}>{l}</button>
+            ))}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', height: u(80), marginTop: u(26), borderBottom: u(2) + 'px solid rgba(255,255,255,.12)', fontSize: u(28), fontWeight: 500, color: MUTED }}>
+            <span style={{ flex: '0 0 ' + u(69) + 'px', width: u(69), paddingRight: u(18), boxSizing: 'border-box', textAlign: 'center' }}>#</span>
+            <span style={{ flex: 1 }}>Anggota</span>
+            <span style={{ flex: '0 0 ' + u(190) + 'px', width: u(190), textAlign: 'right', color: '#3b9cff', fontWeight: 700 }}>Hari ini ↓</span>
+            <span style={{ flex: '0 0 ' + u(185) + 'px', width: u(185), textAlign: 'right' }}>Mingguan</span>
+            <span style={{ flex: '0 0 ' + u(150) + 'px', width: u(150), textAlign: 'right' }}>Total</span>
+          </div>
+          {listD.length === 0 && <div style={{ padding: '22px 0', textAlign: 'center', color: MUTED, fontSize: 14 }}>Tidak ada anggota</div>}
+          {moreD.map((m, i) => (
+            <DonRow key={m.uid} i={i + 1} m={m} u={u} today={dOf(m)} weekly={wOf(m)} ok={dOf(m) >= target} target={target} />
+          ))}
+          {more && <div ref={setSentinel} style={{ height: u(120) }} />}
+        </div>
+      )}
+    </div>
+  );
+
+  const Av = ({ m, s = 40 }: { m: Member; s?: number }) => <Photo src={m.photo} s={s} />;
+  const RolePill = ({ r }: { r: Role }) => (
+    <span style={{ display: 'inline-block', padding: '2px 7px', borderRadius: 6, background: ROLES[r].bg, color: ROLES[r].color, fontSize: 9.5, fontWeight: 800, letterSpacing: 0.3, whiteSpace: 'nowrap' }}>{ROLES[r].label}</span>
+  );
+  const palG = CLAN_COLORS[((clan.color % CLAN_COLORS.length) + CLAN_COLORS.length) % CLAN_COLORS.length];
+
   return (
-    <div style={{ paddingBottom: canJoin ? 120 : u(60) }}>
+    <div style={{ position: 'relative', isolation: 'isolate', paddingBottom: canJoin ? 120 : u(60) }}>
       <style>{CSS}</style>
       <Toast m={toast} />
+      <div aria-hidden style={{ position: 'absolute', top: 0, left: 0, right: 0, height: u(1300), zIndex: -1, pointerEvents: 'none', background: `linear-gradient(180deg, ${hexA(palG.main, 0.58)} 0%, ${hexA(palG.main, 0.3)} 38%, ${hexA(palG.main, 0.1)} 70%, ${hexA(palG.main, 0)} 100%)` }} />
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 'calc(env(safe-area-inset-top, 0px) + ' + u(29) + 'px) ' + u(38) + 'px 0 ' + u(25) + 'px' }}>
         <button type="button" onClick={goBack} aria-label="Kembali" style={{ width: u(100), height: u(100), display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 0, padding: 0, cursor: 'pointer' }}>
@@ -338,7 +641,7 @@ function DetailInner() {
                 <div style={{ position: 'absolute', top: '50%', left: Math.min(100, (target / DAILY_CAP) * 100) + '%', width: u(5), height: u(28), borderRadius: 2, background: '#fff', transform: 'translate(-100%,-50%)' }} />
               </div>
               <div style={{ marginTop: u(25), fontSize: u(23), lineHeight: u(32) + 'px', fontWeight: 600, color: dAmt >= target ? '#4ade80' : ORANGE }}>
-                {dAmt >= target ? `Target 50% (${nf(target)}) tercapai` : `Target 50% (${nf(target)}) · kurang ${nf(target - dAmt)} lagi`}
+                {dAmt >= target ? `Target 80% (${nf(target)}) tercapai` : `Target 80% (${nf(target)}) · kurang ${nf(target - dAmt)} lagi`}
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: u(27), marginTop: u(30) }}>
                 <span style={{ height: u(56), padding: '0 ' + u(21) + 'px', borderRadius: 999, border: u(3) + 'px solid rgba(255,255,255,.2)', background: 'rgba(255,255,255,.08)', fontSize: u(24), fontWeight: 800, display: 'flex', alignItems: 'center', whiteSpace: 'nowrap' }}>Grade {gr.cur.g}</span>
@@ -355,7 +658,7 @@ function DetailInner() {
                 <svg width={u(40)} height={u(40)} viewBox="0 0 24 24" fill="none" stroke="#a4a5ad" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ flex: '0 0 auto' }}><rect x="3" y="9" width="18" height="12" rx="2" /><path d="M12 9v12M3 13h18M12 9C9 9 8 4 11 4c2 0 1 5 1 5zM12 9c3 0 4-5 1-5-2 0-1 5-1 5z" /></svg>
                 <div style={{ minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: u(14), fontSize: u(28), lineHeight: u(36) + 'px', fontWeight: 800, whiteSpace: 'nowrap' }}>Klaim harian <Gem s={u(26)} />{nf(reward)}</div>
-                  <div style={{ fontSize: u(22), lineHeight: u(30) + 'px', fontWeight: 500, color: MUTED, marginTop: u(16), whiteSpace: 'nowrap' }}>{Math.round(gr.cur.bonus * 100)}% · Grade {gr.cur.g} {Math.round(gr.cur.bonus * 100)}%</div>
+                  <div style={{ fontSize: u(22), lineHeight: u(30) + 'px', fontWeight: 500, color: MUTED, marginTop: u(16), whiteSpace: 'nowrap' }}>{Math.round((gr.cur.bonus + rb) * 100)}% · Grade {gr.cur.g} {Math.round(gr.cur.bonus * 100)}%{rb > 0 && mine ? ' + ' + ROLES[mine.role].label + ' ' + Math.round(rb * 100) + '%' : ''}</div>
                 </div>
               </div>
               <button type="button" disabled={busy || claimed} onClick={doClaim} className="cl-tap" style={{ flex: '0 0 auto', height: u(72), padding: '0 ' + u(40) + 'px', borderRadius: 999, background: claimed ? 'rgba(255,255,255,.1)' : dAmt >= target ? '#e8a800' : 'rgba(245,165,36,.16)', border: u(3) + 'px solid ' + (claimed ? 'rgba(255,255,255,.2)' : '#a8791a'), color: claimed ? '#d9d9de' : dAmt >= target ? '#2a1d00' : '#f5d98a', fontSize: u(26), fontWeight: 800, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>{claimed ? leftTxt : 'Klaim'}</button>
@@ -392,6 +695,7 @@ function DetailInner() {
             {clan.announce ? <Linkify text={clan.announce} /> : <span style={{ color: MUTED }}>Belum ada pengumuman dari ketua.</span>}
           </div>
         </div>
+        {tabsBlock}
       </div>
 
       {canJoin && (
@@ -403,13 +707,13 @@ function DetailInner() {
       )}
 
       <Sheet open={sheet === 'donasi'} onClose={() => setSheet('')} title="Donasi ke Clan">
-        <div style={{ fontSize: 14, color: MUTED, marginBottom: 12 }}>1 Crystal = 1 XP clan. Sisa batas hari ini: {nf(Math.max(0, DAILY_CAP - dAmt))}</div>
+        <div style={{ fontSize: 14, color: MUTED, marginBottom: 12 }}>1 Crystal = 1 XP clan. {isDev ? 'Developer: donasi tanpa batas harian' : 'Sisa batas hari ini: ' + nf(Math.max(0, DAILY_CAP - dAmt))}</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 10, marginBottom: 12 }}>
           {DONATE_STEPS.map((n) => (
             <button key={n} type="button" onClick={() => setAmt(String(n))} style={{ height: 48, borderRadius: 14, border: '1.5px solid ' + (amt === String(n) ? '#fff' : 'rgba(255,255,255,.14)'), background: '#17181c', color: '#fff', fontSize: 16, fontWeight: 800, fontFamily: 'inherit', cursor: 'pointer' }}>{nf(n)}</button>
           ))}
         </div>
-        <input value={amt} inputMode="numeric" onChange={(e) => setAmt(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="Jumlah Crystal" style={field} />
+        <input value={amt} inputMode="numeric" onChange={(e) => setAmt(e.target.value.replace(/\D/g, '').slice(0, isDev ? 9 : 6))} placeholder="Jumlah Crystal" style={field} />
         <button type="button" disabled={busy || !amt} onClick={doDonate} className="cl-tap" style={{ marginTop: 14, width: '100%', height: 56, borderRadius: 18, border: 0, background: BLUE, color: '#fff', fontSize: 18, fontWeight: 800, opacity: busy || !amt ? 0.55 : 1, fontFamily: 'inherit', cursor: 'pointer' }}>{busy ? 'Memproses...' : 'Donasi'}</button>
         <div style={{ textAlign: 'center', marginTop: 10, fontSize: 13, color: MUTED }}>Saldo kamu: {nf(crystal)} Crystal</div>
       </Sheet>
@@ -455,7 +759,7 @@ function DetailInner() {
 
             {mhead('TAMPILAN')}
             <div style={card({ overflow: 'hidden' })}>
-              {mrow({ bg: '#4a3d1b', label: 'Gacha emblem dan warna', onClick: () => say('Gacha badge segera hadir'),
+              {mrow({ bg: '#4a3d1b', label: 'Gacha emblem dan warna', onClick: () => { setSheet(''); router.push('/komikstore/clan/gacha?id=' + clan.id); },
                 icon: <svg width={u(44)} height={u(44)} viewBox="0 0 24 24" fill="#f5c542" stroke="#f5c542" strokeWidth={1.6} strokeLinejoin="round"><path d="M8 4l10 2-2.4 13L5.6 17z" /><path d="M3 9l2.6 8" fill="none" strokeLinecap="round" /></svg>,
                 right: <span style={{ display: 'flex', alignItems: 'center', gap: u(14), fontSize: u(29), fontWeight: 800, marginRight: u(14) }}><Gem s={u(26)} />{nf(crystal)}</span> })}
             </div>
@@ -464,7 +768,7 @@ function DetailInner() {
             <div style={card({ overflow: 'hidden' })}>
               {mrow({ bg: '#3a3560', label: 'Peran dan kuota', onClick: () => setSheet('peran'),
                 icon: <svg width={u(44)} height={u(44)} viewBox="0 0 24 24" fill="#8b7cf6"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" /></svg>,
-                right: isLeader && reqs.length > 0 ? <span style={{ minWidth: u(44), height: u(44), padding: '0 ' + u(12) + 'px', boxSizing: 'border-box', borderRadius: 99, background: '#ef4444', fontSize: u(24), fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', marginRight: u(14) }}>{reqs.length}</span> : null })}
+                right: canRev && reqs.length > 0 ? <span style={{ minWidth: u(44), height: u(44), padding: '0 ' + u(12) + 'px', boxSizing: 'border-box', borderRadius: 99, background: '#ef4444', fontSize: u(24), fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', marginRight: u(14) }}>{reqs.length}</span> : null })}
             </div>
 
             {isDev && !!mine && (
@@ -496,11 +800,23 @@ function DetailInner() {
 
       <Sheet open={sheet === 'peran'} onClose={() => setSheet('')} title="Peran dan kuota">
         <div style={{ fontSize: 14, color: MUTED, lineHeight: 1.7, marginBottom: 16 }}>
-          Peranmu: <b style={{ color: '#fff' }}>{isLeader ? 'Ketua' : 'Anggota'}</b><br />
+          Peranmu: <b style={{ color: '#fff' }}>{mine ? ROLES[mine.role].label : 'Anggota'}</b><br />
           Kuota anggota: <b style={{ color: '#fff' }}>{nf(clan.members)}/{nf(cap)}</b> (bertambah tiap level clan)<br />
           Mode gabung: <b style={{ color: '#fff' }}>{clan.join === 'open' ? 'Terbuka' : clan.join === 'invite' ? 'Persetujuan' : 'Undangan'}</b>{clan.minLevel > 1 ? ' · Min. Lv ' + nf(clan.minLevel) : ''}
         </div>
-        {isLeader && (
+        <div style={{ fontSize: 13, color: MUTED, lineHeight: 1.6, marginBottom: 10 }}>Bonus klaim harian = bonus Grade + bonus peran. Contoh: Grade II 30% + Leader 25% = 55%.</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
+          {ROLE_ORDER.map((r) => (
+            <div key={r} style={{ padding: '12px 14px', borderRadius: 14, border: '1px solid rgba(255,255,255,.1)', background: 'rgba(255,255,255,.04)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <RolePill r={r} />
+                <span style={{ fontSize: 13, fontWeight: 800, color: r === 'member' ? MUTED : '#4ade80' }}>{r === 'member' ? 'Tanpa bonus' : '+' + Math.round(ROLES[r].bonus * 100) + '% klaim'}</span>
+              </div>
+              <div style={{ marginTop: 8, fontSize: 13, color: '#d6d6da', lineHeight: 1.5 }}>{ROLES[r].desc}</div>
+            </div>
+          ))}
+        </div>
+        {canEdit && (
           <>
             <label style={{ fontSize: 13, fontWeight: 700, color: MUTED }}>Pengumuman</label>
             <textarea value={sAnn} maxLength={600} onChange={(e) => setSAnn(e.target.value)} rows={5} style={{ ...field, height: 'auto', padding: 12, margin: '6px 0 14px', resize: 'vertical', lineHeight: 1.4 }} />
@@ -514,6 +830,10 @@ function DetailInner() {
             <label style={{ fontSize: 13, fontWeight: 700, color: MUTED }}>Level minimal untuk gabung</label>
             <input value={sMin} inputMode="numeric" onChange={(e) => setSMin(e.target.value.replace(/\D/g, '').slice(0, 4))} style={{ ...field, margin: '6px 0 14px' }} />
             <button type="button" disabled={busy} onClick={doSave} className="cl-tap" style={{ width: '100%', height: 52, borderRadius: 16, border: 0, background: BLUE, color: '#fff', fontSize: 17, fontWeight: 800, fontFamily: 'inherit', cursor: 'pointer', opacity: busy ? 0.6 : 1 }}>Simpan</button>
+          </>
+        )}
+        {canRev && (
+          <>
             {reqs.length > 0 && (
               <div style={{ marginTop: 20 }}>
                 <div style={{ fontSize: 15, fontWeight: 800, marginBottom: 8 }}>Permintaan gabung ({reqs.length})</div>
@@ -530,6 +850,56 @@ function DetailInner() {
             )}
           </>
         )}
+      </Sheet>
+
+      <Sheet open={sheet === 'member' && !!pick} onClose={() => setSheet('')} title="">
+        {pick && (() => {
+          const isMe = pick.uid === meUid;
+          const manage = !isMe && canManage(myRole, pick.role);
+          const days = pick.joinedAt ? Math.max(0, Math.floor((Date.now() - pick.joinedAt) / 86400000)) : -1;
+          const stat = (v: string, l: string, i: number) => (
+            <div key={l} style={{ flex: 1, minWidth: 0, textAlign: 'center', borderLeft: i ? u(2) + 'px solid rgba(255,255,255,.13)' : 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: u(14), fontSize: u(40), fontWeight: 800, whiteSpace: 'nowrap' }}><Gem s={u(32)} />{v}</div>
+              <div style={{ fontSize: u(30), color: MUTED, fontWeight: 500, marginTop: u(12) }}>{l}</div>
+            </div>
+          );
+          const prow = (o: { bg: string; icon: ReactNode; label: string; onClick?: () => void; nochev?: boolean; color?: string }) => (
+            <button type="button" disabled={busy && !!o.onClick} onClick={o.onClick} className={o.onClick ? 'cl-tap' : undefined} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: u(34), padding: u(24) + 'px ' + u(10) + 'px', background: 'transparent', border: 0, color: o.color || '#fff', fontFamily: 'inherit', textAlign: 'left', cursor: o.onClick ? 'pointer' : 'default' }}>
+              <span style={{ width: u(96), height: u(96), borderRadius: u(28), background: o.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' }}>{o.icon}</span>
+              <span style={{ flex: 1, minWidth: 0, fontSize: u(40), fontWeight: 800, letterSpacing: -0.3 }}>{o.label}</span>
+              {!o.nochev && chev}
+            </button>
+          );
+          const friendLabel = rel === 'sent' ? 'Permintaan terkirim · batalkan' : rel === 'received' ? 'Terima permintaan teman' : rel === 'friends' ? 'Sudah berteman' : 'Tambah teman';
+          return (
+            <>
+              <MemberHead m={pick} u={u} grade={gradeIdx(pick)} days={days} />
+              <div style={card({ marginTop: u(40), padding: u(34) + 'px 0 ' + u(32) + 'px', display: 'flex' })}>
+                {stat(xpShort(pick.donated), 'Total donasi', 0)}
+                {stat(xpShort(wOf(pick)), 'Minggu ini', 1)}
+                {stat(xpShort(dOf(pick)), 'Hari ini', 2)}
+              </div>
+              <div style={{ marginTop: u(26) }}>
+                {prow({ bg: '#16315a', icon: <svg width={u(48)} height={u(48)} viewBox="0 0 24 24" fill="#3b9cff"><circle cx="12" cy="8" r="4.2" /><path d="M4 20c0-4.2 3.6-6.4 8-6.4s8 2.2 8 6.4z" /></svg>, label: 'Lihat profil', onClick: () => router.push(isMe ? '/profile' : '/user?uid=' + pick.uid) })}
+                {!isMe && prow({ bg: '#133a24', icon: <svg width={u(52)} height={u(52)} viewBox="0 0 24 24" fill="#22c55e"><circle cx="9" cy="8" r="4" /><path d="M1.5 20c0-4 3.4-6 7.5-6s7.5 2 7.5 6z" /><path d="M19 7v6M16 10h6" stroke="#22c55e" strokeWidth="2.2" strokeLinecap="round" fill="none" /></svg>, label: friendLabel, nochev: rel === 'friends', onClick: rel === null || rel === 'friends' ? undefined : doFriend })}
+              </div>
+              {manage && (
+                <div style={{ marginTop: u(34) }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: MUTED, marginBottom: 8 }}>Ubah peran</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {assignable(myRole).map((r) => (
+                <button key={r} type="button" disabled={busy || pick.role === r} onClick={() => doRole(r)} className="cl-tap" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 48, padding: '0 14px', borderRadius: 14, border: '1.5px solid ' + (pick.role === r ? '#fff' : 'rgba(255,255,255,.14)'), background: '#17181c', color: '#fff', fontFamily: 'inherit', cursor: 'pointer' }}>
+                  <RolePill r={r} />
+                  <span style={{ fontSize: 13, fontWeight: 700, color: r === 'member' ? MUTED : '#4ade80' }}>{r === 'member' ? 'Tanpa bonus' : '+' + Math.round(ROLES[r].bonus * 100) + '% klaim'}</span>
+                </button>
+              ))}
+            </div>
+            <button type="button" disabled={busy} onClick={doKick} className="cl-tap" style={{ marginTop: 16, width: '100%', height: 48, borderRadius: 14, border: 0, background: kickAsk ? '#d93a37' : 'rgba(240,82,79,.14)', color: kickAsk ? '#fff' : '#f0524f', fontSize: 15, fontWeight: 800, fontFamily: 'inherit', cursor: 'pointer' }}>{kickAsk ? 'Ketuk lagi untuk keluarkan' : 'Keluarkan dari clan'}</button>
+                </div>
+              )}
+            </>
+          );
+        })()}
       </Sheet>
 
       <Sheet open={sheet === 'tutorial'} onClose={() => setSheet('')} title="Tutorial clan">
