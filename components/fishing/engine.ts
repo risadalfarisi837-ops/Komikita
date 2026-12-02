@@ -148,6 +148,10 @@ export class FishingEngine {
   // 0..1 dari kekuatan joran: makin bagus joran, makin lebar zona hijau & makin lambat ikan melawan
   private ease = 0;
   setEase(n: number) { this.ease = Math.min(1, Math.max(0, n)); }
+  // bonus dari pohon Skill: giant = peluang ikan ukuran Besar, mut = tambahan luck untuk mutasi, speed = potongan waktu tunggu, reel = tambahan kemudahan tarik
+  private skill = { giant: 0, mut: 0, speed: 0, reel: 0 };
+  setSkill(s: { giant: number; mut: number; speed: number; reel: number }) { this.skill = { giant: s.giant, mut: s.mut, speed: s.speed, reel: s.reel }; }
+  private easeEff() { return Math.min(1, this.ease + this.skill.reel); }
   private rodPower = 0; // kekuatan joran: Divine & Secret hanya keluar kalau >= DIVINE_MIN_POWER
   setRodPower(n: number) { this.rodPower = n; }
   setBagFull(b: boolean) { this.bagFull = b; }
@@ -562,7 +566,7 @@ export class FishingEngine {
 
   private hook() {
     if (!this.fish) return;
-    const e = this.ease;
+    const e = this.easeEff();
     const diff = Math.max(0.8, RARITY[this.fish.species.rarity].diff * (1 - 0.18 * e));
     this.reel = {
       fishPos: 50, fishTarget: 50, tNext: 0.5,
@@ -790,7 +794,7 @@ export class FishingEngine {
     if (this.phase === 'cast') {
       this.castT += dt;
       if (this.castT >= 0.5 && this.target) {
-        this.waitT = this.instantBite ? 0.2 : (2 + Math.random() * 5) * (this.castInShoal ? 0.45 : 1) * [1, 1.2, 1.45][this.castTier];
+        this.waitT = this.instantBite ? 0.2 : (2 + Math.random() * 5) * (this.castInShoal ? 0.45 : 1) * [1, 1.2, 1.45][this.castTier] * (1 - this.skill.speed);
         this.ripples.push({ x: this.target.wx, y: this.target.wy, t: 0 });
         this.splash(this.target.wx, this.target.wy, 8);
         this.setPhase('wait');
@@ -802,9 +806,10 @@ export class FishingEngine {
         let rolled = this.castInShoal && this.castKind === 'raksasa' && Math.random() < Math.min(0.7, 0.25 + (this.luck + this.tierLuck()) * 0.4 + this.level / 250) ? rollGiant() : this.castInShoal && this.castKind === 'hiu' && Math.random() < Math.min(0.8, 0.15 + (this.luck + this.tierLuck()) * 0.5 + this.level / 200) ? rollShark() : rollFish(this.level, (this.luck + this.tierLuck()) + (this.castInShoal ? 2 : 0), Math.random, this.rodPower);
         if (this.forceRarity) rolled = this.rollForced(this.forceRarity);
         if (this.forceSize) rolled = withSize(rolled, this.forceSize);
+        else if (this.skill.giant > 0 && Math.random() < this.skill.giant) rolled = withSize(rolled, 'besar');
         this.fish = rolled;
-        this.fishMut = rollMutation(this.getWeather(), this.luck + this.tierLuck(), Math.random);
-        this.biteT = 1.5 + 0.9 * this.ease;
+        this.fishMut = rollMutation(this.getWeather(), this.luck + this.tierLuck() + this.skill.mut, Math.random);
+        this.biteT = 1.5 + 0.9 * this.easeEff();
         this.ripples.push({ x: this.target.wx, y: this.target.wy, t: 0 });
         this.splash(this.target.wx, this.target.wy, 6);
         this.setPhase('bite');
@@ -892,7 +897,7 @@ export class FishingEngine {
 
     if (r.gm) this.updateGimmick(r, r.gm, dt, r.fishPos >= r.zone && r.fishPos <= r.zone + r.zoneH);
     const inZone = r.fishPos >= r.zone && r.fishPos <= r.zone + r.zoneH;
-    const e = this.ease;
+    const e = this.easeEff();
     // ikan legendary ke atas (punya meter Tali): bar ngisi jauh lebih lambat (~0.4x, makin sulit di tier atas) dan turunnya sedikit lebih cepat
     const slow = r.gm ? 0.45 / (1 + 0.15 * (r.gm.k - 1)) : 1;
     r.prog = clamp(r.prog + (inZone ? 24 * (1 + 0.3 * e) * slow : -(12 + 6 * r.diff) * (1 - 0.3 * e) * (r.gm ? 0.5 : 1)) * dt, 0, 100); // bar kuning turunnya dipelankan supaya tidak cepat habis

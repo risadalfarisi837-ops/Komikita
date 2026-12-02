@@ -18,6 +18,9 @@ import type { MutationId, WeatherId } from '@/lib/weather';
 import { BAITS as KBAITS } from '@/lib/fishing';
 import DevTools, { DevFab, EMPTY_STATS } from './DevTools';
 import FishBook from './FishBook';
+import SkillModal from './SkillModal';
+import { skillBonus } from '@/lib/fishingSkills';
+import type { SkillLv } from '@/lib/fishingSkills';
 import { playSfx, sfxOn, setSfxOn } from './sfx';
 import ProfileModal from './ProfileModal';
 import RumahkuRoom from './RumahkuRoom';
@@ -59,6 +62,9 @@ interface Props {
   equippedRod: string;
   rodLv?: Record<string, number>;
   onUpgradeRod?: (id: string) => Promise<'ok' | 'kurang' | 'gagal' | 'maks'>;
+  skills?: SkillLv; // level node pohon Skill
+  onSkillUp?: (key: string) => Promise<boolean>;
+  onSkillReset?: () => Promise<void>;
   onCatch: (item: BagItem, xpGain: number) => void;
   onSetXp?: (xp: number) => void; // Dev Tools: set XP/level langsung
   outfit?: Outfit; // gaya karakter (Lemari)
@@ -420,7 +426,10 @@ const SPARKS: { x: number; y: number; s: number; d: number }[] = [
 
 export default function FishingGame(props: Props) {
   const { name, photo, crystal, xp, bag, rods, equippedRod } = props;
-  const rod = rodAt(RODS_BY_ID[equippedRod] || RODS_BY_ID[DEFAULT_ROD], props.rodLv?.[equippedRod]);
+  const rodBase = rodAt(RODS_BY_ID[equippedRod] || RODS_BY_ID[DEFAULT_ROD], props.rodLv?.[equippedRod]);
+  const sk = useMemo(() => skillBonus(props.skills), [props.skills]);
+  // bonus Skill (Hoki, Rezeki) ikut menambah stat joran
+  const rod = { ...rodBase, luck: rodBase.luck + sk.luck, money: rodBase.money + sk.money, xp: rodBase.xp + sk.xp };
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<FishingEngine | null>(null);
@@ -449,6 +458,7 @@ export default function FishingGame(props: Props) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileView, setProfileView] = useState<'profil' | 'lemari'>('profil');
   const [bookOpen, setBookOpen] = useState(false);
+  const [skillOpen, setSkillOpen] = useState(false);
   const [upgrading, setUpgrading] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
@@ -604,7 +614,7 @@ export default function FishingGame(props: Props) {
       onCatch: (c: Catch) => {
         const item: BagItem = { id: newId(), s: c.species.id, w: c.weight, ...(c.mut ? { m: c.mut } : {}) };
         const curRod = rodAt(RODS_BY_ID[propsRef.current.equippedRod] || RODS_BY_ID[DEFAULT_ROD], propsRef.current.rodLv?.[propsRef.current.equippedRod]);
-        const gain = xpFor(c.species, c.weight, curRod.xp);
+        const gain = xpFor(c.species, c.weight, curRod.xp + skillBonus(propsRef.current.skills).xp);
         const before = levelFromXp(propsRef.current.xp).level;
         const after = levelFromXp(propsRef.current.xp + gain).level;
         let record = false;
@@ -764,11 +774,12 @@ export default function FishingGame(props: Props) {
   useEffect(() => {
     engineRef.current?.setLevel(lv.level);
     engineRef.current?.setLuck(rod.luck);
+    engineRef.current?.setSkill(sk);
     engineRef.current?.setEase(rodEase(rod.power));
     engineRef.current?.setRodPower(rod.power);
     engineRef.current?.setBagFull(bag.length >= BAG_MAX);
     engineRef.current?.setProfile({ name: name || 'Tamu', title: titleOf(lv.level, outfit.ttl), level: lv.level, rodName: rod.name, rodId: rod.id, outfit, role: cleanNameRole(props.role) });
-  }, [lv.level, bag.length, rod.luck, rod.power, rod.name, rod.id, name, outfit, props.role]);
+  }, [lv.level, bag.length, rod.luck, rod.power, rod.name, rod.id, sk, name, outfit, props.role]);
 
   // ikan yang dipegang karakter (pamer)
   useEffect(() => {
@@ -1074,7 +1085,7 @@ export default function FishingGame(props: Props) {
           { k: 'buku', icon: 'buku', label: 'Buku', act: () => setBookOpen(true) },
           { k: 'peringkat', icon: 'peringkat', label: 'Peringkat', act: go('/ranking') },
           { k: 'lemari', icon: 'lemari', label: 'Lemari', act: () => { setProfileView('lemari'); setProfileOpen(true); } },
-          { k: 'skill', icon: 'skill', label: 'Skill', act: soon },
+          { k: 'skill', icon: 'skill', label: 'Skill', act: () => setSkillOpen(true) },
           { k: 'surat', icon: 'surat', label: 'Surat', act: soon },
         ];
         return (
@@ -1189,7 +1200,7 @@ export default function FishingGame(props: Props) {
           { k: 'xp', icon: <XpIcon size={hx(12)} />, t: '+' + Math.round(rod.xp * 100) + '%', hi: false },
           { k: 'money', icon: <CrystalIcon size={hx(15)} />, t: '+' + Math.round(rod.money * 100) + '%', hi: false },
           { k: 'size', icon: <FishUpIcon size={hx(16)} />, t: '+' + Math.round(rod.power * 25) + '%', hi: false },
-          { k: 'mut', icon: <SparkIcon size={hx(16)} fill="#e6d0ff" glow="#9b6bff" />, t: '+' + Math.round(rod.luck * 50) + '%', hi: false },
+          { k: 'mut', icon: <SparkIcon size={hx(16)} fill="#e6d0ff" glow="#9b6bff" />, t: '+' + Math.round((rod.luck + sk.mut) * 50) + '%', hi: false },
           { k: 'bite', icon: <BobberIcon size={hx(15)} />, t: '+' + Math.round(rod.power * 10) + '%', hi: false },
         ];
         return (
@@ -1477,6 +1488,11 @@ export default function FishingGame(props: Props) {
       {/* Buku Koleksi */}
       {bookOpen && (
         <FishBook px={(n: number) => px(n * 0.64)} font={HUD} caught={props.caught ?? {}} best={props.best ?? {}} claimed={!!props.bookClaimed} onClaim={() => props.onClaimBook?.() ?? Promise.resolve(false)} onClose={() => setBookOpen(false)} />
+      )}
+
+      {/* Skill: pohon skill */}
+      {skillOpen && (
+        <SkillModal font={HUD} lv={props.skills ?? {}} playerLevel={lv.level} onUp={(k) => props.onSkillUp?.(k) ?? Promise.resolve(false)} onReset={() => props.onSkillReset?.() ?? Promise.resolve()} onClose={() => setSkillOpen(false)} />
       )}
 
       {/* Profil: statistik, Lemari (ganti baju), Title */}

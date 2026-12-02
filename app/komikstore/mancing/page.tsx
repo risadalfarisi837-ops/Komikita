@@ -9,7 +9,7 @@ import FishingLobby from '@/components/fishing/FishingLobby';
 import FishLoading from '@/components/fishing/FishLoading';
 import { MAIN_ROOM, islandName } from '@/lib/fishingIslands';
 import {
-  BAG_MAX, DEFAULT_ROD, GACHA_DUPLICATE_REFUND, GACHA_PITY, GACHA_PRICE, ROD_MAX_LV, RODS_BY_ID, SPECIES_BY_ID, clampRodLv, fishPrice, rodAt, rodUpgradeCost, rollGacha, nextPity, sanitizeBag, sanitizeBaits, sanitizeRodLv, sanitizeRods,
+  BAG_MAX, DEFAULT_ROD, GACHA_DUPLICATE_REFUND, GACHA_PITY, GACHA_PRICE, ROD_MAX_LV, RODS_BY_ID, SPECIES_BY_ID, clampRodLv, fishPrice, rodAt, rodUpgradeCost, rollGacha, nextPity, sanitizeBag, sanitizeBaits, sanitizeRodLv, sanitizeRods, levelFromXp,
 } from '@/lib/fishing';
 import type { BagItem, Rarity, Rod } from '@/lib/fishing';
 import { DEFAULT_OUTFIT, sanitizeOutfit } from '@/components/fishing/outfit';
@@ -24,6 +24,8 @@ import type { GayaDrop } from '@/lib/gayaGacha';
 import type { QrOrder, TopUpPoll } from '@/lib/topupPacks';
 import { FREE_BAIT, dayKey, sanitizePromoBought } from '@/lib/promoPacks';
 import { nameRoleOf } from '@/lib/premium';
+import { canUpgradeSkill, sanitizeSkills, skillBonus } from '@/lib/fishingSkills';
+import type { SkillLv } from '@/lib/fishingSkills';
 import type { NameRole } from '@/lib/premium';
 
 export default function MancingPage() {
@@ -48,6 +50,7 @@ export default function MancingPage() {
   const [rods, setRodsState] = useState<string[]>([DEFAULT_ROD]);
   const [equippedRod, setEquippedState] = useState<string>(DEFAULT_ROD);
   const [rodLv, setRodLvState] = useState<Record<string, number>>({});
+  const [skills, setSkillsState] = useState<SkillLv>({});
   const [pity, setPity] = useState(0);
   const [caught, setCaught] = useState<Record<string, number>>({}); // Buku Koleksi
   const [best, setBest] = useState<Record<string, number>>({});
@@ -76,6 +79,7 @@ export default function MancingPage() {
   const rodsRef = useRef<string[]>([DEFAULT_ROD]);
   const equipRef = useRef<string>(DEFAULT_ROD);
   const rodLvRef = useRef<Record<string, number>>({});
+  const skillsRef = useRef<SkillLv>({});
   const pityRef = useRef(0);
   const rodBannerRef = useRef(0);
   const isDevRef = useRef(false);
@@ -86,6 +90,7 @@ export default function MancingPage() {
   const setBag = (b: BagItem[]) => { bagRef.current = b; setBagState(b); };
   const setRods = (r: string[]) => { rodsRef.current = r; setRodsState(r); };
   const setRodLv = (m: Record<string, number>) => { rodLvRef.current = m; setRodLvState(m); };
+  const setSkills = (m: SkillLv) => { skillsRef.current = m; setSkillsState(m); };
   const setEquipped = (id: string) => { equipRef.current = id; setEquippedState(id); };
   const warn = useCallback((m: string) => { setErr(m); setTimeout(() => setErr(''), 3000); }, []);
 
@@ -129,6 +134,7 @@ export default function MancingPage() {
           const owned = sanitizeRods(v.fishing?.rods);
           setRods(owned);
           setRodLv(sanitizeRodLv(v.fishing?.rodLv));
+          setSkills(sanitizeSkills(v.fishing?.skills));
           const eq = v.fishing?.equippedRod;
           setEquipped(typeof eq === 'string' && owned.includes(eq) ? eq : DEFAULT_ROD);
           const py = v.fishing?.pity;
@@ -269,7 +275,7 @@ export default function MancingPage() {
     const items = bagRef.current.filter((b) => set.has(b.id));
     if (!items.length) return 0;
     const eqRod = RODS_BY_ID[equipRef.current];
-    const bonus = eqRod ? rodAt(eqRod, rodLvRef.current[eqRod.id]).money : 0; // bonus harga jual dari joran yang dipakai (termasuk level)
+    const bonus = (eqRod ? rodAt(eqRod, rodLvRef.current[eqRod.id]).money : 0) + skillBonus(skillsRef.current).money; // bonus harga jual dari joran yang dipakai (termasuk level) + skill Rezeki
     const total = items.reduce((s, b) => s + fishPrice(SPECIES_BY_ID[b.s], b.w, bonus, b.m), 0);
     const nb = bagRef.current.filter((b) => !set.has(b.id));
     setBag(nb);
@@ -315,6 +321,30 @@ export default function MancingPage() {
     }
     return 'ok';
   }, [spend, warn]);
+
+  // Skill: naik 1 level (1 poin; poin = level pemain - total level skill), disimpan di fishing/skills/<node>
+  const onSkillUp = useCallback(async (key: string): Promise<boolean> => {
+    if (!uid.current || !fb.current) return false;
+    const cur = skillsRef.current;
+    if (!canUpgradeSkill(key, cur, levelFromXp(xpRef.current).level)) return false;
+    const nl = (cur[key] || 0) + 1;
+    setSkills({ ...cur, [key]: nl });
+    try {
+      await fb.current.db.ref('users/' + uid.current + '/fishing/skills/' + key).set(nl);
+    } catch {
+      warn('Skill belum tersimpan, coba lagi');
+    }
+    return true;
+  }, [warn]);
+  const onSkillReset = useCallback(async (): Promise<void> => {
+    if (!uid.current || !fb.current) return;
+    setSkills({});
+    try {
+      await fb.current.db.ref('users/' + uid.current + '/fishing/skills').remove();
+    } catch {
+      warn('Reset skill belum tersimpan, coba lagi');
+    }
+  }, [warn]);
 
   // Upgrade level joran (maks ROD_MAX_LV): bayar Crystal, level disimpan di fishing/rodLv
   const onUpgradeRod = useCallback(async (id: string): Promise<'ok' | 'kurang' | 'gagal' | 'maks'> => {
@@ -731,7 +761,7 @@ export default function MancingPage() {
     <>
       <FishingGame
         name={name} photo={photo} crystal={crystal} gems={gems} onTopUp={onTopUp} onTopUpPoll={onTopUpPoll} onTopUpPaid={refreshWallet} onPromoPaid={refreshWallet} freeBaitClaimed={freeBaitDay !== dayKey()} baits={baits} onClaimBait={onClaimBait} promoBought={promoBought} onOpenLimited={onOpenLimited} limitedPity={limited.pity} onOpenRodBanner={onOpenRodBanner} rodBannerPity={rodBannerPity} onOpenNatal={onOpenNatal} natalPity={natal.pity} natalOwned={natal.owned} onOpenGaya={onOpenGaya} gayaPity={gaya.pity} gayaOwned={gaya.owned} limitedOwned={limited.owned} xp={xp} bag={bag}
-        rods={rods} equippedRod={equippedRod} rodLv={rodLv} onUpgradeRod={onUpgradeRod} dev={isDev} gift={isTeman} role={nameRole} onDevGive={onDevGive} onDevPity={onDevPity}
+        rods={rods} equippedRod={equippedRod} rodLv={rodLv} onUpgradeRod={onUpgradeRod} skills={skills} onSkillUp={onSkillUp} onSkillReset={onSkillReset} dev={isDev} gift={isTeman} role={nameRole} onDevGive={onDevGive} onDevPity={onDevPity}
         onCatch={onCatch} onSetXp={onSetXp} outfit={outfit} onSaveOutfit={onSaveOutfit} onSell={onSell} tank={tank} onTankMove={onTankMove} onBuyRod={onBuyRod} onEquipRod={onEquipRod} onGacha={onGacha}
         room={room} pity={pity} caught={caught} best={best} bookClaimed={bookClaimed} onClaimBook={onClaimBook} starterClaimed={starter} onClaimStarter={onClaimStarter}
         onExit={() => router.push('/komikstore')}
