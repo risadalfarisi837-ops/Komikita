@@ -43,6 +43,7 @@ export default function MancingPage() {
   const [limited, setLimited] = useState<{ owned: string[]; pity: number }>({ owned: [], pity: 0 });
   const limitedRef = useRef<{ owned: string[]; pity: number; items: Record<string, number> }>({ owned: [], pity: 0, items: {} });
   const [isDev, setIsDev] = useState(false); // role Developer -> Dev Tools mancing
+  const [isTeman, setIsTeman] = useState(false); // role Teman -> Dev Tools terbatas (Crystal & Gems saja)
   const [nameRole, setNameRole] = useState<NameRole>(''); // warna nama + lencana di game
   const [rods, setRodsState] = useState<string[]>([DEFAULT_ROD]);
   const [equippedRod, setEquippedState] = useState<string>(DEFAULT_ROD);
@@ -78,6 +79,7 @@ export default function MancingPage() {
   const pityRef = useRef(0);
   const rodBannerRef = useRef(0);
   const isDevRef = useRef(false);
+  const isTemanRef = useRef(false);
   const starterRef = useRef(false);
   const freeBaitRef = useRef('');
 
@@ -99,7 +101,7 @@ export default function MancingPage() {
         if (stop) return;
         if (balOff) { balOff(); balOff = null; }
         setStage((x) => Math.max(x, 2)); setPct((x) => Math.max(x, 10));
-        if (!u) { uid.current = ''; setName(''); setPhoto(''); setIsDev(false); setNameRole(''); isDevRef.current = false; setReady(true); return; }
+        if (!u) { uid.current = ''; setName(''); setPhoto(''); setIsDev(false); setIsTeman(false); setNameRole(''); isDevRef.current = false; isTemanRef.current = false; setReady(true); return; }
         uid.current = u.uid;
         // saldo Crystal & Gems ikut naik langsung saat ada hadiah masuk (tanpa refresh)
         balOff = watchBalance(f.db, u.uid, (b) => { if (stop) return; if (b.koin !== undefined) setCrystal(b.koin); if (b.gems !== undefined) setGems(b.gems); });
@@ -115,6 +117,8 @@ export default function MancingPage() {
           setGems(typeof v.gems === 'number' ? v.gems : 0);
           const dv = v.role === 'Developer' || v.role === 'Admin'; // Dev Tools mancing: Developer + Admin
           setIsDev(dv); isDevRef.current = dv;
+          const tm = v.role === 'Teman'; // Teman: cuma boleh tambah Crystal & Gems ke akun sendiri
+          setIsTeman(tm); isTemanRef.current = tm;
           setNameRole(nameRoleOf(v.role, v.premiumUntil));
           const fx = typeof v.fishing?.xp === 'number' ? v.fishing.xp : 0;
           xpRef.current = fx;
@@ -474,7 +478,9 @@ export default function MancingPage() {
 
   // Dev Tools: gift ke akun sendiri (Crystal, Gems, joran). Hanya jalan kalau role di database = Developer.
   const onDevGive = useCallback(async (kind: 'crystal' | 'gems' | 'rod', v: number | string): Promise<boolean> => {
-    if (!isDevRef.current || !uid.current || !fb.current) return false;
+    // Developer/Admin: semua; Teman: hanya Crystal & Gems
+    const allowed = isDevRef.current || (isTemanRef.current && (kind === 'crystal' || kind === 'gems'));
+    if (!allowed || !uid.current || !fb.current) return false;
     const u = fb.current.db.ref('users/' + uid.current);
     try {
       if (kind === 'crystal' || kind === 'gems') {
@@ -725,7 +731,7 @@ export default function MancingPage() {
     <>
       <FishingGame
         name={name} photo={photo} crystal={crystal} gems={gems} onTopUp={onTopUp} onTopUpPoll={onTopUpPoll} onTopUpPaid={refreshWallet} onPromoPaid={refreshWallet} freeBaitClaimed={freeBaitDay !== dayKey()} baits={baits} onClaimBait={onClaimBait} promoBought={promoBought} onOpenLimited={onOpenLimited} limitedPity={limited.pity} onOpenRodBanner={onOpenRodBanner} rodBannerPity={rodBannerPity} onOpenNatal={onOpenNatal} natalPity={natal.pity} natalOwned={natal.owned} onOpenGaya={onOpenGaya} gayaPity={gaya.pity} gayaOwned={gaya.owned} limitedOwned={limited.owned} xp={xp} bag={bag}
-        rods={rods} equippedRod={equippedRod} rodLv={rodLv} onUpgradeRod={onUpgradeRod} dev={isDev} role={nameRole} onDevGive={onDevGive} onDevPity={onDevPity}
+        rods={rods} equippedRod={equippedRod} rodLv={rodLv} onUpgradeRod={onUpgradeRod} dev={isDev} gift={isTeman} role={nameRole} onDevGive={onDevGive} onDevPity={onDevPity}
         onCatch={onCatch} onSetXp={onSetXp} outfit={outfit} onSaveOutfit={onSaveOutfit} onSell={onSell} tank={tank} onTankMove={onTankMove} onBuyRod={onBuyRod} onEquipRod={onEquipRod} onGacha={onGacha}
         room={room} pity={pity} caught={caught} best={best} bookClaimed={bookClaimed} onClaimBook={onClaimBook} starterClaimed={starter} onClaimStarter={onClaimStarter}
         onExit={() => router.push('/komikstore')}

@@ -15,6 +15,7 @@ import VerifiedBadge from '@/components/VerifiedBadge';
 import DevBadge from '@/components/DevBadge';
 import AdminBadge from '@/components/AdminBadge';
 import StreamerBadge from '@/components/StreamerBadge';
+import TemanBadge from '@/components/TemanBadge';
 import ClanTag from '@/components/clan/ClanTag';
 
 const BG = '#1B1A20';
@@ -218,7 +219,7 @@ export default function ChatGlobalPage() {
       level: Number(p.level) || 1,
       idText: formatShortId(p.shortId, uid),
       lencana: findLencana(p.lencana),
-      color: nr || role === 'Streamer' ? '#fff' : colorOf(uid),
+      color: nr || role === 'Streamer' || role === 'Teman' ? '#fff' : colorOf(uid),
       hearts: charisma[uid] || 0,
     };
   }, [profiles, charisma]);
@@ -226,7 +227,7 @@ export default function ChatGlobalPage() {
   const Name = ({ uid, size = 14 }: { uid: string; size?: number }) => {
     const i = info(uid);
     return (
-      <PremiumName premium={i.nr === 'premium'} dev={i.nr === 'dev'} admin={i.nr === 'admin'} streamer={i.role === 'Streamer'} style={{ fontSize: size, fontWeight: 800, letterSpacing: -0.5, color: i.nr || i.role === 'Streamer' ? undefined : i.color, wordBreak: 'break-word' }}>{i.nama}</PremiumName>
+      <PremiumName premium={i.nr === 'premium'} dev={i.nr === 'dev'} admin={i.nr === 'admin'} streamer={i.role === 'Streamer'} teman={i.role === 'Teman'} style={{ fontSize: size, fontWeight: 800, letterSpacing: -0.5, color: i.nr || i.role === 'Streamer' || i.role === 'Teman' ? undefined : i.color, wordBreak: 'break-word' }}>{i.nama}</PremiumName>
     );
   };
 
@@ -296,13 +297,14 @@ export default function ChatGlobalPage() {
                       {i.nr === 'dev' && <DevBadge size={16} />}
                       {i.nr === 'admin' && <AdminBadge size={16} />}
                       {i.role === 'Streamer' && <StreamerBadge size={16} />}
+                      {i.role === 'Teman' && <TemanBadge size={16} />}
                       <span style={{ fontSize: 11, fontWeight: 700, color: MUTED }}>{i.idText}</span>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
                       <ClanTag uid={m.uid} height={26} />
                       {i.lencana && <span style={{ display: 'inline-flex', zoom: 0.62 } as React.CSSProperties}><LencanaPill l={i.lencana} /></span>}
                       <LevelPill level={i.level} admin={isStaffRole(i.role)} label="Lvl" fontSize="10.5px" iconSize={11} />
-                      {(i.role === 'Developer' || i.role === 'Admin' || i.role === 'Streamer') && <RolePill role={i.role} height={19} fontSize={10.5} />}
+                      {(i.role === 'Developer' || i.role === 'Admin' || i.role === 'Streamer' || i.role === 'Teman') && <RolePill role={i.role} height={19} fontSize={10.5} />}
                       {i.hearts > 0 && (
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, height: 19, padding: '0 7px', borderRadius: 99, background: 'rgba(255,92,154,.22)', color: '#FF8FB8', fontSize: 10.5, fontWeight: 800 }}>
                           <svg width={10} height={10} viewBox="0 0 24 24" fill="#FF5C9A"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z" /></svg>{i.hearts}

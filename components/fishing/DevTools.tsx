@@ -146,13 +146,14 @@ interface Props {
   xp: number;
   onSetXp: (xp: number) => void;
   onClose: () => void;
+  lite?: boolean; // role Teman: cuma tab Hadiah (Crystal & Gems), tanpa joran dan tool lain
 }
 
 type Tab = 'auto' | 'uji' | 'gacha' | 'hadiah' | 'level' | 'stat';
 
 export default function DevTools(p: Props) {
   const { px } = p;
-  const [tab, setTab] = useState<Tab>('auto');
+  const [tab, setTab] = useState<Tab>(p.lite ? 'hadiah' : 'auto');
   const [min, setMin] = useState(false);
   const [xpIn, setXpIn] = useState('');
   const [lvIn, setLvIn] = useState('');
@@ -221,7 +222,7 @@ export default function DevTools(p: Props) {
       {/* header (tahan & geser untuk memindah panel) */}
       <div {...bind} style={{ display: 'flex', alignItems: 'center', gap: px(8), padding: `${px(8)}px ${px(10)}px`, cursor: 'grab', touchAction: 'none', background: 'linear-gradient(180deg,rgba(129,140,248,0.22),rgba(129,140,248,0.04))', flex: '0 0 auto' }}>
         <span style={{ fontSize: px(15), color: '#8a96b8', lineHeight: 1 }}>⠿</span>
-        <span style={{ fontWeight: 700, fontSize: px(14), flex: 1, background: GRAD, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>DEV · MANCING</span>
+        <span style={{ fontWeight: 700, fontSize: px(14), flex: 1, background: GRAD, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>{p.lite ? 'TEMAN · MANCING' : 'DEV · MANCING'}</span>
         <span style={{ width: px(9), height: px(9), borderRadius: '50%', background: p.auto ? '#22c55e' : '#55607f', boxShadow: p.auto ? '0 0 8px #22c55e' : 'none' }} />
         <button onPointerDown={(e) => e.stopPropagation()} onClick={() => setMin((m) => !m)} aria-label={min ? 'Buka' : 'Lipat'} style={{ ...small(false), padding: `${px(2)}px ${px(9)}px`, fontSize: px(14) }}>{min ? '▸' : '▾'}</button>
         <button onPointerDown={(e) => e.stopPropagation()} onClick={p.onClose} aria-label="Tutup" style={{ ...small(false), padding: `${px(2)}px ${px(9)}px`, fontSize: px(14) }}>✕</button>
@@ -229,7 +230,7 @@ export default function DevTools(p: Props) {
 
       {!min && (
         <div style={{ overflowY: 'auto', padding: `${px(8)}px ${px(10)}px ${px(12)}px`, WebkitOverflowScrolling: 'touch' }}>
-          {seg<Tab>([{ v: 'auto', label: 'Auto' }, { v: 'uji', label: 'Uji' }, { v: 'gacha', label: 'Gacha' }, { v: 'hadiah', label: 'Hadiah' }, { v: 'level', label: 'Level' }, { v: 'stat', label: 'Stat' }], tab, setTab)}
+          {!p.lite && seg<Tab>([{ v: 'auto', label: 'Auto' }, { v: 'uji', label: 'Uji' }, { v: 'gacha', label: 'Gacha' }, { v: 'hadiah', label: 'Hadiah' }, { v: 'level', label: 'Level' }, { v: 'stat', label: 'Stat' }], tab, setTab)}
 
           {tab === 'auto' && (
             <>
@@ -349,7 +350,7 @@ export default function DevTools(p: Props) {
             </>
           )}
 
-          {tab === 'hadiah' && (() => {
+          {(p.lite ? 'hadiah' : tab) === 'hadiah' && (() => {
             const field: CSSProperties = { flex: 1, minWidth: 0, boxSizing: 'border-box', background: 'rgba(255,255,255,0.08)', border: `${px(1)}px solid rgba(255,255,255,0.18)`, borderRadius: px(10), padding: `${px(7)}px ${px(9)}px`, color: '#fff', fontFamily: HUD, fontWeight: 700, fontSize: px(13) };
             const chips = (kind: 'crystal' | 'gems', list: number[]) => (
               <div style={{ display: 'flex', gap: px(5) }}>
@@ -373,8 +374,8 @@ export default function DevTools(p: Props) {
                   <button style={small(true)} onClick={() => { if (amt > 0) { give('crystal', amt, '+' + formatNum(amt) + ' Crystal'); setGiveIn(''); } }}>Crystal</button>
                   <button style={small(true)} onClick={() => { if (amt > 0) { give('gems', amt, '+' + formatNum(amt) + ' Gems'); setGiveIn(''); } }}>Gems</button>
                 </div>
-                {H('Joran (ketuk untuk ambil)')}
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: px(5) }}>
+                {!p.lite && H('Joran (ketuk untuk ambil)')}
+                {!p.lite && <div style={{ display: 'flex', flexWrap: 'wrap', gap: px(5) }}>
                   {RODS.filter((r) => r.id !== DEFAULT_ROD).map((r) => {
                     const own = p.rods.includes(r.id);
                     return (
@@ -383,9 +384,9 @@ export default function DevTools(p: Props) {
                       </button>
                     );
                   })}
-                </div>
+                </div>}
                 <div style={{ minHeight: px(16), fontSize: px(11.5), fontWeight: 700, color: note.startsWith('✓') ? '#4ade80' : '#fb7185', marginTop: px(8) }}>{note}</div>
-                <div style={{ fontSize: px(10.5), color: '#8a96b8', marginTop: px(2), lineHeight: 1.35 }}>Masuk langsung ke akun sendiri. Untuk kirim ke pemain lain, pakai Panel Developer di Profil.</div>
+                <div style={{ fontSize: px(10.5), color: '#8a96b8', marginTop: px(2), lineHeight: 1.35 }}>Masuk langsung ke akun sendiri.{p.lite ? '' : ' Untuk kirim ke pemain lain, pakai Panel Developer di Profil.'}</div>
               </>
             );
           })()}

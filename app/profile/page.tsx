@@ -12,7 +12,9 @@ import { Linkify, hasLink, isDeveloper, LINK_BLOCKED_MSG } from '@/lib/links';
 import DevBadge from '@/components/DevBadge';
 import AdminBadge from '@/components/AdminBadge';
 import StreamerBadge from '@/components/StreamerBadge';
+import TemanBadge from '@/components/TemanBadge';
 import StaffHeader from '@/components/StaffHeader';
+import EmojiPicker from '@/components/EmojiPicker';
 import PremiumName from '@/components/PremiumName';
 import { currentSeason, RANKS, rankFor, fmt, fmtC, TARGETS, Track } from '@/lib/season';
 import { pushSeasonScore, ACTIVE_DAYS, getFirebase } from '@/lib/leaderboard';
@@ -199,7 +201,7 @@ const DEV_MODES = [['add', 'Tambah'], ['sub', 'Kurangi'], ['set', 'Set jadi']] a
 type DevMode = typeof DEV_MODES[number][0];
 const DEV_PRESETS: Record<'koin' | 'gems' | 'poin' | 'level', number[]> = { level: [1, 5, 10, 50, 100, 500], koin: [100, 500, 1000, 5000, 10000], gems: [100, 300, 700, 1500, 5000, 10000], poin: [100, 300, 700, 1500, 5000, 8000] };
 const DEV_UNIT: Record<'koin' | 'gems' | 'poin' | 'level', string> = { level: 'Level', koin: 'Crystal', gems: 'Gems', poin: 'XP musim ini' };
-const DEV_ROLES = ['Member', 'Komikita Premium', 'Streamer', 'Admin', 'Developer'];
+const DEV_ROLES = ['Member', 'Komikita Premium', 'Streamer', 'Teman', 'Admin', 'Developer'];
 const DEV_RESETS = [['poin', 'XP musim'], ['koin', 'Crystal'], ['gems', 'Gems'], ['hapus', 'Hapus data user']] as const;
 type DevReset = typeof DEV_RESETS[number][0];
 type GType = 'koin' | 'level' | 'exp' | 'poin' | 'border' | 'wallpaper' | 'effect';
@@ -1070,6 +1072,18 @@ function Announcements({ uid, role }: { uid: string; role: string }) {
   const [isi, setIsi] = useState('');
   const [gambar, setGambar] = useState('');
   const gambarRef = useRef<HTMLInputElement>(null);
+  const isiRef = useRef<HTMLTextAreaElement>(null);
+  const selRef = useRef({ a: 0, b: 0 });
+  const [emo, setEmo] = useState(false);
+  const saveSel = (el: HTMLTextAreaElement) => { selRef.current = { a: el.selectionStart ?? 0, b: el.selectionEnd ?? 0 }; };
+  const addEmoji = (em: string) => {
+    const a = Math.min(selRef.current.a, isi.length);
+    const b = Math.min(Math.max(selRef.current.b, a), isi.length);
+    const next = isi.slice(0, a) + em + isi.slice(b);
+    if (next.length > 1000) return;
+    setIsi(next);
+    selRef.current = { a: a + em.length, b: a + em.length };
+  };
   const [busy, setBusy] = useState(false);
   const [viewer, setViewer] = useState<string | null>(null); // foto pengumuman yang dibuka layar penuh
   const [zoomed, setZoomed] = useState(false);
@@ -1140,7 +1154,11 @@ function Announcements({ uid, role }: { uid: string; role: string }) {
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <input style={FIELD} value={judul} onChange={(e) => setJudul(e.target.value)} maxLength={100} placeholder="Judul (opsional)" />
-              <textarea style={{ ...FIELD, minHeight: 96, resize: 'vertical' }} value={isi} onChange={(e) => setIsi(e.target.value)} maxLength={1000} placeholder="Isi pengumuman…" />
+              <div style={{ position: 'relative' }}>
+                <textarea ref={isiRef} style={{ ...FIELD, minHeight: 96, resize: 'vertical', paddingRight: 46 }} value={isi} onChange={(e) => { setIsi(e.target.value); saveSel(e.target); }} onSelect={(e) => saveSel(e.currentTarget)} onBlur={(e) => saveSel(e.currentTarget)} maxLength={1000} placeholder="Isi pengumuman…" />
+                <button type="button" aria-label="Emoji" onClick={() => { if (!emo) isiRef.current?.blur(); setEmo((v) => !v); }} style={{ position: 'absolute', right: 8, top: 6, width: 34, height: 34, borderRadius: '50%', border: 0, background: emo ? 'rgba(47,184,107,.25)' : 'transparent', fontSize: 22, lineHeight: '34px', cursor: 'pointer', padding: 0 }}>{emo ? '⌨️' : '😊'}</button>
+              </div>
+              {emo && <EmojiPicker onPick={addEmoji} />}
               <input ref={gambarRef} type="file" accept="image/*" onChange={pickGambar} style={{ display: 'none' }} />
               {gambar ? (
                 <div style={{ position: 'relative', alignSelf: 'flex-start' }}>
@@ -1407,6 +1425,7 @@ export default function ProfilePage() {
   const isDev        = role === 'Developer';
   const isAdmin      = role === 'Admin';
   const isStreamer   = role === 'Streamer';
+  const isTeman      = role === 'Teman';
   const isPremium    = role === 'Komikita Premium';
   const level        = userData?.level ?? 1;
   const koin         = userData?.koin ?? 0;
@@ -1484,12 +1503,13 @@ export default function ProfilePage() {
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: 15, fontWeight: 800, letterSpacing: -0.4, lineHeight: 1.2 }}>
-              <PremiumName premium={isPremium && !isDev} dev={isDev} admin={isAdmin} streamer={isStreamer} style={{ wordBreak: 'break-word' }}>{userData?.displayName || user.displayName || 'User'}</PremiumName>
+              <PremiumName premium={isPremium && !isDev} dev={isDev} admin={isAdmin} streamer={isStreamer} teman={isTeman} style={{ wordBreak: 'break-word' }}>{userData?.displayName || user.displayName || 'User'}</PremiumName>
               <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: -0.2, color: MUTED }}>{formatShortId(userData?.shortId, user.uid)}</span>
               {isPremium && !isDev && <VerifiedBadge size={17} />}
               {isDev && <DevBadge size={20} />}
               {isAdmin && <AdminBadge size={20} />}
               {isStreamer && <StreamerBadge size={20} />}
+              {isTeman && <TemanBadge size={20} />}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
               <ClanTag uid={user.uid} height={26} />
@@ -1497,6 +1517,7 @@ export default function ProfilePage() {
               {isDev && <RolePill role="Developer" height={26} fontSize={12.5} />}
               {isAdmin && <RolePill role="Admin" height={26} fontSize={12.5} />}
               {isStreamer && <RolePill role="Streamer" height={26} fontSize={12.5} />}
+              {isTeman && <RolePill role="Teman" height={26} fontSize={12.5} />}
               {isPremium && !isDev && (
                 <span style={{ background: GOLD, color: '#2E2615', padding: '3px 10px', borderRadius: 99, fontSize: 11.5, fontWeight: 800 }}>PREMIUM</span>
               )}

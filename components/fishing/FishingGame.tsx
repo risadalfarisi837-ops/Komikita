@@ -100,6 +100,7 @@ interface Props {
   onExit: () => void;
   room?: string; // kode pulau dari lobi (kosong = pulau utama)
   dev?: boolean; // role Developer: buka Dev Tools (auto fishing dll)
+  gift?: boolean; // role Teman: Dev Tools versi terbatas (cuma tambah Crystal & Gems ke akun sendiri)
   role?: string; // 'dev' | 'admin' | 'premium' | '' -> warna nama + lencana
 }
 
@@ -1504,8 +1505,8 @@ export default function FishingGame(props: Props) {
         />
       )}
 
-      {/* Dev Tools (hanya role Developer) */}
-      {dev && (
+      {/* Dev Tools (role Developer penuh; role Teman versi terbatas: Crystal & Gems saja) */}
+      {(dev || props.gift) && (
         <>
           <DevFab px={px} rot={rot} getWrap={() => wrapRef.current} auto={auto} count={dstats.catches} open={devOpen} onTap={() => setDevOpen((o) => !o)} />
           {devOpen && (
@@ -1518,7 +1519,7 @@ export default function FishingGame(props: Props) {
               gachaRod={gachaRod} setGachaRod={setGachaRod} limitedMin={limitedMin} setLimitedMin={setLimitedMin}
               rodPity={props.pity ?? 0} limitedPity={props.limitedPity ?? 0} bannerPity={props.rodBannerPity ?? 0} rods={rods} crystal={crystal} gems={props.gems ?? 0}
               onGive={(k, v) => props.onDevGive?.(k, v) ?? Promise.resolve(false)} onPity={(k, n) => props.onDevPity?.(k, n) ?? Promise.resolve()}
-              stats={dstats} resetStats={() => setDstats(EMPTY_STATS)} xp={xp} onSetXp={(v) => props.onSetXp?.(v)} onClose={() => setDevOpen(false)}
+              stats={dstats} resetStats={() => setDstats(EMPTY_STATS)} xp={xp} onSetXp={(v) => props.onSetXp?.(v)} onClose={() => setDevOpen(false)} lite={!dev}
             />
           )}
         </>

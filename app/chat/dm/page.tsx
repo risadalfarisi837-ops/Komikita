@@ -11,6 +11,7 @@ import VerifiedBadge from '@/components/VerifiedBadge';
 import DevBadge from '@/components/DevBadge';
 import AdminBadge from '@/components/AdminBadge';
 import StreamerBadge from '@/components/StreamerBadge';
+import TemanBadge from '@/components/TemanBadge';
 import { DM_MAX, dmChatId, getRel, markDMRead, sendDM } from '@/lib/friends';
 
 const BG = '#1B1A20';
@@ -131,11 +132,12 @@ function DMContent() {
           <img src={prof?.photoURL || 'https://placehold.co/40/2A2931/fff?text=?'} alt="" referrerPolicy="no-referrer" style={{ width: 40, height: 40, borderRadius: '50%', objectFit: 'cover', background: '#2A2931', flex: '0 0 40px' }} />
           <span style={{ minWidth: 0 }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <PremiumName premium={nr === 'premium'} dev={nr === 'dev'} admin={nr === 'admin'} streamer={role === 'Streamer'} style={{ fontSize: 16, fontWeight: 800, letterSpacing: -0.4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{prof?.displayName || 'User'}</PremiumName>
+              <PremiumName premium={nr === 'premium'} dev={nr === 'dev'} admin={nr === 'admin'} streamer={role === 'Streamer'} teman={role === 'Teman'} style={{ fontSize: 16, fontWeight: 800, letterSpacing: -0.4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{prof?.displayName || 'User'}</PremiumName>
               {nr === 'premium' && <VerifiedBadge size={15} />}
               {nr === 'dev' && <DevBadge size={17} />}
               {nr === 'admin' && <AdminBadge size={17} />}
               {role === 'Streamer' && <StreamerBadge size={17} />}
+              {role === 'Teman' && <TemanBadge size={17} />}
             </span>
             <span style={{ display: 'block', fontSize: 12, fontWeight: 600, color: MUTED }}>{formatShortId(prof?.shortId, other)}</span>
           </span>

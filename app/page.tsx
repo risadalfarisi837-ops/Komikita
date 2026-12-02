@@ -17,6 +17,7 @@ import VerifiedBadge from '@/components/VerifiedBadge';
 import DevBadge from '@/components/DevBadge';
 import AdminBadge from '@/components/AdminBadge';
 import StreamerBadge from '@/components/StreamerBadge';
+import TemanBadge from '@/components/TemanBadge';
 import { formatShortId } from '@/lib/utils';
 
 // ─── Firebase ────────────────────────────────────────────────────────────────
@@ -116,6 +117,7 @@ function Header({ onSearch }: { onSearch: () => void }) {
   const isDev = role === 'Developer';
   const isAdmin = role === 'Admin';
   const isStreamer = role === 'Streamer';
+  const isTeman = role === 'Teman';
   const isPremium = role === 'Komikita Premium';
   const BOX: React.CSSProperties = { background: '#26252C', border: '1px solid #3A3942', borderRadius: 20 };
 
@@ -148,12 +150,13 @@ function Header({ onSearch }: { onSearch: () => void }) {
           {ready ? (
             <>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: 17, fontWeight: 800, letterSpacing: -0.5, lineHeight: 1.2 }}>
-                <PremiumName premium={isPremium && !isDev} dev={isDev} admin={isAdmin} streamer={isStreamer} style={{ wordBreak: 'break-word' }}>{me?.name || 'Komikita'}</PremiumName>
+                <PremiumName premium={isPremium && !isDev} dev={isDev} admin={isAdmin} streamer={isStreamer} teman={isTeman} style={{ wordBreak: 'break-word' }}>{me?.name || 'Komikita'}</PremiumName>
                 {me?.sid && <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: -0.2, color: MUTED }}>{me.sid}</span>}
                 {isPremium && !isDev && <VerifiedBadge size={17} />}
                 {isDev && <DevBadge size={20} />}
                 {isAdmin && <AdminBadge size={20} />}
                 {isStreamer && <StreamerBadge size={20} />}
+                {isTeman && <TemanBadge size={20} />}
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
                 <LevelPill level={level} admin={!!me?.adminLevel} label="Lvl." fontSize="13px" iconSize={15} style={{ padding: '3px 12px 3px 8px' }} />
@@ -165,6 +168,9 @@ function Header({ onSearch }: { onSearch: () => void }) {
                 )}
                 {isStreamer && (
                   <span className="tier-shine" style={{ background: 'linear-gradient(90deg,#a855f7,#d946ef,#ec4899)', border: '1.5px solid #f0abfc', color: '#fff', padding: '2px 10px', borderRadius: 99, fontSize: 11.5, fontWeight: 800 }}>STREAMER</span>
+                )}
+                {isTeman && (
+                  <span className="tier-shine" style={{ background: 'linear-gradient(90deg,#059669,#14b8a6,#65a30d)', border: '1.5px solid #99f6e4', color: '#fff', padding: '2px 10px', borderRadius: 99, fontSize: 11.5, fontWeight: 800 }}>TEMAN</span>
                 )}
                 {isPremium && !isDev && (
                   <span style={{ background: '#F2C14E', color: '#2E2615', padding: '3px 10px', borderRadius: 99, fontSize: 11.5, fontWeight: 800 }}>PREMIUM</span>

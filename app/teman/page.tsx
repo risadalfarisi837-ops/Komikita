@@ -14,6 +14,7 @@ import VerifiedBadge from '@/components/VerifiedBadge';
 import DevBadge from '@/components/DevBadge';
 import AdminBadge from '@/components/AdminBadge';
 import StreamerBadge from '@/components/StreamerBadge';
+import TemanBadge from '@/components/TemanBadge';
 import {
   MAX_FRIENDS, Rel, getRel, sendRequest, cancelRequest, declineRequest, acceptRequest, removeFriend,
 } from '@/lib/friends';
@@ -133,11 +134,12 @@ export default function TemanPage() {
         </button>
         <div style={{ flex: 1, minWidth: 0 }}>
           <button onClick={() => goUser(uid)} style={{ background: 'none', border: 0, padding: 0, color: '#fff', textAlign: 'left', display: 'flex', alignItems: 'center', gap: 6, maxWidth: '100%' }}>
-            <PremiumName premium={nr === 'premium'} dev={nr === 'dev'} admin={nr === 'admin'} streamer={role === 'Streamer'} style={{ fontSize: big ? 20 : 16, fontWeight: 800, letterSpacing: -0.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.displayName || 'User'}</PremiumName>
+            <PremiumName premium={nr === 'premium'} dev={nr === 'dev'} admin={nr === 'admin'} streamer={role === 'Streamer'} teman={role === 'Teman'} style={{ fontSize: big ? 20 : 16, fontWeight: 800, letterSpacing: -0.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.displayName || 'User'}</PremiumName>
             {nr === 'premium' && <VerifiedBadge size={16} />}
             {nr === 'dev' && <DevBadge size={18} />}
             {nr === 'admin' && <AdminBadge size={18} />}
             {role === 'Streamer' && <StreamerBadge size={18} />}
+            {role === 'Teman' && <TemanBadge size={18} />}
           </button>
           <div style={{ fontSize: big ? 16 : 13, fontWeight: 600, color: MUTED, marginTop: 2 }}>{formatShortId(p.shortId, uid)}{sub ? ` · ${sub}` : ''}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>

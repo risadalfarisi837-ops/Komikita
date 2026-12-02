@@ -13,6 +13,7 @@ import VerifiedBadge from '@/components/VerifiedBadge';
 import DevBadge from '@/components/DevBadge';
 import AdminBadge from '@/components/AdminBadge';
 import StreamerBadge from '@/components/StreamerBadge';
+import TemanBadge from '@/components/TemanBadge';
 import { BORDER_CATALOG } from '@/components/BorderSheet';
 import { TierPill } from '@/components/LevelPill';
 import ClanTag from '@/components/clan/ClanTag';
@@ -148,14 +149,16 @@ function NameLine({ name, ex, size = '16px', weight = 700, prefix, prefixColor, 
   const dev = ex?.role === 'Developer';
   const admin = ex?.role === 'Admin';
   const streamer = ex?.role === 'Streamer';
+  const teman = ex?.role === 'Teman';
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 5, minWidth: 0, justifyContent: center ? 'center' : 'flex-start', maxWidth: '100%', fontSize: size }}>
       {prefix && <span style={{ fontWeight: weight, whiteSpace: 'nowrap', color: prefixColor }}>{prefix}</span>}
-      <PremiumName premium={verified} dev={dev} admin={admin} streamer={streamer} style={{ fontWeight: weight, letterSpacing: -0.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>{name}</PremiumName>
+      <PremiumName premium={verified} dev={dev} admin={admin} streamer={streamer} teman={teman} style={{ fontWeight: weight, letterSpacing: -0.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>{name}</PremiumName>
       {verified && <VerifiedBadge size={14} />}
       {dev && <DevBadge size={15} />}
       {admin && <AdminBadge size={15} />}
       {streamer && <StreamerBadge size={15} />}
+      {teman && <TemanBadge size={15} />}
     </div>
   );
 }

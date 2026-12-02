@@ -2,7 +2,7 @@
 
 import type { CSSProperties, ReactNode } from 'react';
 
-// Nama berefek: Premium = emas berkilau, Developer = biru petir (putih es, cyan, indigo) yang mengalir dan berdenyut, Admin = merah menyala yang berkilau, Streamer = ungu-magenta yang mengalir dan berdenyut.
+// Nama berefek: Premium = emas berkilau, Developer = biru petir (putih es, cyan, indigo) yang mengalir dan berdenyut, Admin = merah menyala yang berkilau, Streamer = ungu-magenta yang mengalir dan berdenyut, Teman = hijau-mint ke teal yang mengalir.
 // Pengguna biasa tampil seperti teks normal.
 function ensureCss() {
   if (typeof document === 'undefined' || document.getElementById('pn-css')) return;
@@ -11,17 +11,15 @@ function ensureCss() {
   s.textContent =
     '@keyframes pnShine{0%{background-position:0% 50%}100%{background-position:200% 50%}}' +
     '@keyframes pnAurora{0%{background-position:0% 50%}100%{background-position:300% 50%}}' +
-    '@keyframes pnGlow{0%,100%{filter:drop-shadow(0 0 4px rgba(99,102,241,.7))}50%{filter:drop-shadow(0 0 12px rgba(125,211,252,1))}}' +
     '@keyframes pnRedShine{0%{background-position:0% 50%}100%{background-position:200% 50%}}' +
     '@keyframes pnStreamShine{0%{background-position:0% 50%}100%{background-position:250% 50%}}' +
-    '@keyframes pnStreamGlow{0%,100%{filter:drop-shadow(0 0 3px rgba(168,85,247,.55))}50%{filter:drop-shadow(0 0 10px rgba(217,70,239,1))}}' +
-    '@keyframes pnRedGlow{0%,100%{filter:drop-shadow(0 0 3px rgba(229,56,59,.55))}50%{filter:drop-shadow(0 0 9px rgba(255,90,90,.95))}}' +
+    '@keyframes pnTemanShine{0%{background-position:0% 50%}100%{background-position:250% 50%}}' +
     '@media (prefers-reduced-motion:reduce){.pn-fx{animation:none!important}}';
   document.head.appendChild(s);
 }
 
-export default function PremiumName({ premium, dev, admin, streamer, children, style, className }: { premium?: boolean; dev?: boolean; admin?: boolean; streamer?: boolean; children?: ReactNode; style?: CSSProperties; className?: string }) {
-  if (!premium && !dev && !admin && !streamer) return <span className={className} style={style}>{children}</span>;
+export default function PremiumName({ premium, dev, admin, streamer, teman, children, style, className }: { premium?: boolean; dev?: boolean; admin?: boolean; streamer?: boolean; teman?: boolean; children?: ReactNode; style?: CSSProperties; className?: string }) {
+  if (!premium && !dev && !admin && !streamer && !teman) return <span className={className} style={style}>{children}</span>;
   ensureCss();
   const base: CSSProperties = {
     ...style,
@@ -35,28 +33,34 @@ export default function PremiumName({ premium, dev, admin, streamer, children, s
         ...base,
         backgroundImage: 'linear-gradient(90deg,#e5383b,#ff8a8a,#ffe1e1,#ff6b6b,#b91c1c,#e5383b)',
         backgroundSize: '250% 100%',
-        animation: 'pnRedShine 3s linear infinite, pnRedGlow 2.2s ease-in-out infinite',
+        animation: 'pnRedShine 3s linear infinite',
       }
     : streamer
     ? {
         ...base,
         backgroundImage: 'linear-gradient(90deg,#c4b5fd,#e879f9,#fbcfe8,#a5b4fc,#d8b4fe,#c4b5fd)',
         backgroundSize: '250% 100%',
-        animation: 'pnStreamShine 2.8s linear infinite, pnStreamGlow 1.8s ease-in-out infinite',
+        animation: 'pnStreamShine 2.8s linear infinite',
+      }
+    : teman
+    ? {
+        ...base,
+        backgroundImage: 'linear-gradient(90deg,#ccfbf1,#6ee7b7,#2dd4bf,#bef264,#34d399,#ccfbf1)',
+        backgroundSize: '250% 100%',
+        animation: 'pnTemanShine 3s linear infinite',
       }
     : dev
     ? {
         ...base,
         backgroundImage: 'linear-gradient(90deg,#e0f2fe,#7dd3fc,#818cf8,#4f46e5,#a5b4fc,#e0f2fe,#7dd3fc)',
         backgroundSize: '300% 100%',
-        animation: 'pnAurora 5s linear infinite, pnGlow 2.6s ease-in-out infinite',
+        animation: 'pnAurora 5s linear infinite',
       }
     : {
         ...base,
         backgroundImage: 'linear-gradient(90deg,#f5c84b,#fff3b0,#ff9a3c,#ffe58a,#f5c84b)',
         backgroundSize: '200% 100%',
         animation: 'pnShine 3.2s linear infinite',
-        filter: 'drop-shadow(0 0 6px rgba(245,200,75,.35))',
       };
   return <span className={'pn-fx ' + (className || '')} style={fx}>{children}</span>;
 }
