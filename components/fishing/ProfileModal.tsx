@@ -11,7 +11,7 @@ import type { Dir } from './art';
 import GayaIcon from './GayaIcon';
 import { GAYA_COLORS, GAYA_STYLES, gayaColorCount, gayaMainColor, gayaPants, parseGayaId } from '@/lib/gayaGacha';
 import type { GayaBadgeKind } from '@/lib/gayaGacha';
-import { HATS, HAT_COLORS, HAIRS, HAIR_STYLES, LIMITED_OUTFITS, PANTS, SHIRTS, SKINS, TOPS, palFromOutfit, randomOutfit, titleOf, displayTitle } from './outfit';
+import { HATS, HAT_COLORS, HAIRS, HAIR_STYLES, LIMITED_OUTFITS, PANTS, SHIRTS, SKINS, TOPS, palFromOutfit, randomOutfit, displayTitle } from './outfit';
 import type { Outfit } from './outfit';
 import { Sprite } from './ShopSprites';
 import type { SpriteKey } from './ShopSprites';
@@ -183,55 +183,16 @@ export default function ProfileModal(p: Props) {
   const best = [...p.bag].sort((a, b) => b.w - a.w).slice(0, 4);
   const pct = lv.level >= MAX_LEVEL ? 100 : Math.min(100, (lv.into / Math.max(1, lv.need)) * 100);
   const styleLists = [SKINS, HAIRS, SHIRTS, TOPS, PANTS, HATS, HAT_COLORS];
-  const koleksi: [string, string, number, number][] = [
-    ['🎣', 'Rod', p.rods.length, RODS.length],
-    ['👕', 'Gaya', styleLists.reduce((n, l) => n + l.filter((x) => open(x.lv)).length, 0), styleLists.reduce((n, l) => n + l.length, 0)],
-  ];
   const avScale = Math.max(2, Math.round(px(5)));
 
   const card: CSSProperties = { background: '#fff8e8', border: `${px(3)}px solid ${EDGE}`, borderRadius: px(20), boxShadow: `0 ${px(3)}px 0 #e0cb97`, boxSizing: 'border-box' };
   const btn = (on = false): CSSProperties => ({ border: `${px(2.5)}px solid ${on ? '#1f5fbf' : EDGE}`, background: on ? 'linear-gradient(180deg,#3d8ef2,#2069d2)' : 'linear-gradient(180deg,#fffdf4,#f6e9c6)', color: on ? '#fff' : BROWN, borderRadius: px(14), boxShadow: `0 ${px(3)}px 0 ${on ? '#1559b8' : '#e0cb97'}`, fontFamily: font, fontWeight: 800, fontSize: px(17), padding: `${px(9)}px ${px(12)}px`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: px(8) });
-  const label = (t: string, extra?: ReactNode) => (
-    <div style={{ display: 'flex', alignItems: 'center', margin: `${px(6)}px 0 ${px(2)}px`, fontSize: px(15), fontWeight: 800 }}>
-      <span style={{ flex: 1 }}>{t}</span>{extra}
-    </div>
-  );
   const lvPill = (
     <span style={{ background: '#1f4f9a', color: '#fff', fontWeight: 800, fontSize: px(15), borderRadius: 99, padding: `${px(2)}px ${px(10)}px`, border: `${px(2)}px solid #fff` }}>Lv <span style={{ fontSize: px(19) }}>{lv.level}</span></span>
   );
-  const titlePill = (
-    <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: px(6), background: 'linear-gradient(180deg,#eef7ff,#cfe6ff)', border: `${px(2)}px solid #7fb0ea`, color: '#1f4f9a', fontWeight: 800, fontSize: px(15), borderRadius: px(99), padding: `${px(2)}px ${px(16)}px`, boxShadow: '0 2px 0 #9cc4ee' }}>✦ {title} ✦</span>
-  );
   const rotate = () => setDir((d) => DIRS[(DIRS.indexOf(d) + 1) % DIRS.length]);
-  const stage = (
-    <button onClick={rotate} aria-label="Putar karakter" style={{ position: 'relative', border: 0, width: '100%', cursor: 'pointer', display: 'flex', justifyContent: 'center', alignItems: 'flex-end', padding: `${px(10)}px 0 ${px(4)}px`, borderRadius: px(16), background: 'linear-gradient(180deg,#bfe6ff 0%,#e9f7ff 64%,#f1d994 64%,#e6c57a 100%)' }}>
-      <Avatar outfit={o} dir={dir} scale={avScale} />
-    </button>
-  );
 
   // ----- swatch warna / pilihan -----
-  const swatch = (key: string, color: string, on: boolean, need: number, pick: () => void) => {
-    const ok = open(need);
-    return (
-      <button key={key} onClick={() => { if (ok) pick(); }} aria-label={ok ? 'Pilih' : `Terkunci, butuh level ${need}`} style={{ position: 'relative', width: px(66), height: px(66), padding: 0, borderRadius: px(14), cursor: ok ? 'pointer' : 'default', background: ok ? '#fffdf4' : '#e3d6b6', border: `${px(3.5)}px solid ${on ? '#1f5fbf' : EDGE}`, boxShadow: on ? '0 0 0 2px #9cc4ff' : 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <span style={{ width: px(36), height: px(36), borderRadius: '50%', background: color, border: `${px(2)}px solid rgba(0,0,0,.28)`, opacity: ok ? 1 : 0.4 }} />
-        {on && <span style={{ position: 'absolute', top: px(-7), right: px(-7), width: px(22), height: px(22), borderRadius: '50%', background: '#2f9e44', color: '#fff', fontSize: px(14), fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', border: `${px(2)}px solid #fff` }}>✓</span>}
-        {!ok && <span style={{ position: 'absolute', bottom: px(2), left: 0, right: 0, textAlign: 'center', fontSize: px(11), fontWeight: 800, color: '#7a6a45' }}>🔒 Lv{need}</span>}
-      </button>
-    );
-  };
-  const grid = (kids: ReactNode) => <div style={{ display: 'flex', flexWrap: 'wrap', gap: px(10) }}>{kids}</div>;
-  const itemGrid = (kids: ReactNode) => <div style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(${px(62)}px, 1fr))`, gap: px(8) }}>{kids}</div>;
-  const itemTile = (key: string, kind: IconKind, color: string, on: boolean, need: number, pick: () => void) => {
-    const ok = open(need);
-    return (
-      <button key={key} onClick={() => { if (ok) pick(); }} aria-label={ok ? 'Pilih' : `Terkunci, butuh level ${need}`} style={{ position: 'relative', width: '100%', aspectRatio: '1 / 1', padding: 0, borderRadius: px(14), cursor: ok ? 'pointer' : 'default', background: ok ? '#fffdf4' : '#e3d6b6', border: `${px(3.5)}px solid ${on ? '#1f5fbf' : EDGE}`, boxShadow: on ? '0 0 0 2px #9cc4ff' : 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <ItemIcon kind={kind} color={color} size={px(42)} dim={!ok} />
-        {on && <span style={{ position: 'absolute', top: px(-7), right: px(-7), width: px(22), height: px(22), borderRadius: '50%', background: '#2f9e44', color: '#fff', fontSize: px(14), fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', border: `${px(2)}px solid #fff` }}>✓</span>}
-        {!ok && <span style={{ position: 'absolute', bottom: px(2), left: 0, right: 0, textAlign: 'center', fontSize: px(11), fontWeight: 800, color: '#7a6a45' }}>🔒 Lv{need}</span>}
-      </button>
-    );
-  };
   const count = (list: { lv: number }[]) => <span style={{ fontSize: px(14), fontWeight: 800, opacity: 0.7 }}>{list.filter((x) => open(x.lv)).length}/{list.length}</span>;
 
 

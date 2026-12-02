@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState, useCallback, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { Search, Loader2, BookOpen, X, SlidersHorizontal, ChevronDown, ChevronUp, ArrowLeft, Clock } from 'lucide-react';
+import { Search, Loader2, BookOpen, X, ChevronDown, ChevronUp, ArrowLeft, Clock } from 'lucide-react';
 import Link from 'next/link';
 
 interface MangaResult {
@@ -91,60 +91,7 @@ function cacheSet(key: string, data: MangaResult[]) {
 }
 
 // Parse HTML komikindo langsung di browser
-function parseHtmlToResults(html: string): MangaResult[] {
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(html, 'text/html');
-    const items: MangaResult[] = [];
-    const selectors = ['.animepost', '.bs', '.bsx', '.listupd .bs'];
-    let els: NodeListOf<Element> | null = null;
-    for (const sel of selectors) {
-        const found = doc.querySelectorAll(sel);
-        if (found.length > 0) { els = found; break; }
-    }
-    if (!els || els.length === 0) return items;
-    els.forEach(el => {
-        const title = el.querySelector('.tt h4')?.textContent?.trim()
-            || el.querySelector('.tt')?.textContent?.trim()
-            || el.querySelector('h3,h4')?.textContent?.trim() || '';
-        const anchor = el.querySelector('a') as HTMLAnchorElement;
-        const link = anchor?.getAttribute('href') || anchor?.href || '';
-        const img = el.querySelector('img');
-        const thumb = img?.getAttribute('src') || img?.getAttribute('data-src') || img?.getAttribute('data-lazy-src') || '';
-        const score = el.querySelector('.score,.numscore,.rating')?.textContent?.trim() || 'N/A';
-        const chapter = el.querySelector('.eps,.chapter,.ch,.lch,.epxs')?.textContent?.trim() || '';
-        if (title && link) {
-            const cleanLink = link.startsWith('http') ? link : `https://komikindo.tv${link}`;
-            items.push({ title, link: cleanLink, thumb, score, chapter });
-        }
-    });
-    return items;
-}
 
-async function fetchFromUrl(url: string): Promise<string> {
-    const PROXIES = [
-        (u: string) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
-        (u: string) => `https://corsproxy.io/?${encodeURIComponent(u)}`,
-        (u: string) => `https://cors-anywhere.herokuapp.com/${u}`,
-    ];
-    
-    // Coba langsung dulu (mungkin tidak perlu proxy)
-    try {
-        const res = await fetch(url, { 
-            headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 14; Mobile)' },
-            mode: 'cors'
-        });
-        if (res.ok) return res.text();
-    } catch { /* lanjut ke proxy */ }
-    
-    // Coba tiap proxy
-    for (const makeProxy of PROXIES) {
-        try {
-            const res = await fetch(makeProxy(url), { signal: AbortSignal.timeout(10000) });
-            if (res.ok) return res.text();
-        } catch { /* coba proxy berikutnya */ }
-    }
-    throw new Error('Semua proxy gagal');
-}
 
 function SearchContent() {
     const searchParams = useSearchParams();

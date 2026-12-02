@@ -2,67 +2,17 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
-import { useHistory, useFavorites, HistoryItem, FavoriteItem } from '@/lib/store';
+import { useHistory, useFavorites, FavoriteItem } from '@/lib/store';
 import { listDlAll } from '@/lib/downloads';
-import { Clock, Heart, Download, Search, ArrowUpDown, List, LayoutGrid, Check } from 'lucide-react';
+import { Clock, Heart, Download } from 'lucide-react';
 
-function formatDate(ts: number): string {
-  const d = new Date(ts);
-  const today = new Date();
-  const yesterday = new Date();
-  yesterday.setDate(today.getDate() - 1);
-  const same = (a: Date, b: Date) =>
-    a.getDate() === b.getDate() && a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear();
-  if (same(d, today)) return 'Hari Ini';
-  if (same(d, yesterday)) return 'Kemarin';
-  return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-}
 
-function formatTime(ts: number) {
-  return new Date(ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-}
 
 type Tab = 'favorite' | 'history' | 'download';
 
 // ─── Tab (segmented pill) ─────────────────────────────────────────────────────
-function TabBar({ active, onChange }: { active: Tab; onChange: (t: Tab) => void }) {
-  const tabs: { key: Tab; label: string }[] = [
-    { key: 'favorite', label: 'Favorit' },
-    { key: 'history',  label: 'Riwayat' },
-    { key: 'download', label: 'Unduhan' },
-  ];
-  return (
-    <div className="flex w-full p-1.5 rounded-full border border-white/5" style={{ background: '#2A2931' }}>
-      {tabs.map((t) => {
-        const isActive = active === t.key;
-        return (
-          <button
-            key={t.key}
-            onClick={() => onChange(t.key)}
-            className="flex-1 py-3 text-[17px] font-extrabold rounded-full transition-all"
-            style={{ color: isActive ? '#fff' : '#8F8D9B', background: isActive ? '#1B1A20' : 'transparent' }}
-          >
-            {t.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 // ─── Search Bar ───────────────────────────────────────────────────────────────
-function SearchBar({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  return (
-    <input
-      autoFocus
-      type="text"
-      placeholder="Search..."
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className="w-full bg-[#2A2931] border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white placeholder-gray-500 outline-none focus:border-white/25 transition-colors"
-    />
-  );
-}
 
 // ─── Info chapter terbaru tiap favorit (di-cache di localStorage) ─────────────
 type Meta = { latestNum: number | null; latestLabel: string; latestAt: number; fetchedAt: number };
@@ -72,83 +22,16 @@ const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 const uuidOf = (l: string) => (l || '').match(UUID_RE)?.[0].toLowerCase() || l;
 const numOf = (v: string) => { const m = String(v || '').match(/\d+(\.\d+)?/); return m ? parseFloat(m[0]) : null; };
 
-function formatShortDate(ts: number) {
-  if (!ts) return '';
-  return new Date(ts).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
-}
 
 const ratingFromDesc = (d?: string) => { const m = (d || '').match(/Score:\s*([\d.]+)/i); const n = m ? parseFloat(m[1]) : 0; return n > 0 ? n.toFixed(1) : null; };
 type FavView = { item: FavoriteItem; added: number; latestLabel: string; latestAt: number; unread: number; reading: boolean; lastReadAt: number; pct: number; rating: string | null };
 type Sort = 'added' | 'recent' | 'title' | 'new';
-const SORT_LABEL: Record<Sort, string> = { added: 'Baru ditambahkan', recent: 'Terakhir dibaca', title: 'Judul A–Z', new: 'Chapter baru terbanyak' };
 const SORT_ORDER: Sort[] = ['added', 'recent', 'title', 'new'];
 
-function Badge({ n }: { n: number }) {
-  if (n <= 0) return null;
-  return (
-    <span className="absolute top-2 right-2 z-10 text-white text-[15px] font-extrabold leading-none px-2.5 py-1.5 rounded-full" style={{ background: 'var(--accent)' }}>
-      {n > 99 ? '99+' : n}
-    </span>
-  );
-}
 
 // ─── History Card ─────────────────────────────────────────────────────────────
-function HistoryCard({
-  item,
-}: {
-  item: HistoryItem;
-}) {
-  const inner = (
-    <div className="bg-[#2A2931] rounded-2xl p-4 border border-white/5 flex gap-4 items-center active:scale-[0.98] transition-all" style={{marginBottom:12}}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <div style={{width:64,height:88,minWidth:64,maxWidth:64,flexShrink:0,borderRadius:12,overflow:"hidden",background:"#252830"}}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={item.mangaThumb} alt="" style={{width:"100%",height:"100%",objectFit:"cover",display:"block"}} loading="lazy" referrerPolicy="no-referrer" onError={(e) => { (e.target as HTMLImageElement).style.display="none"; }} />
-      </div>
-      <div className="flex-1 min-w-0">
-        <p className="text-base text-white font-bold leading-tight line-clamp-2">{item.mangaTitle}</p>
-        <p className="text-sm text-gray-300 font-semibold mt-1.5">{item.chapterTitle || item.chapterNumber}</p>
-      </div>
-    </div>
-  );
-
-  return <Link href={`/chapter?url=${encodeURIComponent(item.chapterLink)}&thumb=${encodeURIComponent(item.mangaThumb||'')}&mangaTitle=${encodeURIComponent(item.mangaTitle||'')}`}>{inner}</Link>;
-}
 
 // ─── Favorite Card (grid / list) ──────────────────────────────────────────────
-function FavoriteCard({ v, mode }: { v: FavView; mode: 'grid' | 'list' }) {
-  const href = `/manga?url=${encodeURIComponent(v.item.link)}`;
-  const sub = v.latestLabel ? `${v.latestLabel}${v.latestAt ? ` · ${formatShortDate(v.latestAt)}` : ''}` : '';
-
-  if (mode === 'list') {
-    return (
-      <Link href={href} className="flex gap-4 items-center bg-[#2A2931] rounded-2xl p-3 border border-white/5">
-        <div className="relative shrink-0 rounded-xl overflow-hidden bg-[#252830]" style={{ width: 64, height: 88 }}>
-          <Badge n={v.unread} />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={v.item.thumb} alt="" className="w-full h-full object-cover block" loading="lazy" referrerPolicy="no-referrer" />
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-base text-white font-bold leading-tight line-clamp-2">{v.item.title}</p>
-          {sub && <p className="text-sm text-gray-400 font-semibold mt-1.5">{sub}</p>}
-        </div>
-      </Link>
-    );
-  }
-
-  return (
-    <Link href={href} className="flex flex-col min-w-0">
-      <div className="relative w-full aspect-[2/3] rounded-xl overflow-hidden bg-[#252830]">
-        <Badge n={v.unread} />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={v.item.thumb} alt={v.item.title} className="w-full h-full object-cover block" loading="lazy" referrerPolicy="no-referrer" />
-      </div>
-      <p className="text-white text-[17px] font-extrabold leading-tight line-clamp-2 mt-2.5 px-0.5" style={{ overflowWrap: 'break-word' }}>{v.item.title}</p>
-      {v.latestLabel && <p className="text-[#8F8D9B] text-[15px] font-bold mt-1 px-0.5">{v.latestLabel}</p>}
-      {v.latestAt > 0 && <p className="text-[#8F8D9B] text-[15px] font-bold px-0.5">· {formatShortDate(v.latestAt)}</p>}
-    </Link>
-  );
-}
 
 // ─── Empty State ──────────────────────────────────────────────────────────────
 function EmptyState({ tab }: { tab: Tab }) {
@@ -209,12 +92,12 @@ export default function HistoryPage() {
   const { history } = useHistory();
   const { favorites } = useFavorites();
 
-  const [activeTab, setActiveTab] = useState<Tab>('favorite');
-  const [search, setSearch] = useState('');
-  const [showSearch, setShowSearch] = useState(false);
+  const [] = useState<Tab>('favorite');
+  const [search] = useState('');
+  const [] = useState(false);
   const [filter, setFilter] = useState<'all' | 'reading' | 'unread'>('all');
   const [sort, setSort] = useState<Sort>('added');
-  const [mode, setMode] = useState<'grid' | 'list'>('grid');
+  const [] = useState<'grid' | 'list'>('grid');
   const [meta, setMeta] = useState<Record<string, Meta>>({});
   const [mounted, setMounted] = useState(false);
   const [dlCount, setDlCount] = useState(0);
@@ -283,28 +166,10 @@ export default function HistoryPage() {
 
   if (!mounted) return <div className="min-h-screen bg-[#1B1A20]" />;
 
-  const handleTabChange = (t: Tab) => {
-    setActiveTab(t);
-    setSearch('');
-    setShowSearch(false);
-  };
 
   const q = search.toLowerCase();
 
-  const filteredHistory = history.filter(h =>
-    h.mangaTitle.toLowerCase().includes(q) ||
-    (h.chapterTitle || '').toLowerCase().includes(q)
-  );
 
-  const grouped = (() => {
-    const map = new Map<string, HistoryItem[]>();
-    for (const item of filteredHistory) {
-      const label = formatDate(item.readAt);
-      if (!map.has(label)) map.set(label, []);
-      map.get(label)!.push(item);
-    }
-    return Array.from(map.entries());
-  })();
 
   const readingCount = favViews.filter(v => v.reading).length;
   const newCount = favViews.filter(v => v.unread > 0).length;

@@ -8,10 +8,10 @@ import { gamePerf } from '@/lib/perf';
 import type { Catch, EngineStatus, Phase } from './engine';
 import { FISH_H, FISH_W, drawFish } from './art';
 import {
-  BAG_MAX, DEFAULT_ROD, GACHA_PRICE, RARITY, RODS, RODS_BY_ID, SPECIES, SPECIES_BY_ID,
-  fishPrice, formatNum, formatWeight, isShowoff, isXL, levelFromXp, newId, rodAt, rodEase, sizeRatio, sizeTier, xpFor,
+  BAG_MAX, DEFAULT_ROD, RARITY, RODS_BY_ID, SPECIES_BY_ID,
+  fishPrice, formatNum, formatWeight, isShowoff, isXL, levelFromXp, newId, rodAt, rodEase, sizeTier, xpFor,
 } from '@/lib/fishing';
-import { SPECIES as KSPECIES, sizeRatio as kSizeRatio } from '@/lib/fishing';
+import { SPECIES as KSPECIES } from '@/lib/fishing';
 import type { BagItem, Rarity, Rod, SizeTier } from '@/lib/fishing';
 import { MUTATIONS, WEATHER } from '@/lib/weather';
 import type { MutationId, WeatherId } from '@/lib/weather';
@@ -129,12 +129,10 @@ function gayaDropIcon(d: { key: string; ci?: number }, size: number) {
   if (!st) return null;
   return <GayaIcon shape={st.shape} color={gayaMainColor(st, (d as { ci?: number }).ci ?? 0)} accent={st.accent} pants={gayaPants(st, gayaMainColor(st, (d as { ci?: number }).ci ?? 0))} size={size} />;
 }
-const PANEL = 'rgba(24,22,22,0.9)';
 // tema HUD krem (kartu putih-krem membulat, teks cokelat)
 const CREAM_BG = 'linear-gradient(180deg,#fffdf4,#fbf0d6)';
 const CREAM_EDGE = '#e6d0a0';
 const CREAM_INK = '#5a3b1e';
-const GOLD = '#f5c451';
 
 // ---------- ikon kecil ----------
 function FishIcon({ id, scale, mut }: { id: string; scale: number; mut?: MutationId | null }) {
@@ -181,11 +179,6 @@ function CloverIcon({ size, color = '#3fbf5a' }: { size: number; color?: string 
     <svg width={size} height={size} viewBox="0 0 16 16"><g fill={color} stroke="rgba(0,0,0,0.35)" strokeWidth="0.8"><rect x="1" y="5" width="6" height="6" rx="2" /><rect x="9" y="5" width="6" height="6" rx="2" /><rect x="5" y="1" width="6" height="6" rx="2" /><rect x="5" y="9" width="6" height="6" rx="2" /></g></svg>
   );
 }
-function CoinIcon({ size }: { size: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="#f5c451" stroke="#9a6a10" strokeWidth="1.4" /><path d="M8 4.5v7M6 6.6c0-1 4-1 4 0s-4 1.2-4 2.6 4 1.1 4 0" stroke="#9a6a10" strokeWidth="1.2" fill="none" strokeLinecap="round" /></svg>
-  );
-}
 function XpIcon({ size }: { size: number }) {
   return (
     <svg width={size * 1.3} height={size} viewBox="0 0 26 20"><rect x="1" y="2" width="24" height="16" rx="3" fill="#3b7fe0" stroke="#9cc4ff" strokeWidth="1.4" /><text x="13" y="14.2" textAnchor="middle" fontSize="10" fontWeight="800" fill="#fff" fontFamily="system-ui, sans-serif">XP</text></svg>
@@ -196,29 +189,9 @@ function SparkIcon({ size, fill = '#fff', glow = '#79b7ff' }: { size: number; fi
     <svg width={size} height={size} viewBox="0 0 24 24"><path d="M12 1.5C12.9 8.2 15.8 11.1 22.5 12 15.8 12.9 12.9 15.8 12 22.5 11.1 15.8 8.2 12.9 1.5 12 8.2 11.1 11.1 8.2 12 1.5Z" fill={fill} stroke={glow} strokeWidth="1.4" strokeLinejoin="round" /></svg>
   );
 }
-function PeopleIcon({ size }: { size: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="#cfe9ff"><circle cx="8.5" cy="8" r="3.6" /><circle cx="16.5" cy="9" r="3" opacity="0.85" /><path d="M2 20c0-3.6 3-6 6.5-6s6.5 2.4 6.5 6z" /><path d="M15.5 14.2c3.2 0 6.5 1.8 6.5 5.8h-5.2" opacity="0.85" /></svg>
-  );
-}
-function ChatIcon({ size }: { size: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24"><path d="M4 4h16a2.5 2.5 0 012.5 2.5v9A2.5 2.5 0 0120 18h-7l-5 4v-4H4a2.5 2.5 0 01-2.5-2.5v-9A2.5 2.5 0 014 4z" fill="#fff" /><g fill="#2a2626"><circle cx="8" cy="11" r="1.5" /><circle cx="12" cy="11" r="1.5" /><circle cx="16" cy="11" r="1.5" /></g></svg>
-  );
-}
 function IslandIcon({ size }: { size: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24"><ellipse cx="12" cy="19" rx="10" ry="3.6" fill="#38b6e8" /><ellipse cx="12" cy="17" rx="6.5" ry="2.6" fill="#f0cf8a" /><path d="M12 16.5c.2-3 .4-5 1-7" stroke="#8a5a2a" strokeWidth="1.8" strokeLinecap="round" fill="none" /><path d="M13 9.5c-1-2.6-3.6-3.4-6-2.6 2-.2 4 .2 6 2.6zM13 9.5c1.2-2.4 3.8-2.8 6-1.6-2.2-.2-4.2.2-6 1.6zM13 9.5c-.6-2.6.2-4.4 2.4-5.4-1.4 1.6-1.8 3.4-2.4 5.4z" fill="#33b04c" /></svg>
-  );
-}
-function GiftIcon({ size }: { size: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24"><rect x="3.5" y="10" width="17" height="11" rx="1.5" fill="#f59e0b" stroke="#8a4a14" strokeWidth="1.2" /><rect x="2.5" y="7" width="19" height="4.2" rx="1.2" fill="#ef4444" stroke="#8a1c14" strokeWidth="1.2" /><rect x="10.6" y="7" width="2.8" height="14" fill="#ffd36a" /><path d="M12 7C9.5 7 8 5.8 8.4 4.4 9.2 2.6 11.6 4.2 12 7zM12 7c2.5 0 4-1.2 3.6-2.6C14.8 2.6 12.4 4.2 12 7z" fill="#ef4444" stroke="#8a1c14" strokeWidth="1" /></svg>
-  );
-}
-function GearIcon({ size }: { size: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round"><circle cx="12" cy="12" r="3.2" /><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1" /></svg>
   );
 }
 // ikon garis cokelat untuk tombol krem (tata letak HUD mengikuti referensi)
@@ -391,7 +364,6 @@ async function makeShareCard(item: BagItem, player: string, level: number): Prom
 }
 
 // >>> kartu-tangkapan (helper)
-const RARITY_EN: Record<keyof typeof RARITY, string> = { mythic: 'Mythic', common: 'COMMON', uncommon: 'UNCOMMON', rare: 'RARE', epic: 'EPIC', legendary: 'LEGENDARY', divine: 'DIVINE', secret: 'SECRET' };
 const LEN_FACTOR: Record<string, number> = { long: 5, oval: 4, round: 2.8, flat: 6, big: 4.2, shark: 6 };
 // panjang perkiraan (cm) dari berat & bentuk ikan
 function fishLengthCm(shape: string, kg: number): number {
@@ -401,13 +373,6 @@ function formatLength(cm: number): string {
   return cm >= 100 ? (cm / 100).toFixed(1).replace('.', ',') + ' m' : cm + ' cm';
 }
 // kualitas tangkapan dari posisi berat dalam rentang spesiesnya
-function qualityOf(ratio: number): { label: string; bg: string; fg: string; star: boolean } {
-  if (ratio >= 0.9) return { label: 'Sempurna', bg: 'linear-gradient(180deg,#ffd45a,#f5a623)', fg: '#4a2c05', star: true };
-  if (ratio >= 0.7) return { label: 'Besar', bg: 'linear-gradient(180deg,#9be7a8,#4fc772)', fg: '#0b3a1a', star: false };
-  if (ratio >= 0.4) return { label: 'Sedang', bg: 'linear-gradient(180deg,#bfe0ff,#7fb8f0)', fg: '#0f2f55', star: false };
-  if (ratio >= 0.15) return { label: 'Kecil', bg: 'linear-gradient(180deg,#e4e7ee,#c3c9d6)', fg: '#37404f', star: false };
-  return { label: 'Mungil', bg: 'linear-gradient(180deg,#e4e7ee,#c3c9d6)', fg: '#37404f', star: false };
-}
 // "Peluang 1 dari N" untuk spesies ini (berdasar bobot rarity, tanpa ikan event)
 function oddsOf(spId: string): number {
   const sp = SPECIES_BY_ID[spId];
@@ -418,10 +383,6 @@ function oddsOf(spId: string): number {
   const p = RARITY[sp.rarity].weight / total / sameRarity;
   return Math.max(2, Math.round(1 / p));
 }
-const SPARKS: { x: number; y: number; s: number; d: number }[] = [
-  { x: 8, y: 22, s: 11, d: 0 }, { x: 88, y: 12, s: 9, d: 0.6 }, { x: 18, y: 66, s: 8, d: 1.1 },
-  { x: 82, y: 58, s: 12, d: 0.3 }, { x: 50, y: 4, s: 7, d: 0.9 },
-];
 // <<< kartu-tangkapan
 
 export default function FishingGame(props: Props) {
@@ -935,12 +896,6 @@ export default function FishingGame(props: Props) {
     else if (got < 0) say('Login dulu buat jual ikan');
     return got;
   };
-  const sellAll = async () => {
-    const risky = bag.some((b) => { const s = SPECIES_BY_ID[b.s]; return s && isShowoff(s, b.w); });
-    if (risky && !await confirmDialog('Ada ikan XL/Epik/Legendary di ransel. Tetap jual semua?')) return;
-    await sell(bag.map((b) => b.id));
-    setBagOpen(false);
-  };
   // tombol menu "Layar penuh landscape": fullscreen dulu (pesan sistem Android muncul sebentar)
   const landscape = async () => {
     const o = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
@@ -973,10 +928,8 @@ export default function FishingGame(props: Props) {
   const sorted = useMemo(() => [...bag].sort((a, b) => fishPrice(SPECIES_BY_ID[b.s], b.w, rod.money, b.m) - fishPrice(SPECIES_BY_ID[a.s], a.w, rod.money, a.m)), [bag, rod.money]);
   const total = bag.reduce((s, b) => s + fishPrice(SPECIES_BY_ID[b.s], b.w, rod.money, b.m), 0);
   const shownBag = bagSort === 'baru' ? [...bag].reverse() : sorted;
-  const selItem = bag.find((b) => b.id === sel) || shownBag[0];
   const off = now.getTimezoneOffset();
   const tz = off === -420 ? 'WIB' : off === -480 ? 'WITA' : off === -540 ? 'WIT' : 'GMT' + (off <= 0 ? '+' : '-') + Math.abs(off / 60);
-  const dateStr = new Intl.DateTimeFormat('id-ID', { weekday: 'short', day: 'numeric', month: 'short' }).format(now);
   const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false }).replace('.', ':');
   const luckPct = Math.round((rod.luck + (status.inShoal ? 2 : 0)) * 100);
   const mmss = (s: number) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
@@ -985,7 +938,6 @@ export default function FishingGame(props: Props) {
   const btnBg = phase === 'bite' ? 'radial-gradient(circle at 40% 30%,#ff9d8a,#ee6b57)' : phase === 'reel' ? 'radial-gradient(circle at 40% 28%,#33a850,#1b7a36)' : phase === 'cast' || phase === 'wait' ? 'radial-gradient(circle at 40% 28%,#a7b1c0,#707c8f)' : 'radial-gradient(circle at 40% 28%,#3f7fae,#25577f)';
   const btnSz = phase === 'reel' ? 112 : 104;
 
-  const circleBtn: CSSProperties = { width: hx(40), height: hx(40), borderRadius: '50%', background: PANEL, border: `${hx(2)}px solid ${GOLD}88`, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 };
   const pillBox: CSSProperties = { background: CREAM_BG, borderRadius: hx(18), border: `${hx(2)}px solid ${CREAM_EDGE}`, boxShadow: `0 ${hx(3)}px 0 #d9c08a`, color: CREAM_INK, fontFamily: HUD };
   // slot hotbar: kotak membulat biru-abu gelap, bingkai tebal (putih = terpilih, warna = kelangkaan)
   const slot = (selected: boolean, color: string): CSSProperties => ({

@@ -3,12 +3,12 @@
 import { confirmDialog } from '@/components/Dialog';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import Link from 'next/link';
-import { X, Check, Bell, Pencil, Crown, Gift, Bug, ChevronRight, BookOpen, Moon, Lock, ShoppingBag, Target, Users, MessageCircle, Trash2, Send, MoreVertical } from 'lucide-react';
+import { X, Pencil, ChevronRight, Users, MessageCircle, Send, MoreVertical } from 'lucide-react';
 import { useFavorites, useHistory, useUserStats } from '@/lib/store';
 import { numericId, formatShortId } from '@/lib/utils';
 import { ensureShortId } from '@/lib/shortid';
 import VerifiedBadge from '@/components/VerifiedBadge';
-import { Linkify, hasLink, isDeveloper, LINK_BLOCKED_MSG } from '@/lib/links';
+import { Linkify } from '@/lib/links';
 import DevBadge from '@/components/DevBadge';
 import AdminBadge from '@/components/AdminBadge';
 import StreamerBadge from '@/components/StreamerBadge';
@@ -16,7 +16,7 @@ import TemanBadge from '@/components/TemanBadge';
 import StaffHeader from '@/components/StaffHeader';
 import EmojiPicker from '@/components/EmojiPicker';
 import PremiumName from '@/components/PremiumName';
-import { currentSeason, RANKS, rankFor, fmt, fmtC, TARGETS, Track } from '@/lib/season';
+import { currentSeason, rankFor, fmt } from '@/lib/season';
 import { pushSeasonScore, ACTIVE_DAYS, getFirebase } from '@/lib/leaderboard';
 import { sendGifts, giftTitle, watchBalance, GiftType } from '@/lib/gifts';
 import { PREMIUM_PLANS } from '@/lib/premiumPlans';
@@ -29,21 +29,10 @@ import type { PromoPackId } from '@/lib/promoPacks';
 import { sanitizeRods } from '@/lib/fishing';
 import { LevelPill } from '@/components/LevelPill';
 import ExpBar from '@/components/ExpBar';
-import TierIcon from '@/components/TierIcon';
 import RolePill from '@/components/RolePill';
 import ClanTag from '@/components/clan/ClanTag';
-import { nextTier, tierFor, nf as nfLv } from '@/lib/levelTiers';
+import { nf as nfLv } from '@/lib/levelTiers';
 
-const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyDOVdnkjnjTfNMMIBT68WPOMGPH6MGbakI",
-  authDomain: "komikita-11c46.firebaseapp.com",
-  databaseURL: "https://komikita-11c46-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "komikita-11c46",
-  storageBucket: "komikita-11c46.firebasestorage.app",
-  messagingSenderId: "1001217731870",
-  appId: "1:1001217731870:web:2343f4c4aa06496cfcad0f",
-  measurementId: "G-LE9NQH23YR"
-};
 
 declare global {
   interface Window { firebase: any; _fbReady: boolean; }
@@ -653,14 +642,12 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
 
   const ql = q.trim().replace('#', '').toLowerCase();
   const matches = (users || []).filter(u => !ql || u.name.toLowerCase().includes(ql) || u.uid.toLowerCase().startsWith(ql) || formatShortId((u as any).shortId, u.uid).replace('#', '').includes(ql.replace(/^#/, ''))).slice(0, 6);
-  const cnt = (o: any) => Object.keys(o || {}).length;
   const numAct = act === 'koin' || act === 'poin' || act === 'gems' || act === 'level';
   const modeLabel = DEV_MODES.find(m => m[0] === mode)![1];
   // Pesan hadiah: hanya untuk aksi yang dikirim lewat notifikasi (Item, dan Crystal/XP mode Tambah)
   const showMsg = act === 'item' || (numAct && act !== 'gems' && act !== 'level' && mode === 'add');
   const msgField = showMsg ? <input style={{ ...FIELD_BASE, backgroundColor: '#16151A' }} value={gMsg} onChange={e => setGMsg(e.target.value)} placeholder="Pesan untuk penerima (opsional)" /> : null;
   const catDef = DEV_ITEMS[itemCat];
-  const nameOf = (cat: ItemCat, key: string) => DEV_ITEMS[cat].items.find(i => i.key === key)?.nama || '';
   const isItemGift = gType === 'border' || gType === 'wallpaper' || gType === 'effect';
   const Avatar = ({ src, size }: { src: string; size: number }) => src
     // eslint-disable-next-line @next/next/no-img-element
@@ -930,8 +917,6 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
 // ─── Tampilan profil (musim) ──────────────────────────────────────────────────
 const CARD = '#2A2931';
 const MUTED = '#8F8D9B';
-const GREEN = '#0E8A6A';
-const MAROON = '#4A2A33';
 const GOLD = '#F2C14E';
 const ICON = '#C8C6D2';
 
@@ -940,50 +925,9 @@ const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 const uuidOf = (l: string) => (l || '').match(UUID_RE)?.[0].toLowerCase() || l;
 const numOf = (v: string) => { const m = String(v || '').match(/\d+(\.\d+)?/); return m ? parseFloat(m[0]) : null; };
 
-function Emblem({ t, fill, size = 20 }: { t: Track; fill: string; size?: number }) {
-  const outline = { stroke: 'rgba(255,255,255,.45)', strokeWidth: 1.2, strokeLinejoin: 'round' as const };
-  const mark = '#fff';
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24">
-      {t === 'Noble' && <><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6l8-3z" fill={fill} {...outline} /><path d="M7.5 14.5V9.5l2.2 2L12 8l2.3 3.5 2.2-2v5z" fill={mark} /></>}
-      {t === 'Murim' && <><path d="M8.5 2.5h7l6 6v7l-6 6h-7l-6-6v-7z" fill={fill} {...outline} /><circle cx={12} cy={9.3} r={1.9} fill={mark} /><path d="M7.8 16.5c0-2.6 1.9-4.2 4.2-4.2s4.2 1.6 4.2 4.2z" fill={mark} /></>}
-    </svg>
-  );
-}
 
-function LockedEmblem({ size = 46 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <path d="M8.5 2.5h7l6 6v7l-6 6h-7l-6-6v-7z" fill="#2D2C33" stroke="#4A4953" strokeWidth={1.2} strokeLinejoin="round" />
-      <path d="M8.9 4.2h6.2l4.7 4.7v6.2l-4.7 4.7H8.9l-4.7-4.7V8.9z" fill="none" stroke="#3B3A42" strokeWidth={0.8} strokeDasharray="1.2 1.6" />
-      <rect x={9} y={11.2} width={6} height={5} rx={1.2} fill="#8F8D9B" />
-      <path d="M10.2 11.2V9.9a1.8 1.8 0 013.6 0v1.3" stroke="#8F8D9B" strokeWidth={1.2} fill="none" strokeLinecap="round" />
-    </svg>
-  );
-}
 
-function MiniStat({ icon, label, value, target, unit }: { icon: React.ReactNode; label: string; value: number; target: number; unit?: string }) {
-  const pct = Math.min(100, (value / target) * 100);
-  return (
-    <div style={{ flex: 1, minWidth: 0, background: '#1F1E24', borderRadius: 14, padding: '12px 12px 14px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: MUTED, fontSize: 14, fontWeight: 800 }}>{icon}{label}</div>
-      <div style={{ marginTop: 8, fontSize: 20, fontWeight: 800, letterSpacing: -0.8 }}>
-        {fmt(value)}<span style={{ fontSize: 13, color: MUTED, letterSpacing: -0.2 }}>/ {fmt(target)}{unit ? ` ${unit}` : ''}</span>
-      </div>
-      <div style={{ height: 4, borderRadius: 2, background: MAROON, marginTop: 10 }}>
-        <div style={{ width: `${pct}%`, height: '100%', borderRadius: 2, background: GREEN }} />
-      </div>
-    </div>
-  );
-}
 
-function HexIcon({ size = 22, color = ICON }: { size?: number; color?: string }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} strokeLinejoin="round">
-      <path d="M12 2.5l8.5 4.9v9.2L12 21.5l-8.5-4.9V7.4z" /><circle cx={12} cy={12} r={3.2} />
-    </svg>
-  );
-}
 
 function MenuRow({ icon, title, sub, right, onClick, href, border }: {
   icon: React.ReactNode; title: string; sub?: string; right?: string;
@@ -1008,9 +952,6 @@ function MenuRow({ icon, title, sub, right, onClick, href, border }: {
   );
 }
 
-const SectionLabel = ({ children }: { children: React.ReactNode }) => (
-  <div style={{ fontSize: 14, fontWeight: 800, color: '#B5B3C0', letterSpacing: -0.3, margin: '26px 16px 10px', textTransform: 'uppercase' }}>{children}</div>
-);
 
 // ─── Panel Teman: tambah Crystal / Gems ke akun sendiri ───────────────────────
 const TEMAN_MAX = 100000; // batas sekali tambah (ubah angka ini kalau mau)
@@ -1306,13 +1247,13 @@ export default function ProfilePage() {
     if (!loadingAuth) window.scrollTo(0, 0);
   }, [loadingAuth]);
   const [loadingLogin, setLoadingLogin] = useState(false);
-  const [borderShopOpen, setBorderShopOpen]   = useState(false);
+  const []   = useState(false);
   const [renameModalOpen, setRenameModalOpen] = useState(false);
   const [sheet, setSheet] = useState<null | 'edit' | 'badges'>(null);
   const [devOpen, setDevOpen] = useState(false);
   const [temanOpen, setTemanOpen] = useState(false);
-  const [seasonRank, setSeasonRank] = useState<number | null>(null);
-  const [newChapters, setNewChapters] = useState(0);
+  const [, setSeasonRank] = useState<number | null>(null);
+  const [, setNewChapters] = useState(0);
   const dbRef = useRef<any>(null);
 
   useEffect(() => { setMounted(true); }, []);
@@ -1371,9 +1312,7 @@ export default function ProfilePage() {
   }, []);
 
   const pts      = mounted && mine.id === season.id ? mine.points + (mine.bonus || 0) : 0;
-  const chapters = mounted && mine.id === season.id ? mine.chapters : 0;
-  const night    = mounted && mine.id === season.id ? mine.night : 0;
-  const { rank, next } = rankFor(pts);
+  rankFor(pts);
 
   // Peringkat musim = jumlah pemain dengan poin lebih tinggi + 1
   useEffect(() => {
@@ -1438,32 +1377,7 @@ export default function ProfilePage() {
     }
   }, []);
 
-  const handleEquipBorder = useCallback(async (key: string) => {
-    if (!user || !dbRef.current) return;
-    await dbRef.current.ref(`users/${user.uid}`).update({ activeBorder: key });
-    setUserData((prev: any) => ({ ...prev, activeBorder: key }));
-  }, [user]);
 
-  const handleBuyBorder = useCallback(async (key: string, harga: number) => {
-    if (!user || !dbRef.current) return;
-    const snap = await dbRef.current.ref(`users/${user.uid}`).get();
-    const d = snap.val();
-    const currentKoin = d.koin || 0;
-    if (currentKoin < harga) { alert('Crystal tidak cukup!'); return; }
-    const owned = d.ownedBorders ? Object.keys(d.ownedBorders) : [];
-    if (owned.includes(key)) { alert('Sudah dimiliki!'); return; }
-    await dbRef.current.ref(`users/${user.uid}`).update({
-      koin: currentKoin - harga,
-      [`ownedBorders/${key}`]: true,
-      activeBorder: key,
-    });
-    setUserData((prev: any) => ({
-      ...prev,
-      koin: currentKoin - harga,
-      ownedBorders: { ...(prev.ownedBorders || {}), [key]: true },
-      activeBorder: key,
-    }));
-  }, [user]);
 
   const handleClaimReward = useCallback(async (key: string, need: number) => {
     if (!user || !dbRef.current) return;
@@ -1504,14 +1418,8 @@ export default function ProfilePage() {
   const gems         = typeof userData?.gems === 'number' ? userData.gems : 0;
   const freeRenameUsed = userData?.freeRenameUsed ?? false;
   const activeBorder = userData?.activeBorder ?? '';
-  const activeEffect = userData?.activeEffect ?? '';
   const ownedBorders = userData?.ownedBorders ? Object.keys(userData.ownedBorders) : [];
   const photoURL = (userData?.photoURL ?? user?.photoURL) || '';
-  const unlocked     = RANKS.filter(r => pts >= r.min).length;
-  const target       = next ? next.min : Math.max(pts, 1);
-  const barPct       = Math.min(100, (pts / target) * 100);
-  const soon = () => alert('Fitur Premium segera hadir.');
-  const lvTier = tierFor(level);
   const lvExpRaw = userData?.exp;
   const lvExp = Math.max(0, Math.min(199, Math.floor((lvExpRaw === undefined || lvExpRaw === null || !Number.isFinite(Number(lvExpRaw)) ? (level - 1) * 200 : Number(lvExpRaw)) - (level - 1) * 200)));
   const nextReward = LEVEL_REWARDS.find((r) => !ownedBorders.includes(r.key)) || null;

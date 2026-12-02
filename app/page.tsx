@@ -7,7 +7,6 @@ import { useRouter } from 'next/navigation';
 import { useHistory } from '@/lib/store';
 import { primeGameFullscreen } from '@/components/GameMode';
 import { currentSeason } from '@/lib/season';
-import { charismaBuckets } from '@/lib/charisma';
 import { LevelPill } from '@/components/LevelPill';
 import ExpBar from '@/components/ExpBar';
 import { getFirebase } from '@/lib/leaderboard';
@@ -23,22 +22,6 @@ import { prefetchBrowse } from '@/lib/browseCache';
 
 // ─── Firebase ────────────────────────────────────────────────────────────────
 declare global { interface Window { firebase: any; _fbReady: boolean; } }
-const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyDOVdnkjnjTfNMMIBT68WPOMGPH6MGbakI",
-  authDomain: "komikita-11c46.firebaseapp.com",
-  databaseURL: "https://komikita-11c46-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "komikita-11c46",
-  storageBucket: "komikita-11c46.firebasestorage.app",
-  messagingSenderId: "1001217731870",
-  appId: "1:1001217731870:web:2343f4c4aa06496cfcad0f",
-  measurementId: "G-LE9NQH23YR"
-};
-// Loader Firebase dipakai bersama dari lib/leaderboard
-
-interface TopUser {
-  uid: string; displayName: string; photoURL: string;
-  level: number; koin: number; role: string;
-}
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 function getFlag(title: string, type?: string, flagField?: string): string {
@@ -579,18 +562,6 @@ function ContinueReading() {
 }
 
 // ─── Kartu besar (Rekomendasi) ───────────────────────────────────────────────
-const BigCard = memo(function BigCard({ item }: { item: any }) {
-  const rating = item.score && item.score !== 'N/A' ? item.score : getRating(item.desc);
-  return (
-    <Link href={`/manga?url=${encodeURIComponent(item.link)}`} style={{ flex: '0 0 86%', maxWidth: 360, scrollSnapAlign: 'start' }}>
-      <div style={{ position: 'relative', height: 215, borderRadius: 28, overflow: 'hidden', background: CARD }}>
-        <img decoding="async" src={item.thumb} alt={item.title} loading="lazy" referrerPolicy="no-referrer" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top' }} />
-        <span style={{ position: 'absolute', top: 12, left: 12, background: 'rgba(20,19,24,.8)', fontSize: 13, fontWeight: 800, padding: '4px 10px', borderRadius: 8 }}>{typeLabel(item)}</span>
-      </div>
-      <div style={{ fontSize: 14, fontWeight: 800, letterSpacing: -0.6, margin: '10px 4px 0', ...clamp(1) }}>{item.title}</div>
-    </Link>
-  );
-});
 
 // ─── Util tampilan ───────────────────────────────────────────────────────────
 const GOLD = '#F5C451';

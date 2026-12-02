@@ -3,14 +3,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 // Deteksi negara dari title/link
-function detectFlag(title: string, link: string): string {
-    const l = link.toLowerCase();
-    if (l.includes('/manhwa/') || l.includes('type/manhwa')) return '🇰🇷';
-    if (l.includes('/manhua/') || l.includes('type/manhua')) return '🇨🇳';
-    return '🇯🇵';
-}
 
-import { Search, SlidersHorizontal, Star, Loader2, ChevronDown, X, ChevronUp } from 'lucide-react';
+import { SlidersHorizontal, Loader2, X } from 'lucide-react';
 import { readBrowseCache, writeBrowseCache, browseUrl, uuidOf, BROWSE_FRESH_MS } from '@/lib/browseCache';
 
 interface MangaItem {
@@ -35,8 +29,6 @@ const GENRES = [
   'Supernatural', 'Thriller', 'Tragedy', 'Violence', 'Wuxia',
 ];
 
-const FORMATS = ['Manga', 'Manhwa', 'Manhua'];
-const STATUSES = ['Ongoing', 'Completed'];
 
 const GENRE_PATHS: Record<string, string> = {
   'Action': '/genres/action/',
@@ -100,52 +92,7 @@ const STATUS_PATHS: Record<string, string> = {
 
 const DEFAULT_PATH = '/daftar-manga/?orderby=popular';
 
-async function fetchFromUrl(url: string): Promise<string> {
-  const PROXIES = [
-    (u: string) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
-    (u: string) => `https://corsproxy.io/?${encodeURIComponent(u)}`,
-  ];
-  try {
-    const res = await fetch(url, { mode: 'cors' });
-    if (res.ok) return res.text();
-  } catch { }
-  for (const makeProxy of PROXIES) {
-    try {
-      const res = await fetch(makeProxy(url), { signal: AbortSignal.timeout(10000) });
-      if (res.ok) return res.text();
-    } catch { }
-  }
-  throw new Error('Gagal fetch');
-}
 
-function parseHtml(html: string): MangaItem[] {
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(html, 'text/html');
-  const items: MangaItem[] = [];
-  const selectors = ['.animepost', '.bs', '.bsx', '.listupd .bs'];
-  let els: NodeListOf<Element> | null = null;
-  for (const sel of selectors) {
-    const found = doc.querySelectorAll(sel);
-    if (found.length > 0) { els = found; break; }
-  }
-  if (!els) return items;
-  els.forEach(el => {
-    const title = el.querySelector('.tt h4')?.textContent?.trim()
-      || el.querySelector('.tt')?.textContent?.trim()
-      || el.querySelector('h3,h4')?.textContent?.trim() || '';
-    const anchor = el.querySelector('a') as HTMLAnchorElement;
-    const link = anchor?.getAttribute('href') || '';
-    const img = el.querySelector('img');
-    const thumb = img?.getAttribute('src') || img?.getAttribute('data-src') || img?.getAttribute('data-lazy-src') || '';
-    const score = el.querySelector('.score,.numscore,.rating')?.textContent?.trim() || 'N/A';
-    const chapter = el.querySelector('.eps,.chapter,.ch,.lch,.epxs')?.textContent?.trim() || '';
-    if (title && link) {
-      const cleanLink = link.startsWith('http') ? link : `https://komikindo.tv${link}`;
-      items.push({ title, link: cleanLink, thumb, score, chapter });
-    }
-  });
-  return items;
-}
 
 const CORAL = '#FF6B6B';
 const MUTED = '#8F8D9B';
@@ -170,9 +117,9 @@ export default function BrowsePage() {
   const [searchQuery, setSearchQuery] = useState('');
 
   const [showSheet, setShowSheet] = useState(false);
-  const [genreOpen, setGenreOpen] = useState(true);
-  const [formatOpen, setFormatOpen] = useState(false);
-  const [statusOpen, setStatusOpen] = useState(false);
+  const [] = useState(true);
+  const [] = useState(false);
+  const [] = useState(false);
 
   const [pendingGenre, setPendingGenre] = useState<string | null>(null);
   const [pendingFormat, setPendingFormat] = useState<string | null>(null);

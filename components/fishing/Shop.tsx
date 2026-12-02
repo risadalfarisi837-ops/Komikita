@@ -77,7 +77,6 @@ interface Props {
 }
 
 const BROWN = '#5a3b1e';
-const pct = (n: number) => n.toFixed(1).replace('.', ',') + '%';
 const rupiah = (n: number) => 'Rp' + Math.round(n).toLocaleString('id-ID');
 
 // harga paket uang asli (tampilan; pembayaran dihubungkan lewat onPack)
@@ -137,20 +136,6 @@ function FeatherIcon({ size }: { size: number }) {
       <path d="M20 3C11 4 5 10 4 20c8-1 15-7 16-17z" fill="#7fd4ff" stroke="#2a7fd0" strokeWidth="1.3" strokeLinejoin="round" />
       <path d="M20 3C14 8 9 13 4 20" stroke="#fff" strokeWidth="1.6" fill="none" strokeLinecap="round" />
       <path d="M18 3l3 0M21 6l0-3" stroke="#fff" strokeWidth="1.2" />
-    </svg>
-  );
-}
-function BaitIcon({ size }: { size: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden shapeRendering="crispEdges" style={{ flex: 'none' }}>
-      <rect x="9" y="6" width="9" height="9" fill="#f2b233" />
-      <rect x="11" y="8" width="5" height="3" fill="#ffd76a" />
-      <rect x="4" y="9" width="5" height="5" fill="#4a3220" />
-      <rect x="4" y="15" width="3" height="4" fill="#4a3220" />
-      <rect x="10" y="15" width="3" height="4" fill="#4a3220" />
-      <rect x="15" y="15" width="3" height="4" fill="#4a3220" />
-      <rect x="9" y="3" width="2" height="3" fill="#4a3220" />
-      <rect x="15" y="3" width="2" height="3" fill="#4a3220" />
     </svg>
   );
 }
@@ -340,7 +325,7 @@ const SIDE: { k: ShopTab; label: string; icon: (s: number) => ReactNode }[] = [
 ];
 
 export default function ShopScreen(p: Props) {
-  const { px, font, crystal, rods, equippedRod, tab, onTab, buying, pulling } = p;
+  const { px, font, crystal, rods, tab, onTab, buying } = p;
   const gems = p.gems ?? 0;
   const oddsRef = useRef<HTMLDivElement>(null);
   const [rbBusy, setRbBusy] = useState(false);
@@ -350,7 +335,6 @@ export default function ShopScreen(p: Props) {
   const [payPack, setPayPack] = useState<PromoPackId | null>(null);
   const sideRef = useRef<HTMLDivElement>(null);
 
-  const chip: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: px(3), background: '#eaf1ff', color: '#2459c9', fontWeight: 800, fontSize: px(12), borderRadius: 99, padding: `${px(2)}px ${px(8)}px`, whiteSpace: 'nowrap' };
   const btn3d = (bg: string, edge: string, color: string): CSSProperties => ({
     border: 0, background: bg, boxShadow: `0 ${px(4)}px 0 ${edge}`, color, fontFamily: font, fontWeight: 800, borderRadius: px(14), cursor: 'pointer', padding: `${px(7)}px ${px(14)}px`,
     display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: px(6),
@@ -404,7 +388,6 @@ export default function ShopScreen(p: Props) {
     return priceBtn(rupiah(pk.rupiah), () => setPayPack(id));
   };
 
-  const monsunName = monthly ? monthly.name.replace(/^Joran\s+/, '') : 'Badai Monsun';
 
   const promo = (
     <div>
