@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getDetail } from '@/lib/mangadex';
+import { cached } from '@/lib/mangaCache';
+
+const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
 export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
@@ -10,7 +13,9 @@ export async function GET(request: Request) {
     }
 
     try {
-        const data = await getDetail(url);
+        // Kunci cache hanya dari UUID yang valid; tanpa UUID langsung ke sumber seperti biasa.
+        const id = (url.match(UUID_RE) || [''])[0].toLowerCase();
+        const data = id ? await cached('detail_' + id, 30 * 60 * 1000, () => getDetail(url)) : await getDetail(url);
         return NextResponse.json({ success: true, data }, {
             headers: {
                 'Cache-Control': 's-maxage=3600, stale-while-revalidate',
