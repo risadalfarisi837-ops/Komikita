@@ -164,19 +164,19 @@ const Diamond = memo(function Diamond(p: D) {
   const L = p.d * SQ;
   const ink = p.dark ? '#3a2400' : '#fff';
   const delay = p.delay || 0;
-  const sq = (extra: CSSProperties): CSSProperties => ({ position: 'absolute', left: '50%', top: '50%', width: U(L), height: U(L), borderRadius: U(L * 0.2), transform: 'translate(-50%,-50%) rotate(45deg)', ...extra });
+  const sq = (extra: CSSProperties): CSSProperties => ({ position: 'absolute', left: '50%', top: '50%', width: U(L), height: U(L), borderRadius: U(L * 0.2), transform: 'translate(-50%,-50%)', ...extra });
   return (
     <div className={p.enter ? 'k-in-' + p.enter : undefined} style={{ position: 'absolute', inset: 0, pointerEvents: 'none', animationDelay: delay + 's' }}>
       <div className="k-float" style={{ position: 'absolute', left: U(p.cx - p.d / 2), top: U(p.cy - p.d / 2), width: U(p.d), height: U(p.d), pointerEvents: 'none', animationDuration: 5 + (p.float || 0) * 0.7 + 's', animationDelay: -(p.float || 0) + 's' }}>
         <div className="k-press" style={{ position: 'absolute', inset: 0 }}>
-          {p.ghost && <div style={sq({ background: p.ghost, opacity: 0.6, transform: `translate(-50%,-50%) translate(${U(p.d * (p.gx ?? 0.1))},${U(p.d * (p.gy ?? -0.1))}) rotate(45deg) scale(0.93)` })} />}
+          {p.ghost && <div style={sq({ background: p.ghost, opacity: 0.6, transform: `translate(-50%,-50%) translate(${U(p.d * (p.gx ?? 0.1))},${U(p.d * (p.gy ?? -0.1))}) scale(0.93)` })} />}
           <button type="button" aria-label={p.title} onClick={p.onClick} className="k-tile"
             style={sq({ pointerEvents: 'auto', cursor: p.onClick ? 'pointer' : 'default', padding: 0, border: `${U(0.55)} solid ${p.edge}`, background: `linear-gradient(135deg,${p.from},${p.to})`, boxShadow: `0 ${U(1)} ${U(3)} rgba(0,0,0,0.45), inset 0 0 ${U(5)} rgba(255,255,255,0.12)`, overflow: 'hidden' })}>
             {/* kilau statis (mirip acuan) — tidak dianimasikan supaya tidak repaint */}
             <span style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, rgba(255,255,255,.30) 0%, rgba(255,255,255,.07) 34%, rgba(255,255,255,0) 55%)' }} />
             {p.glow && <span style={{ position: 'absolute', inset: 0, background: 'radial-gradient(circle at 50% 42%, rgba(190,225,255,.5) 0%, rgba(120,190,255,.16) 38%, rgba(120,190,255,0) 62%)' }} />}
           </button>
-          <div style={{ position: 'absolute', left: '50%', top: '50%', width: U(p.d * (p.sub && p.sub.length > 12 ? 0.62 : 0.8)), height: U(p.d * 0.8), transform: 'translate(-50%,-50%)', pointerEvents: 'none' }}>
+          <div style={{ position: 'absolute', left: '50%', top: '50%', width: U(L * 0.9), height: U(L * 0.9), transform: 'translate(-50%,-50%)', pointerEvents: 'none' }}>
             <div className="k-ct" style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', color: ink, textShadow: p.dark ? 'none' : '0 1px 3px rgba(0,0,0,0.35)', animationDelay: delay + 0.28 + 's' }}>
               {p.art && <div style={{ width: U(p.artSize || p.d * 0.34), height: U(p.artSize || p.d * 0.34), marginTop: U(p.artDy || 0), flex: '0 0 auto' }}>{p.art}</div>}
               <div style={{ fontWeight: 800, fontSize: U(p.tsize || 5), lineHeight: 1.05, marginTop: U(p.art ? 1.2 : 0) }}>{p.title}</div>

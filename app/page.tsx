@@ -3,12 +3,14 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
+import { Montserrat } from 'next/font/google';
 import { ArrowLeft, Sparkles } from 'lucide-react';
 import { getFirebase } from '@/lib/firebase-client';
 import { watchBalance } from '@/lib/gifts';
 import { primeGameFullscreen } from '@/components/GameMode';
 
 // Font mirip desain acuan (geometris, tebal)
+const mont = Montserrat({ subsets: ['latin'], weight: ['500', '600', '700', '800'], display: 'swap' });
 
 // 1u = 1% lebar layar (maks. selebar kolom 448px) → seluruh tata letak ikut mengecil/membesar
 const U = (n: number) => `calc(var(--u) * ${n})`;
@@ -323,7 +325,7 @@ export default function KomikStorePage() {
   const first = (name || 'Tamu').split(' ')[0];
 
   return (
-    <div ref={rootRef} className={'k-root fixed inset-0 text-white max-w-md mx-auto  font-mont'} style={{ '--u': 'min(1vw, 4.48px)', background: 'linear-gradient(180deg, #0a0c11 0%, #05070b 60%, #030508 100%)' } as CSSProperties}>
+    <div ref={rootRef} className={'k-root fixed inset-0 text-white max-w-md mx-auto ' + mont.className} style={{ '--u': 'min(1vw, 4.48px)', background: 'linear-gradient(180deg, #0a0c11 0%, #05070b 60%, #030508 100%)' } as CSSProperties}>
       <style>{CSS}</style>
 
       {/* latar bintang + garis melayang (diam di layar, tidak ikut scroll) */}
