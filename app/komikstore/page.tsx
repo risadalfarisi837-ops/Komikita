@@ -182,7 +182,7 @@ const Diamond = memo(function Diamond(p: D) {
             <div className="k-ct" style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', color: ink, textShadow: p.dark ? 'none' : '0 1px 3px rgba(0,0,0,0.35)', animationDelay: delay + 0.28 + 's' }}>
               {p.art && <div style={{ width: U(p.artSize || p.d * 0.34), height: U(p.artSize || p.d * 0.34), marginTop: U(p.artDy || 0), flex: '0 0 auto' }}>{p.art}</div>}
               <div style={{ fontWeight: 800, fontSize: U(p.tsize || 5), lineHeight: 1.05, marginTop: U(p.art ? 1.2 : 0) }}>{p.title}</div>
-              {p.sub && <div style={{ fontWeight: 500, fontSize: U(3), lineHeight: 1.15, marginTop: U(0.8), opacity: 0.95, maxWidth: '100%' }}>{p.sub}</div>}
+              {p.sub && <div style={{ fontWeight: 500, fontSize: U(2.6), lineHeight: 1.15, marginTop: U(0.8), opacity: 0.95, maxWidth: '100%' }}>{p.sub}</div>}
             </div>
           </div>
         </div>
@@ -320,23 +320,23 @@ export default function KomikStorePage() {
 
       <div className="absolute inset-0 overflow-y-auto overflow-x-hidden" style={{ overscrollBehavior: 'contain' }}>
         {/* header */}
-        <div className="relative flex items-center k-head" style={{ gap: U(5), padding: `${U(4.2)} ${U(4)} 0` }}>
-          <button onClick={() => router.back()} aria-label="Kembali" className="flex items-center justify-center border border-white/25 bg-black/40 active:scale-90 transition-transform" style={{ width: U(14.7), height: U(14.7), borderRadius: U(4.4) }}>
-            <ArrowLeft style={{ width: U(7), height: U(7) }} />
+        <div className="relative flex items-center k-head" style={{ gap: U(4.3), padding: `${U(3.6)} ${U(3.5)} 0` }}>
+          <button onClick={() => router.back()} aria-label="Kembali" className="flex items-center justify-center border border-white/25 bg-black/40 active:scale-90 transition-transform" style={{ width: U(12.5), height: U(12.5), borderRadius: U(3.7) }}>
+            <ArrowLeft style={{ width: U(5.2), height: U(5.2) }} />
           </button>
-          <h1 className="font-extrabold tracking-tight relative" style={{ fontSize: U(8.8) }}>
-            KomikStore<sup style={{ position: 'absolute', top: U(-2.4), right: U(-12), fontSize: U(3.9), fontWeight: 800, color: '#3fb34f', letterSpacing: 0.5 }}>BETA</sup>
+          <h1 className="font-extrabold tracking-tight relative" style={{ fontSize: U(7.8) }}>
+            KomikStore<sup style={{ position: 'absolute', top: U(2.8), right: U(-9.7), fontSize: U(3.3), fontWeight: 800, color: '#3fb34f', letterSpacing: 0.5 }}>BETA</sup>
           </h1>
         </div>
 
         {/* peta ubin (posisi & ukuran mengikuti desain acuan Wibu Play) */}
-        <div className="relative" style={{ height: U(222), contain: 'layout style' }}>
-          <Diamond cx={30.1} cy={30.5} d={50} from="#14171c" to="#0e1115" edge="#2e3640" title={first} tsize={5.6} float={0} enter="p" delay={0} onClick={nav.profile} art={avatar} artSize={13.5} artDy={-2.5} />
-          <Diamond cx={18.3} cy={75.6} d={34.6} from="#07907f" to="#06786b" edge="#12c9ab" title="Border" tsize={5.5} float={2} enter="l" delay={0.06} onClick={nav.border} art={ART_BORDER} artSize={9} artDy={-1.5} />
-          <Diamond cx={84.8} cy={80.6} d={82.4} from="#1394ee" to="#1f55a6" edge="#4cc3ff" ghost="#0d4a78" gx={-0.086} gy={-0.068} ghost2="#0d3f66" g2x={0.045} g2y={0.045} glow title="Gacha" sub="Wallpaper" float={1} enter="r" delay={0.12} onClick={nav.gacha} art={ART_GACHA} artSize={22} artDy={-6} tsize={7.2} />
-          <Diamond cx={82.2} cy={145} d={72} from="#13b88a" to="#0a5a62" edge="#5ff0c4" ghost="#0b4b4a" gx={-0.14} gy={-0.075} ghost2="#0a3f40" g2x={0.11} g2y={0.075} title="Mancing" sub="Mancing ikan, dan Hangout bareng teman" float={4} enter="r" delay={0.24} onClick={nav.mancing} art={ART_FISH} artSize={20} artDy={-4} tsize={6} />
-          <Diamond cx={32.7} cy={140.1} d={82.1} from="#ffd21f" to="#ffae3a" edge="#ffd400" ghost="#8a6a12" gx={-0.11} gy={-0.07} ghost2="#6a4f2c" g2x={0.12} g2y={0.085} dark title="Clan" sub="Gabung Clan, Donasi dan Naik Level" float={3} enter="l" delay={0.18} onClick={nav.clan} art={ART_CLAN} artSize={24} artDy={-4} tsize={7} />
-          <Diamond cx={92.6} cy={200.5} d={39.9} from="#14171c" to="#0e1115" edge="#2e3640" title={koin === null ? '–' : koin.toLocaleString('id-ID')} sub="Crystal" tsize={4.2} float={5} enter="f" delay={0.5} art={ART_GEM} artSize={9.5} artDy={-1.5} />
+        <div className="relative" style={{ height: U(190), contain: 'layout style' }}>
+          <Diamond cx={25.6} cy={25.9} d={42.4} from="#14171c" to="#0e1115" edge="#2e3640" title={first} tsize={4.4} float={0} enter="p" delay={0} onClick={nav.profile} art={avatar} artSize={11.6} artDy={-2.5} />
+          <Diamond cx={15.6} cy={64.2} d={29.4} from="#07907f" to="#06786b" edge="#12c9ab" title="Border" tsize={4.4} float={2} enter="l" delay={0.06} onClick={nav.border} art={ART_BORDER} artSize={7} artDy={-1.5} />
+          <Diamond cx={72} cy={68.4} d={70} from="#1394ee" to="#1f55a6" edge="#4cc3ff" ghost="#0d4a78" gx={-0.086} gy={-0.068} ghost2="#0d3f66" g2x={0.045} g2y={0.045} glow title="Gacha" sub="Wallpaper" float={1} enter="r" delay={0.12} onClick={nav.gacha} art={ART_GACHA} artSize={17.6} artDy={-5} tsize={5.5} />
+          <Diamond cx={69.8} cy={123.1} d={61.2} from="#13b88a" to="#0a5a62" edge="#5ff0c4" ghost="#0b4b4a" gx={-0.14} gy={-0.075} ghost2="#0a3f40" g2x={0.11} g2y={0.075} title="Mancing" sub="Mancing ikan, dan Hangout bareng teman" float={4} enter="r" delay={0.24} onClick={nav.mancing} art={ART_FISH} artSize={18.5} artDy={-4} tsize={4.8} />
+          <Diamond cx={27.7} cy={119} d={69.8} from="#ffd21f" to="#ffae3a" edge="#ffd400" ghost="#8a6a12" gx={-0.11} gy={-0.07} ghost2="#6a4f2c" g2x={0.06} g2y={0.1} dark title="Clan" sub="Gabung Clan, Donasi dan Naik Level" float={3} enter="l" delay={0.18} onClick={nav.clan} art={ART_CLAN} artSize={20} artDy={-4} tsize={5.3} />
+          <Diamond cx={78.6} cy={170.3} d={36.5} from="#14171c" to="#0e1115" edge="#2e3640" title={koin === null ? '–' : koin.toLocaleString('id-ID')} sub="Crystal" tsize={3.6} float={5} enter="f" delay={0.5} art={ART_GEM} artSize={7} artDy={-1.5} />
         </div>
       </div>
     </div>
