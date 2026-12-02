@@ -10,6 +10,7 @@ import { FISH_H, FISH_W, drawFish } from './art';
 import {
   BAG_MAX, DEFAULT_ROD, RARITY, RODS_BY_ID, SPECIES_BY_ID,
   fishPrice, formatNum, formatWeight, isShowoff, isXL, levelFromXp, newId, rodAt, rodEase, sizeTier, xpFor,
+  MASTERY_MAX, masteryBonus, masteryFromXp, masteryTitle,
 } from '@/lib/fishing';
 import { SPECIES as KSPECIES } from '@/lib/fishing';
 import type { BagItem, Rarity, Rod, SizeTier } from '@/lib/fishing';
@@ -390,7 +391,9 @@ export default function FishingGame(props: Props) {
   const rodBase = rodAt(RODS_BY_ID[equippedRod] || RODS_BY_ID[DEFAULT_ROD], props.rodLv?.[equippedRod]);
   const sk = useMemo(() => skillBonus(props.skills), [props.skills]);
   // bonus Skill (Hoki, Rezeki) ikut menambah stat joran
-  const rod = { ...rodBase, luck: rodBase.luck + sk.luck, money: rodBase.money + sk.money, xp: rodBase.xp + sk.xp };
+  // bonus Mastery (XP di atas Level maks) ikut menambah hoki dan harga jual
+  const mb = masteryBonus(xp);
+  const rod = { ...rodBase, luck: rodBase.luck + sk.luck + mb.luck, money: rodBase.money + sk.money + mb.money, xp: rodBase.xp + sk.xp };
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<FishingEngine | null>(null);
@@ -578,6 +581,8 @@ export default function FishingGame(props: Props) {
         const gain = xpFor(c.species, c.weight, curRod.xp + skillBonus(propsRef.current.skills).xp);
         const before = levelFromXp(propsRef.current.xp).level;
         const after = levelFromXp(propsRef.current.xp + gain).level;
+        const mBefore = masteryFromXp(propsRef.current.xp).rank;
+        const mAfter = masteryFromXp(propsRef.current.xp + gain).rank;
         let record = false;
         try {
           const best = JSON.parse(localStorage.getItem('komikita-fish-best') || '{}');
@@ -588,8 +593,9 @@ export default function FishingGame(props: Props) {
         const rIdx = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'divine', 'secret'].indexOf(c.species.rarity);
         streakRef.current += 1;
         setStreak(streakRef.current);
+        if (mAfter > mBefore) say('✦ Mastery naik ke ' + mAfter + '!' + (masteryTitle(mAfter) ? ' ' + masteryTitle(mAfter) : ''));
         if (!autoRef.current) {
-          playSfx(after > before ? 'level' : rIdx >= 4 ? 'epic' : rIdx >= 2 ? 'rare' : 'catch');
+          playSfx(after > before || mAfter > mBefore ? 'level' : rIdx >= 4 ? 'epic' : rIdx >= 2 ? 'rare' : 'catch');
           if (rIdx >= 3) { try { navigator.vibrate?.([40, 50, 90]); } catch { /* abaikan */ } }
           if (streakRef.current % 5 === 0) say('🔥 Beruntun ' + streakRef.current + ' ikan tanpa lepas!');
         }
@@ -703,6 +709,7 @@ export default function FishingGame(props: Props) {
   }, [say]);
 
   const lv = levelFromXp(xp);
+  const mst = masteryFromXp(xp);
   const outfit = props.outfit ?? DEFAULT_OUTFIT;
   const [online, setOnline] = useState(1);
   const [chatText, setChatText] = useState('');
@@ -1014,10 +1021,11 @@ export default function FishingGame(props: Props) {
               )}
               <div style={{ display: 'flex', alignItems: 'center', gap: hx(5), marginTop: hx(1) }}>
                 <span style={{ fontSize: hx(10), fontWeight: 800, color: '#2b7fc2' }}>Lv{lv.level}</span>
+                {mst.active && <span style={{ fontSize: hx(10), fontWeight: 800, color: '#7a3fd0', whiteSpace: 'nowrap' }}>✦{mst.rank}</span>}
                 <div style={{ flex: 1, height: hx(4), borderRadius: hx(3), background: '#eadfc4', overflow: 'hidden' }}>
-                  <div style={{ width: Math.min(100, (lv.into / lv.need) * 100) + '%', height: '100%', background: 'linear-gradient(90deg,#2fbf8a,#6fdc8c)' }} />
+                  <div style={{ width: (mst.active ? (mst.max ? 100 : Math.min(100, (mst.into / mst.need) * 100)) : Math.min(100, (lv.into / lv.need) * 100)) + '%', height: '100%', background: mst.active ? 'linear-gradient(90deg,#9b6bff,#d3a6ff)' : 'linear-gradient(90deg,#2fbf8a,#6fdc8c)' }} />
                 </div>
-                <span style={{ fontSize: hx(9.5), fontWeight: 700, color: '#9a7a4e', whiteSpace: 'nowrap' }}>{lv.into}/{lv.need}</span>
+                <span style={{ fontSize: hx(9.5), fontWeight: 700, color: '#9a7a4e', whiteSpace: 'nowrap' }}>{mst.active ? (mst.max ? 'MAKS' : mst.into + '/' + mst.need) : lv.into + '/' + lv.need}</span>
               </div>
             </div>
           </div>
@@ -1259,7 +1267,7 @@ export default function FishingGame(props: Props) {
         const price = fishPrice(sp, popup.item.w, rod.money, popup.item.m);
         const len = formatLength(fishLengthCm(sp.shape, popup.item.w));
         const odds = oddsOf(sp.id);
-        const pct = Math.min(100, Math.round((lv.into / Math.max(1, lv.need)) * 100));
+        const pct = mst.active ? (mst.max ? 100 : Math.min(100, Math.round((mst.into / mst.need) * 100))) : Math.min(100, Math.round((lv.into / Math.max(1, lv.need)) * 100));
         const rarName = sp.rarity.charAt(0).toUpperCase() + sp.rarity.slice(1);
         const INK = '#2f241a';
         const k = (n: number) => Math.round(n * u * 0.68);
@@ -1301,12 +1309,12 @@ export default function FishingGame(props: Props) {
                 </div>
                 <div style={{ margin: `${k(10)}px auto 0`, width: '92%', borderRadius: k(14), border: `${k(3)}px solid #f4efe3`, background: cream, padding: `${k(6)}px ${k(10)}px ${k(8)}px`, boxShadow: `0 ${k(3)}px ${k(10)}px rgba(0,0,0,0.3)` }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: k(6) }}>
-                    <span style={{ background: 'linear-gradient(180deg,#3b8cff,#1f64d6)', color: '#fff', fontWeight: 800, fontSize: k(12), borderRadius: 99, padding: `${k(1)}px ${k(9)}px`, whiteSpace: 'nowrap' }}>Lv {lv.level}</span>
+                    <span style={{ background: 'linear-gradient(180deg,#3b8cff,#1f64d6)', color: '#fff', fontWeight: 800, fontSize: k(12), borderRadius: 99, padding: `${k(1)}px ${k(9)}px`, whiteSpace: 'nowrap' }}>Lv {lv.level}{mst.active ? ' ✦' + mst.rank : ''}</span>
                     <span style={{ background: '#dcebfb', color: '#2a64b0', fontWeight: 800, fontSize: k(12), borderRadius: 99, padding: `${k(1)}px ${k(8)}px`, whiteSpace: 'nowrap' }}>XP +{popup.gain}</span>
-                    <span style={{ marginLeft: 'auto', fontSize: k(12), fontWeight: 700, color: '#6b6354', whiteSpace: 'nowrap' }}>{formatNum(lv.into)}/{formatNum(lv.need)}</span>
+                    <span style={{ marginLeft: 'auto', fontSize: k(12), fontWeight: 700, color: '#6b6354', whiteSpace: 'nowrap' }}>{mst.active ? (mst.max ? 'MAKS' : formatNum(mst.into) + '/' + formatNum(mst.need)) : formatNum(lv.into) + '/' + formatNum(lv.need)}</span>
                   </div>
                   <div style={{ marginTop: k(5), height: k(9), borderRadius: 99, background: '#e7dcc4', overflow: 'hidden' }}>
-                    <div style={{ width: `${pct}%`, height: '100%', borderRadius: 99, background: 'linear-gradient(180deg,#8be08f,#43b94f)', transition: 'width .6s ease-out' }} />
+                    <div style={{ width: `${pct}%`, height: '100%', borderRadius: 99, background: mst.active ? 'linear-gradient(180deg,#c9a2ff,#8a4fe0)' : 'linear-gradient(180deg,#8be08f,#43b94f)', transition: 'width .6s ease-out' }} />
                   </div>
                 </div>
               </div>

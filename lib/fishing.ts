@@ -154,6 +154,43 @@ export function titleFor(level: number): string {
   return t;
 }
 
+// ---- Mastery (setelah Level maks) ----
+// XP yang lewat dari Level maks tidak hilang: terkumpul jadi peringkat Mastery (✦1 sampai ✦20).
+// Dihitung dari total XP yang sudah tersimpan, jadi tidak perlu reset atau migrasi data.
+export const MASTERY_MAX = 20;
+export const masteryNeed = (rank: number) => 2500 + 500 * rank; // XP dari peringkat `rank` ke berikutnya
+
+export interface Mastery { rank: number; into: number; need: number; max: boolean; active: boolean }
+export function masteryFromXp(xp: number): Mastery {
+  const lv = levelFromXp(xp);
+  if (lv.level < MAX_LEVEL) return { rank: 0, into: 0, need: masteryNeed(0), max: false, active: false };
+  let rest = lv.into; // pada Level maks, `into` = seluruh XP di atas Level maks
+  let rank = 0;
+  while (rank < MASTERY_MAX && rest >= masteryNeed(rank)) { rest -= masteryNeed(rank); rank++; }
+  const max = rank >= MASTERY_MAX;
+  return { rank, into: max ? 0 : rest, need: max ? 1 : masteryNeed(rank), max, active: true };
+}
+
+// Bonus permanen per peringkat (pecahan, sama seperti stat joran): +2% hoki dan +1% harga jual.
+export const MASTERY_PER_RANK = { luck: 0.02, money: 0.01 };
+export function masteryBonus(xp?: number): { luck: number; money: number } {
+  const r = typeof xp === 'number' ? masteryFromXp(xp).rank : 0;
+  return { luck: r * MASTERY_PER_RANK.luck, money: r * MASTERY_PER_RANK.money };
+}
+
+export const MASTERY_TITLES: [number, string][] = [
+  [1, 'Master Pancing'],
+  [5, 'Grandmaster'],
+  [10, 'Penguasa Samudra'],
+  [15, 'Dewa Laut'],
+  [20, 'Legenda Abadi'],
+];
+export function masteryTitle(rank: number): string | null {
+  let t: string | null = null;
+  for (const [r, name] of MASTERY_TITLES) if (rank >= r) t = name;
+  return t;
+}
+
 // ---- Tangkapan ----
 export function rollShark(rnd: () => number = Math.random): { species: Species; weight: number } {
   const species = SPECIES_BY_ID.hiu;

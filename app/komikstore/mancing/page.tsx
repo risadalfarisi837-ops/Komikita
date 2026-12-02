@@ -9,7 +9,7 @@ import FishingLobby from '@/components/fishing/FishingLobby';
 import FishLoading from '@/components/fishing/FishLoading';
 import { MAIN_ROOM, islandName } from '@/lib/fishingIslands';
 import {
-  BAG_MAX, DEFAULT_ROD, GACHA_DUPLICATE_REFUND, GACHA_PITY, GACHA_PRICE, ROD_MAX_LV, RODS_BY_ID, SPECIES_BY_ID, clampRodLv, fishPrice, rodAt, rodUpgradeCost, rollGacha, nextPity, sanitizeBag, sanitizeBaits, sanitizeRodLv, sanitizeRods, levelFromXp,
+  BAG_MAX, DEFAULT_ROD, GACHA_DUPLICATE_REFUND, GACHA_PITY, GACHA_PRICE, ROD_MAX_LV, RODS_BY_ID, SPECIES_BY_ID, clampRodLv, fishPrice, rodAt, rodUpgradeCost, rollGacha, nextPity, sanitizeBag, sanitizeBaits, sanitizeRodLv, sanitizeRods, levelFromXp, masteryBonus,
 } from '@/lib/fishing';
 import type { BagItem, Rarity, Rod } from '@/lib/fishing';
 import { DEFAULT_OUTFIT, sanitizeOutfit } from '@/components/fishing/outfit';
@@ -275,7 +275,7 @@ export default function MancingPage() {
     const items = bagRef.current.filter((b) => set.has(b.id));
     if (!items.length) return 0;
     const eqRod = RODS_BY_ID[equipRef.current];
-    const bonus = (eqRod ? rodAt(eqRod, rodLvRef.current[eqRod.id]).money : 0) + skillBonus(skillsRef.current).money; // bonus harga jual dari joran yang dipakai (termasuk level) + skill Rezeki
+    const bonus = (eqRod ? rodAt(eqRod, rodLvRef.current[eqRod.id]).money : 0) + skillBonus(skillsRef.current).money + masteryBonus(xpRef.current).money; // bonus harga jual dari joran yang dipakai (termasuk level) + skill Rezeki + Mastery
     const total = items.reduce((s, b) => s + fishPrice(SPECIES_BY_ID[b.s], b.w, bonus, b.m), 0);
     const nb = bagRef.current.filter((b) => !set.has(b.id));
     setBag(nb);

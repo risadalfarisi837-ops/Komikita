@@ -4,7 +4,7 @@ import type React from 'react';
 // Profil pemain Mancing (diketuk dari kartu pemain di kiri atas): statistik, ikan terbaik, Lemari (ganti baju), dan Title.
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { MAX_LEVEL, RARITY, RODS, SPECIES, SPECIES_BY_ID, TITLES, formatNum, formatWeight, levelFromXp } from '@/lib/fishing';
+import { MASTERY_MAX, MAX_LEVEL, RARITY, RODS, SPECIES, SPECIES_BY_ID, TITLES, formatNum, formatWeight, levelFromXp, masteryFromXp, masteryTitle } from '@/lib/fishing';
 import type { BagItem } from '@/lib/fishing';
 import { FISH_H, FISH_W, drawFish, drawPlayer } from './art';
 import type { Dir } from './art';
@@ -176,12 +176,13 @@ export default function ProfileModal(p: Props) {
   const [dir, setDir] = useState<Dir>('down');
   const [kolTab, setKolTab] = useState('rumah');
   const lv = levelFromXp(p.xp);
+  const mst = masteryFromXp(p.xp);
   const o = p.outfit;
   const open = (need: number) => p.dev || lv.level >= need;
   const set = (patch: Partial<Outfit>) => p.onSave({ ...o, ...patch });
   const title = displayTitle(lv.level, o.ttl, p.role);
   const best = [...p.bag].sort((a, b) => b.w - a.w).slice(0, 4);
-  const pct = lv.level >= MAX_LEVEL ? 100 : Math.min(100, (lv.into / Math.max(1, lv.need)) * 100);
+  const pct = lv.level >= MAX_LEVEL ? (mst.max ? 100 : Math.min(100, (mst.into / mst.need) * 100)) : Math.min(100, (lv.into / Math.max(1, lv.need)) * 100);
   const styleLists = [SKINS, HAIRS, SHIRTS, TOPS, PANTS, HATS, HAT_COLORS];
   const avScale = Math.max(2, Math.round(px(5)));
 
@@ -353,9 +354,9 @@ export default function ProfileModal(p: Props) {
             </div>
           ) : null}
           <div style={{ width: '100%', height: px(12), borderRadius: 99, background: '#eadfc4', overflow: 'hidden', marginTop: px(4), border: `${px(1.5)}px solid #d9c690`, boxSizing: 'border-box' }}>
-            <div style={{ width: pct + '%', height: '100%', background: 'linear-gradient(180deg,#7be06a,#3fb84a)' }} />
+            <div style={{ width: pct + '%', height: '100%', background: lv.level >= MAX_LEVEL ? 'linear-gradient(180deg,#c9a2ff,#8a4fe0)' : 'linear-gradient(180deg,#7be06a,#3fb84a)' }} />
           </div>
-          <div style={{ fontSize: px(14), fontWeight: 800, opacity: 0.8, marginBottom: px(4) }}>{lv.level >= MAX_LEVEL ? 'Level maksimal' : `${formatNum(lv.into)}/${formatNum(lv.need)} XP`}</div>
+          <div style={{ fontSize: px(14), fontWeight: 800, opacity: 0.8, marginBottom: px(4) }}>{lv.level >= MAX_LEVEL ? `✦ Mastery ${mst.rank}/${MASTERY_MAX}${masteryTitle(mst.rank) ? ' · ' + masteryTitle(mst.rank) : ''}${mst.max ? ' · MAKS' : ' · ' + formatNum(mst.into) + '/' + formatNum(mst.need) + ' XP'}` : `${formatNum(lv.into)}/${formatNum(lv.need)} XP`}</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: px(8), width: '100%' }}>
             <button onClick={() => setView('lemari')} style={{ ...btn(), width: `calc(50% - ${px(4)}px)`, padding: `${px(9)}px 0` }}><span style={{ display: 'inline-flex', marginRight: px(6) }}><ItemIcon kind="kemeja" color="#2f9bd0" size={px(26)} dim={false} /></span>Lemari</button>
             <button onClick={() => setView('title')} style={{ ...btn(), width: `calc(50% - ${px(4)}px)`, padding: `${px(9)}px 0` }}><span style={{ display: 'inline-flex', marginRight: px(6) }}><PixIcon rows={TROPHY} pal={TROPHY_PAL} k={Math.max(1, px(2))} /></span>Title</button>
