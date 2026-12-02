@@ -18,7 +18,7 @@ const BLUE = '#2092EE';
 const BLUE_TRACK = '#224664';
 const OFF_THUMB = '#B6B5B8';
 const OFF_TRACK = '#656467';
-export const FONT = "'Montserrat', var(--font-jakarta), sans-serif";
+export const FONT = "'Montserrat', sans-serif";
 
 // ─── Satuan ───────────────────────────────────────────────────────────────────
 // Semua ukuran di bawah ini memakai piksel video referensi (lebar 720).

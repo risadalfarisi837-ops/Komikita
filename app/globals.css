@@ -7,7 +7,7 @@
   --accent: #FF6B6B;
   --muted: #8F8D9B;
 }
-body { font-family: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif; letter-spacing: -0.2px; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+body { font-family: "Plus Jakarta Sans", system-ui, sans-serif; letter-spacing: -0.2px; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
 html { -webkit-tap-highlight-color: transparent; }
 img, video { image-rendering: auto; }
 .no-scrollbar { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
@@ -207,3 +207,6 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 /* ── Saat lagi scroll, semua animasi dekorasi (kilau, glow, nama berwarna) di-pause biar scroll mulus.
    Dipasang oleh components/ScrollPause.tsx lewat atribut html[data-scrolling]. Lanjut jalan otomatis ~150ms setelah scroll berhenti. ── */
 html[data-scrolling] *, html[data-scrolling] *::before, html[data-scrolling] *::after { animation-play-state: paused !important; }
+
+.font-mont { font-family: "Montserrat", system-ui, sans-serif; }
+.font-rob { font-family: "Roboto", system-ui, sans-serif; }

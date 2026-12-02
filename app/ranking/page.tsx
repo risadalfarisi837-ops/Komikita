@@ -4,7 +4,6 @@ import { Suspense, memo, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Roboto } from 'next/font/google';
 import { useUserStats } from '@/lib/store';
 import { currentSeason, rankFor, fmt, fmtC, targetsFor, POINTS_PER_CHAPTER, NIGHT_BONUS, DAILY_BONUS } from '@/lib/season';
 import { fetchTop, pushSeasonScore, getUser, getFirebase } from '@/lib/leaderboard';
@@ -22,7 +21,6 @@ import { isPremiumRole } from '@/lib/premium';
 import { formatShortId } from '@/lib/utils';
 
 // Ukuran mengikuti desain acuan: 1u = 1% lebar layar (maks. kolom 448px), jadi proporsinya sama di semua HP.
-const rob = Roboto({ subsets: ['latin'], weight: ['400', '500', '700', '900'], display: 'swap' });
 const U = (n: number) => `calc(var(--u) * ${n})`;
 const F = (n: number, min = 10) => `max(${min}px, calc(var(--u) * ${n}))`;
 
@@ -427,7 +425,7 @@ function RankingInner() {
       : <>Belum ada pembaca di peringkat ini.<br />Baca chapter untuk jadi yang pertama.</>;
 
   return (
-    <div className={'rk-root ' + rob.className} style={{ ['--u' as string]: 'min(1vw, 4.48px)', background: '#141416', color: '#fff', minHeight: '100vh', paddingBottom: 152, maxWidth: 448, margin: '0 auto -112px' } as CSSProperties}>
+    <div className={'rk-root  font-rob'} style={{ ['--u' as string]: 'min(1vw, 4.48px)', background: '#141416', color: '#fff', minHeight: '100vh', paddingBottom: 152, maxWidth: 448, margin: '0 auto -112px' } as CSSProperties}>
       <style>{`
 a{text-decoration:none;color:inherit} button{font-family:inherit;cursor:pointer}
 .rk-fav{-webkit-tap-highlight-color:transparent}
