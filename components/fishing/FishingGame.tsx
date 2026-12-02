@@ -18,6 +18,7 @@ import type { MutationId, WeatherId } from '@/lib/weather';
 import { BAITS as KBAITS } from '@/lib/fishing';
 import DevTools, { DevFab, EMPTY_STATS } from './DevTools';
 import FishBook from './FishBook';
+import { playSfx, sfxOn, setSfxOn } from './sfx';
 import ProfileModal from './ProfileModal';
 import RumahkuRoom from './RumahkuRoom';
 import { DEFAULT_OUTFIT, encodeOutfit, titleOf, roleLabel } from './outfit';
@@ -509,6 +510,10 @@ export default function FishingGame(props: Props) {
   const [now, setNow] = useState(() => new Date());
   const [intro, setIntro] = useState(false); // tanpa petunjuk/notif saat baru masuk game
   const [fails, setFails] = useState(0);
+  const [streak, setStreak] = useState(0); // tangkapan beruntun tanpa ikan lepas / kabur
+  const streakRef = useRef(0);
+  const [sound, setSound] = useState(true);
+  useEffect(() => { setSound(sfxOn()); }, []);
   const [chat, setChat] = useState<{ who: string; msg: string; t: number; rl?: string }[]>([]);
   const [chatOpen, setChatOpen] = useState(false);
   const [buffOpen, setBuffOpen] = useState(true);
@@ -589,9 +594,9 @@ export default function FishingGame(props: Props) {
     const wrap = wrapRef.current;
     if (!canvas || !wrap) return;
     const engine = new FishingEngine(canvas, {
-      onPhase: (p) => { setPhase(p); if (p !== 'idle') setIntro(false); },
-      onToast: (m) => { if (/kabur|lepas/i.test(m)) setFails((f) => f + 1); say(m); },
-      onBite: () => { try { navigator.vibrate?.(60); } catch { /* abaikan */ } },
+      onPhase: (p) => { setPhase(p); if (p !== 'idle') setIntro(false); if (p === 'cast' && !autoRef.current) playSfx('cast'); },
+      onToast: (m) => { if (/kabur|lepas/i.test(m)) { setFails((f) => f + 1); streakRef.current = 0; setStreak(0); if (!autoRef.current) playSfx('fail'); } say(m); },
+      onBite: () => { if (!autoRef.current) playSfx('bite'); try { navigator.vibrate?.(60); } catch { /* abaikan */ } },
       onNearShop: (n) => setNearShop(n),
       onRodOut: () => { setRodOutState(true); setHeld(null); },
       onAuto: (on) => { autoRef.current = on; setAuto(on); if (on) { setPopup(null); setDstats((d) => (d.since ? d : { ...d, since: Date.now() })); } },
@@ -609,6 +614,14 @@ export default function FishingGame(props: Props) {
         } catch { /* abaikan */ }
         propsRef.current.onCatch(item, gain);
         setFails(0);
+        const rIdx = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'divine', 'secret'].indexOf(c.species.rarity);
+        streakRef.current += 1;
+        setStreak(streakRef.current);
+        if (!autoRef.current) {
+          playSfx(after > before ? 'level' : rIdx >= 4 ? 'epic' : rIdx >= 2 ? 'rare' : 'catch');
+          if (rIdx >= 3) { try { navigator.vibrate?.([40, 50, 90]); } catch { /* abaikan */ } }
+          if (streakRef.current % 5 === 0) say('🔥 Beruntun ' + streakRef.current + ' ikan tanpa lepas!');
+        }
         setChat((l) => [...l.slice(-19), { who: propsRef.current.name || 'Tamu', rl: cleanNameRole(propsRef.current.role), msg: 'dapat ' + (c.mut ? MUTATIONS[c.mut].icon + ' ' + MUTATIONS[c.mut].label + ' ' : '') + c.species.name + ' ' + formatWeight(c.weight) + ' 🎣', t: Date.now() }]);
         if (autoRef.current) {
           // auto fishing: tanpa popup (engine menutup hasil sendiri), cukup catat statistik & kabari yang penting
@@ -1045,7 +1058,7 @@ export default function FishingGame(props: Props) {
         <div style={{ display: 'flex', gap: hx(7) }}>
           <button onClick={() => { setChatOpen((o) => !o); setSeenChat(chat.length); }} aria-label="Chat" style={{ ...sqBtn, position: 'relative' }}><ChatInk size={hx(21)} />{unreadChat && <span style={redDot} />}</button>
           <button onClick={soon} aria-label="Mikrofon" style={sqBtn}><MicInk size={hx(21)} /></button>
-          <button onClick={soon} aria-label="Suara" style={sqBtn}><HeadsetInk size={hx(21)} /></button>
+          <button onClick={() => { const on = !sound; setSound(on); setSfxOn(on); if (on) playSfx('catch'); say(on ? 'Suara nyala' : 'Suara mati'); }} aria-label="Suara" style={{ ...sqBtn, opacity: sound ? 1 : 0.5 }}><HeadsetInk size={hx(21)} /></button>
           <button onClick={soon} aria-label="Emoji" style={sqBtn}><SmileInk size={hx(21)} /></button>
         </div>
       </div>
@@ -1307,6 +1320,7 @@ export default function FishingGame(props: Props) {
                   <div style={{ display: 'flex', justifyContent: 'center', gap: k(6), marginTop: k(7), flexWrap: 'wrap' }}>
                     <span style={chip('#e3efdb', '#3f6b34')}>● Pulau</span>
                     {popup.record && <span style={chip('#d9f2d6', '#2f7a35')}>Rekor baru</span>}
+                    {streak >= 2 && <span style={chip('#fde7cf', '#b2561a')}>🔥 Beruntun x{streak}</span>}
                     <span style={chip('#dcebfb', '#2a64b0')}>
                       <svg viewBox="0 0 20 20" width={k(13)} height={k(13)}><path d="M10 1l2.4 6.6L19 10l-6.6 2.4L10 19l-2.4-6.6L1 10l6.6-2.4z" fill="#4aa8ff" stroke="#2a78d0" strokeWidth="1.2" strokeLinejoin="round" /></svg>
                       Nilai {formatNum(price)}
