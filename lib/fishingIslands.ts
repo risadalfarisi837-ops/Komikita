@@ -1,6 +1,6 @@
 // Daftar pulau (room) untuk lobi mancing.
-// Data diambil dari path yang sama dengan lib/fishingNet.ts: fishingRoom/<room>/players/<uid>
-// (pemain dianggap online kalau `t`-nya masih segar, aturan yang sama dengan fishingNet).
+// Data diambil dari node ringan fishingLobby/<room>/<uid> = waktu server terakhir (ditulis lib/fishingNet.ts).
+// Dulu membaca seluruh fishingRoom (termasuk posisi semua pemain + semua chat), sekarang cuma angka kecil per pemain.
 
 export const ISLAND_CAP = 20;
 export const MAIN_ROOM = 'utama';
@@ -15,7 +15,7 @@ export interface IslandInfo {
 }
 
 const CODE_CHARS = 'abcdefghjkmnpqrstuvwxyz23456789';
-const FRESH_MS = 20000; // sama dengan fishingNet
+const FRESH_MS = 25000; // sama dengan fishingNet (LOBBY_FRESH)
 
 // Kode pulau: huruf kecil + angka, maksimal 6 karakter.
 export function cleanCode(raw: string): string {
@@ -67,14 +67,11 @@ function toIslands(root: any, offset: number): IslandInfo[] {
   const out: IslandInfo[] = [];
   const seen = new Set<string>();
   for (const room of Object.keys(root || {})) {
-    const players = root[room] && root[room].players;
+    const members = root[room];
     let count = 0;
-    if (players && typeof players === 'object') {
-      for (const id of Object.keys(players)) {
-        const v = players[id];
-        if (!v || typeof v.x !== 'number' || typeof v.y !== 'number') continue;
-        if (now - (Number(v.t) || 0) > FRESH_MS) continue;
-        count++;
+    if (members && typeof members === 'object') {
+      for (const id of Object.keys(members)) {
+        if (now - (Number(members[id]) || 0) <= FRESH_MS) count++;
       }
     }
     if (count === 0 && room !== MAIN_ROOM) continue; // pulau kosong tidak ditampilkan
@@ -96,7 +93,7 @@ async function serverOffset(db: any): Promise<number> {
 
 export async function readIslands(db: any): Promise<IslandInfo[]> {
   try {
-    const [snap, offset] = await Promise.all([db.ref('fishingRoom').once('value'), serverOffset(db)]);
+    const [snap, offset] = await Promise.all([db.ref('fishingLobby').once('value'), serverOffset(db)]);
     return toIslands(snap.val(), offset);
   } catch {
     return toIslands({}, 0);
@@ -105,7 +102,7 @@ export async function readIslands(db: any): Promise<IslandInfo[]> {
 
 // Pantau realtime. Mengembalikan fungsi untuk berhenti memantau.
 export function watchIslands(db: any, cb: (list: IslandInfo[]) => void): () => void {
-  const ref = db.ref('fishingRoom');
+  const ref = db.ref('fishingLobby');
   let raw: any = {};
   let offset = 0;
   let alive = true;

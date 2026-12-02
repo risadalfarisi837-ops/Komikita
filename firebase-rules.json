@@ -168,17 +168,26 @@
         "players": {
           ".read": "auth != null",
           "$uid": {
-            ".write": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && (auth.uid === $uid || (data.exists() && !newData.exists() && data.child('t').val() < now - 90000))",
             ".validate": "newData.hasChildren(['x', 'y', 't']) && newData.child('x').isNumber() && newData.child('y').isNumber()"
           }
         },
         "chat": {
           ".read": "auth != null",
-          ".write": "root.child('users').child(auth.uid).child('role').val() === 'Developer'",
+          ".indexOn": ["t"],
           "$cid": {
-            ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid",
-            ".validate": "newData.hasChildren(['uid', 'name', 'msg', 't']) && newData.child('msg').isString() && newData.child('msg').val().length <= 80"
+            ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || (data.exists() && !newData.exists() && data.child('t').val() < now - 600000))",
+            ".validate": "newData.hasChildren(['uid', 'name', 'msg', 't']) && newData.child('msg').isString() && newData.child('msg').val().length <= 80 && newData.child('t').val() === now"
           }
+        }
+      }
+    },
+    "fishingLobby": {
+      ".read": "auth != null",
+      "$room": {
+        "$uid": {
+          ".write": "auth != null && (auth.uid === $uid || (data.exists() && !newData.exists() && data.val() < now - 90000))",
+          ".validate": "newData.isNumber()"
         }
       }
     },

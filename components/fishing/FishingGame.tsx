@@ -746,6 +746,7 @@ export default function FishingGame(props: Props) {
   const [online, setOnline] = useState(1);
   const [chatText, setChatText] = useState('');
   const netRef = useRef<{ send: (m: string) => 'ok' | 'wait' | 'empty' } | null>(null);
+  const playersSig = useRef('');
   // mabar: satu ruangan untuk semua pemain
   useEffect(() => {
     let net: { stop: () => void; send: (m: string) => 'ok' | 'wait' | 'empty' } | null = null;
@@ -755,12 +756,19 @@ export default function FishingGame(props: Props) {
       if (dead) return;
       off = auth.onAuthStateChanged((u: any) => {
         if (net) { net.stop(); net = null; netRef.current = null; }
+        playersSig.current = '';
         if (!u || dead) { setOnline(1); return; }
         net = startFishingNet({
           db, uid: u.uid, room: propsRef.current.room,
           getSelf: () => ({ role: cleanNameRole(propsRef.current.role), name: propsRef.current.name || u.displayName || 'Tamu', level: levelFromXp(propsRef.current.xp).level, rodId: propsRef.current.equippedRod, outfit: encodeOutfit(propsRef.current.outfit ?? DEFAULT_OUTFIT) }),
           getPose: () => (engineRef.current ? engineRef.current.netPose() : null),
-          onPlayers: (l) => { engineRef.current?.setRemotes(l); setOnline(l.length + 1); setIslandList(l.map((r) => ({ id: r.id, name: String(r.name || '') }))); },
+          onPlayers: (l) => {
+            engineRef.current?.setRemotes(l);
+            // state React cuma diubah kalau daftar pemainnya benar-benar berubah (bukan tiap pemain bergerak)
+            const sig = l.map((r) => r.id + ':' + String(r.name || '')).sort().join('|');
+            if (sig !== playersSig.current) { playersSig.current = sig; setOnline(l.length + 1); setIslandList(l.map((r) => ({ id: r.id, name: String(r.name || '') }))); }
+          },
+          onFull: () => { say('Pulau penuh, pilih pulau lain'); setTimeout(() => propsRef.current.onExit(), 1400); },
           onChat: (m) => { setChat((c) => [...c.slice(-19), { who: m.who, rl: m.rl, msg: m.msg, t: Date.now() }]); engineRef.current?.setBubble(m.mine ? 'me' : m.uid, m.msg); },
           onOffset: (ms) => engineRef.current?.setClockOffset(ms),
         });

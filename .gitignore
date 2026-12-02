@@ -25,3 +25,5 @@ build/
 *.jks
 twa/build/
 twa/app/
+
+*.tsbuildinfo
