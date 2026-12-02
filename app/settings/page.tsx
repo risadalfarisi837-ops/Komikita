@@ -327,6 +327,12 @@ export default function SettingsPage() {
               </Section>
             )}
 
+            {isTeman && !isDev && (
+              <Section title="Teman">
+                <Row title="Panel Teman" chevron onClick={() => router.push('/profile?teman=1')} />
+              </Section>
+            )}
+
             <Section title="Tentang">
               <Row title="Versi Komikita" value={pkg.version} />
               <Row title="Tentang Komikita" chevron onClick={() => setAboutOpen(true)} />

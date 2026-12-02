@@ -1012,6 +1012,73 @@ const SectionLabel = ({ children }: { children: React.ReactNode }) => (
   <div style={{ fontSize: 14, fontWeight: 800, color: '#B5B3C0', letterSpacing: -0.3, margin: '26px 16px 10px', textTransform: 'uppercase' }}>{children}</div>
 );
 
+// ─── Panel Teman: tambah Crystal / Gems ke akun sendiri ───────────────────────
+const TEMAN_MAX = 100000; // batas sekali tambah (ubah angka ini kalau mau)
+function TemanPanel({ open, onClose, uid, db }: { open: boolean; onClose: () => void; uid: string; db: any }) {
+  const [cur, setCur] = useState<'koin' | 'gems'>('koin');
+  const [amount, setAmount] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [bal, setBal] = useState<{ koin: number; gems: number }>({ koin: 0, gems: 0 });
+  const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
+  const [gift, setGift] = useState<{ title: string; sub?: string; visual?: React.ReactNode } | null>(null);
+
+  useEffect(() => {
+    if (!open || !db) return;
+    return watchBalance(db, uid, (b) => setBal((p) => ({ koin: b.koin ?? p.koin, gems: b.gems ?? p.gems })));
+  }, [open, db, uid]);
+
+  const showToast = (msg: string, type: 'success' | 'error') => { setToast({ msg, type }); setTimeout(() => setToast(null), 3000); };
+  const nama = cur === 'koin' ? 'Crystal' : 'Gems';
+  const presets = DEV_PRESETS[cur].filter((v) => v <= TEMAN_MAX);
+
+  const add = async () => {
+    const n = Math.floor(Number(amount));
+    if (!isFinite(n) || n <= 0) { showToast('Isi angka lebih dari 0.', 'error'); return; }
+    if (n > TEMAN_MAX) { showToast('Maksimal ' + TEMAN_MAX.toLocaleString('id-ID') + ' sekali tambah.', 'error'); return; }
+    setSaving(true);
+    try {
+      await db.ref('users/' + uid + '/' + cur).transaction((c: any) => (Number(c) || 0) + n);
+      setAmount('');
+      showToast('+' + n.toLocaleString('id-ID') + ' ' + nama + ' masuk ke akunmu.', 'success');
+      setGift({ title: nama + ' bertambah!', sub: '+' + n.toLocaleString('id-ID') + ' ' + nama, visual: cur === 'koin' ? <GiftVisual type="koin" /> : undefined });
+    } catch (e: any) { showToast('Gagal: ' + e.message, 'error'); }
+    setSaving(false);
+  };
+
+  const FIELD: React.CSSProperties = { width: '100%', boxSizing: 'border-box', background: '#1F1E24', border: '1px solid rgba(255,255,255,.08)', borderRadius: 12, padding: '11px 13px', color: '#fff', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', outline: 'none' };
+  const chip = (on: boolean): React.CSSProperties => ({ border: 0, borderRadius: 99, padding: '8px 14px', fontSize: 13, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap', background: on ? '#0E8A6A' : '#1F1E24', color: on ? '#fff' : '#C9C7D3' });
+
+  return (
+    <Sheet open={open} onClose={onClose} title="Panel Teman">
+      <GiftEffect show={!!gift} title={gift?.title} sub={gift?.sub} visual={gift?.visual} onDone={() => setGift(null)} />
+      {toast && (
+        <div style={{ marginBottom: 12, padding: '10px 14px', borderRadius: 14, textAlign: 'center', fontSize: 14, fontWeight: 800, background: toast.type === 'success' ? 'rgba(14,138,106,.18)' : 'rgba(255,92,92,.12)', color: toast.type === 'success' ? '#3DDBB0' : '#FF8A8A' }}>{toast.msg}</div>
+      )}
+      <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
+        <div style={{ flex: 1, background: '#1F1E24', borderRadius: 14, padding: '10px 12px' }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: '#8F8D9B' }}>Crystal</div>
+          <div style={{ fontSize: 18, fontWeight: 800 }}>{bal.koin.toLocaleString('id-ID')}</div>
+        </div>
+        <div style={{ flex: 1, background: '#1F1E24', borderRadius: 14, padding: '10px 12px' }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: '#8F8D9B' }}>Gems</div>
+          <div style={{ fontSize: 18, fontWeight: 800 }}>{bal.gems.toLocaleString('id-ID')}</div>
+        </div>
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button onClick={() => setCur('koin')} style={chip(cur === 'koin')}>Crystal</button>
+          <button onClick={() => setCur('gems')} style={chip(cur === 'gems')}>Gems</button>
+        </div>
+        <input style={FIELD} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9]/g, ''))} placeholder={'Jumlah ' + nama + ' (maks ' + TEMAN_MAX.toLocaleString('id-ID') + ')'} />
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {presets.map((v) => <button key={v} onClick={() => setAmount(String(v))} style={chip(amount === String(v))}>{v.toLocaleString('id-ID')}</button>)}
+        </div>
+        <button onClick={add} disabled={saving} style={{ width: '100%', border: 0, borderRadius: 12, padding: '12px 0', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', background: '#0E8A6A', color: '#fff', opacity: saving ? 0.6 : 1 }}>{saving ? 'Memproses...' : 'Tambah ' + nama}</button>
+      </div>
+    </Sheet>
+  );
+}
+
 function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode }) {
   if (!open) return null;
   return (
@@ -1243,6 +1310,7 @@ export default function ProfilePage() {
   const [renameModalOpen, setRenameModalOpen] = useState(false);
   const [sheet, setSheet] = useState<null | 'edit' | 'badges'>(null);
   const [devOpen, setDevOpen] = useState(false);
+  const [temanOpen, setTemanOpen] = useState(false);
   const [seasonRank, setSeasonRank] = useState<number | null>(null);
   const [newChapters, setNewChapters] = useState(0);
   const dbRef = useRef<any>(null);
@@ -1251,8 +1319,12 @@ export default function ProfilePage() {
 
   // Halaman Pengaturan membuka Panel Developer lewat /profile?dev=1
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('dev') === '1') {
+    const qs = new URLSearchParams(window.location.search);
+    if (qs.get('dev') === '1') {
       setDevOpen(true);
+      window.history.replaceState(null, '', '/profile');
+    } else if (qs.get('teman') === '1') {
+      setTemanOpen(true);
       window.history.replaceState(null, '', '/profile');
     }
   }, []);
@@ -1581,6 +1653,10 @@ export default function ProfilePage() {
         </div>
       </Sheet>
 
+
+      {isTeman && dbRef.current && (
+        <TemanPanel open={temanOpen} onClose={() => setTemanOpen(false)} uid={user.uid} db={dbRef.current} />
+      )}
 
       {isDev && dbRef.current && (
         <DevPanel
