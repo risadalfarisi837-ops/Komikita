@@ -5,7 +5,7 @@ export type BrowseItem = {
 };
 type Entry = { items: BrowseItem[]; hasMore: boolean; ts: number };
 
-const PFX = 'komikita-browse-v2:';
+const PFX = 'komikita-browse-v3:';
 export const BROWSE_FRESH_MS = 3 * 60_000;
 const BROWSE_MAX_MS = 6 * 3600_000;
 export const DEFAULT_BROWSE_PATH = '/daftar-manga/?orderby=update';
