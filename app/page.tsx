@@ -204,19 +204,19 @@ type BoardTheme = {
 const nf = (n: number) => Math.round(n).toLocaleString('id-ID');
 const BOARDS: BoardTheme[] = [
   { id: 'giveaway', title: 'TOP GIVEAWAY', href: '/ranking?board=giveaway', border: '#B65CFF', bg: 'radial-gradient(85% 120% at 6% 0%, #C04BFF 0%, rgba(192,75,255,0) 62%), radial-gradient(75% 100% at 100% 100%, #2A6BFF 0%, rgba(42,107,255,0) 70%), linear-gradient(155deg, #4B1FA8 0%, #7A2BC9 48%, #1E0F55 100%)', titleColor: '#F1E4FF', accent: '#FFD23F', accentText: '#2A1A02', glow: 'rgba(182,92,255,.4)', unit: 'hari', fmt: nf },
-  { id: 'premium', title: 'TOP PREMIUM', href: '/ranking?board=premium', border: '#23899F', bg: 'radial-gradient(85% 120% at 6% 0%, #17758F 0%, rgba(23,117,143,0) 62%), radial-gradient(75% 100% at 100% 100%, #082B3B 0%, rgba(8,43,59,0) 70%), linear-gradient(155deg, #0F4A5E 0%, #12657A 48%, #0A3849 100%)', titleColor: '#D5DEE3', accent: '#2DD4E8', accentText: '#06303A', glow: 'rgba(45,212,232,.25)', unit: 'hari premium', fmt: nf },
-  { id: 'reader', title: 'TOP PEMBACA', href: '/ranking?board=reader', border: '#6E6D76', bg: 'radial-gradient(85% 120% at 6% 0%, #5E5E67 0%, rgba(94,94,103,0) 62%), radial-gradient(75% 100% at 100% 100%, #1D1D21 0%, rgba(29,29,33,0) 70%), linear-gradient(155deg, #3B3B41 0%, #55555D 48%, #28282D 100%)', titleColor: '#C4C4C9', accent: '#F5C451', accentText: '#2A2208', glow: 'rgba(255,255,255,.14)', unit: 'XP musim ini', fmt: nf },
+  { id: 'premium', title: 'TOP PREMIUM', href: '/ranking?board=premium', border: '#9A7B2E', bg: 'radial-gradient(85% 120% at 6% 0%, #8A6A22 0%, rgba(138,106,34,0) 62%), radial-gradient(75% 100% at 100% 100%, #261D0C 0%, rgba(38,29,12,0) 70%), linear-gradient(155deg, #6B5420 0%, #8A6C28 48%, #3A2D12 100%)', titleColor: '#F6E7B8', accent: '#F5C451', accentText: '#2A2208', glow: 'rgba(245,196,81,.3)', unit: 'hari premium', fmt: nf },
+  { id: 'reader', title: 'TOP PEMBACA', href: '/ranking?board=reader', border: '#2A8197', bg: 'radial-gradient(85% 120% at 6% 0%, #1F7A92 0%, rgba(31,122,146,0) 62%), radial-gradient(75% 100% at 100% 100%, #0C2531 0%, rgba(12,37,49,0) 70%), linear-gradient(155deg, #10394A 0%, #17566A 48%, #0C2531 100%)', titleColor: '#D2F3FA', accent: '#35D6EE', accentText: '#062B33', glow: 'rgba(53,214,238,.25)', unit: 'XP musim ini', fmt: nf },
 ];
 
 // Cahaya latar di balik banner: berubah halus mengikuti slide yang aktif
 const GLOW: Record<string, string> = {
-  premium: 'rgba(45,212,232,.36)',
+  premium: 'rgba(245,196,81,.34)',
   giveaway: 'rgba(182,92,255,.4)',
-  reader: 'rgba(190,196,210,.24)',
+  reader: 'rgba(53,214,238,.28)',
 };
 
-const BOARD_CACHE = 'komikita_boards_v7'; // v7: akun Developer tidak ikut papan
-const BOARD_TTL = 10 * 60 * 1000;
+const BOARD_CACHE = 'komikita_boards_v8'; // v8: warna papan disamakan dgn halaman ranking + TTL pendek
+const BOARD_TTL = 60 * 1000; // pendek: perubahan dari panel Dev (premium/XP) cepat tampil di beranda
 
 async function loadBoards(): Promise<Record<string, Record<string, BoardRow[]>>> {
   const { db } = await getFirebase();
