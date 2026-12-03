@@ -27,6 +27,64 @@ async function get(url: string): Promise<string> {
 
 const clean = (s?: string) => (s || '').replace(/\s+/g, ' ').trim();
 
+// ─── Util chapter: tanggal & urutan ─────────────────────────────────────────
+const DATE_RE = /(Today|Yesterday|Hari ini|Kemarin|\d+\s+(?:menit|jam|hari|minggu|bulan|tahun)\s+(?:lalu|ago)|\d+\s+(?:minutes?|hours?|days?|weeks?|months?|years?)\s+ago|\d{1,2}\s+[A-Za-z]{3,}\s+20\d{2})/i;
+const MONTHS: Record<string, number> = { jan: 0, feb: 1, mar: 2, apr: 3, mei: 4, may: 4, jun: 5, jul: 6, agu: 7, agt: 7, aug: 7, sep: 8, okt: 9, oct: 9, nov: 10, des: 11, dec: 11 };
+
+// Teks kartu chapter sering menempel: "Chapter 5" + "8 Okt 2026" -> "Chapter 58 Okt 2026".
+// Buang prefix "Chapter <num>" dulu sebelum mencari tanggal supaya angka bab tidak ikut terbaca sebagai hari.
+function stripChapterPrefix(t: string, num: string) {
+    if (!/^chapter/i.test(t)) return t;
+    let rest = t.replace(/^Chapter\s*/i, '');
+    if (num && rest.startsWith(num)) rest = rest.slice(num.length);
+    return clean(rest);
+}
+
+function extractChapterDate(leaves: string[], full: string, num: string): string {
+    for (const t of leaves) {
+        const m = stripChapterPrefix(t, num).match(DATE_RE);
+        if (m) return m[1];
+    }
+    return (stripChapterPrefix(full, num).match(DATE_RE) || [])[1] || '';
+}
+
+// "8 Okt 2026" / "3 jam lalu" / "Today" -> ISO string (kosong kalau tidak bisa dibaca)
+function chapterDateToISO(d: string): string {
+    if (!d) return '';
+    const now = Date.now();
+    if (/^(today|hari ini)$/i.test(d)) return new Date(now).toISOString();
+    if (/^(yesterday|kemarin)$/i.test(d)) return new Date(now - 86400000).toISOString();
+    const abs = d.match(/^(\d{1,2})\s+([A-Za-z]{3,})\s+(20\d{2})$/);
+    if (abs) {
+        const mon = MONTHS[abs[2].slice(0, 3).toLowerCase()];
+        const day = Number(abs[1]);
+        if (mon === undefined || day < 1 || day > 31) return '';
+        return new Date(Date.UTC(Number(abs[3]), mon, day, 5)).toISOString();
+    }
+    const rel = d.match(/^(\d+)\s+([A-Za-z]+)/);
+    if (rel) {
+        const n = Number(rel[1]);
+        const u = rel[2].toLowerCase();
+        const ms = /^(menit|minute)/.test(u) ? 60e3 : /^(jam|hour)/.test(u) ? 3600e3 : /^(hari|day)/.test(u) ? 86400e3 : /^(minggu|week)/.test(u) ? 604800e3 : /^(bulan|month)/.test(u) ? 2592e6 : /^(tahun|year)/.test(u) ? 31536e6 : 0;
+        return ms ? new Date(now - n * ms).toISOString() : '';
+    }
+    return '';
+}
+
+const chapterNumVal = (num: string) => {
+    const v = parseFloat(String(num || '').replace('-', '.'));
+    return Number.isNaN(v) ? null : v;
+};
+
+// Urut terbaru -> terlama berdasarkan nomor chapter (angka, bukan teks), stabil kalau nomor sama / tidak ada.
+function sortChaptersDesc<T extends { num: string }>(list: T[]): T[] {
+    return list
+        .map((c, i) => ({ c, i, v: chapterNumVal(c.num) }))
+        .sort((a, b) => (a.v === null || b.v === null ? a.i - b.i : b.v - a.v || a.i - b.i))
+        .map((x) => x.c);
+}
+
+
 // ─── KOMIKCAST (komikcast.info) ──────────────────────────────────────────────
 // Situs ini tidak memakai class WordPress lagi (.bsx/.utao dst), jadi parsing berbasis pola link:
 //   kartu  : <a href="/manga/{slug}"> + link "/manga/{slug}/chapter/{n}" + teks "Status…", "Type…", "Rating ★ …"
@@ -203,9 +261,12 @@ export async function komikcastDetail(url: string) {
         const num = decodeURIComponent(m[2]);
         const txt = clean($el.text());
         // contoh: "Chapter 259 Today17 VIEWS" / "Chapter 232 12 Mei 2026226 VIEWS"
-        const date = (txt.match(/(Today|Yesterday|Hari ini|Kemarin|\d+\s+(?:menit|jam|hari|minggu|bulan|tahun)\s+(?:lalu|ago)|\d+\s+(?:minutes?|hours?|days?|weeks?|months?|years?)\s+ago|\d{1,2}\s+[A-Za-z]{3,}\s+20\d{2})/i) || [])[1] || '';
-        chapters.push({ title: `Chapter ${num}`, link: abs(href), date, num, at: '', pages: 1 });
+        const leaves: string[] = [];
+        $el.find('*').each((_, n) => { const $n = $(n); if ($n.children().length === 0) { const t = clean($n.text()); if (t) leaves.push(t); } });
+        const date = extractChapterDate(leaves, txt, num);
+        chapters.push({ title: `Chapter ${num}`, link: abs(href), date, num, at: chapterDateToISO(date), pages: 1 });
     });
+    chapters.splice(0, chapters.length, ...sortChaptersDesc(chapters));
 
     return { title, thumb, synopsis, status, type, genres, author, artist: author, chapters, rating, follows: null, nativeTitle: '' };
 }
@@ -343,8 +404,9 @@ export async function kiryuuDetail(url: string) {
         const link    = $el.find('a').first().attr('href') || '';
         const chTitle = $el.find('.chapternum, span').first().text().trim();
         const date    = $el.find('.chapterdate').first().text().trim();
-        if (link) chapters.push({ title: chTitle, link, date, num: chTitle.replace(/\D+/g, ''), at: '', pages: 1 });
+        if (link) chapters.push({ title: chTitle, link, date, num: (chTitle.match(/\d+(?:\.\d+)?/) || [''])[0], at: chapterDateToISO(date), pages: 1 });
     });
+    chapters.splice(0, chapters.length, ...sortChaptersDesc(chapters));
 
     return { title, thumb, synopsis, status, type, genres, author, artist: author, chapters, rating: null, follows: null, nativeTitle: '' };
 }
