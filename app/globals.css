@@ -7,7 +7,7 @@
   --accent: #FF6B6B;
   --muted: #A9A7B8;
 }
-body { font-family: "Plus Jakarta Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { font-family: "Plus Jakarta Sans", system-ui, sans-serif; letter-spacing: -0.2px; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html { -webkit-tap-highlight-color: transparent; }
 img, video { image-rendering: auto; }
 img { image-rendering: -webkit-optimize-contrast; image-rendering: high-quality; }
