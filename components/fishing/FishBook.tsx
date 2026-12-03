@@ -115,7 +115,7 @@ function FishPic({ sp, known, s }: { sp: Species; known: boolean; s: number }) {
     c.width = bw; c.height = bh;
     const g = c.getContext('2d');
     if (!g) return;
-    g.imageSmoothingEnabled = isImg;
+    g.imageSmoothingEnabled = isImg && !!(src as any).__img;
     g.clearRect(0, 0, bw, bh);
     g.drawImage(src, x0, y0, bw, bh, 0, 0, bw, bh);
     if (!known) { g.globalCompositeOperation = 'source-in'; g.fillStyle = '#c3c5c9'; g.fillRect(0, 0, bw, bh); g.globalCompositeOperation = 'source-over'; }
@@ -127,7 +127,7 @@ function FishPic({ sp, known, s }: { sp: Species; known: boolean; s: number }) {
     if (rd && !(src as any).__done) rd.then(run); else run();
     return () => { dead = true; };
   }, [sp, known, s]);
-  return <canvas ref={ref} style={{ imageRendering: IMG_FISH[sp.id] ? 'auto' : 'pixelated', display: 'block' }} />;
+  return <canvas ref={ref} style={{ imageRendering: IMG_FISH[sp.id] && ['hiurahang', 'pausfosil', 'pausretak'].includes(sp.id) ? 'auto' : 'pixelated', display: 'block' }} />;
 }
 
 export default function FishBook({ font, caught, best, claimed, onClaim, onClose }: {

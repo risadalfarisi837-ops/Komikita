@@ -2137,16 +2137,85 @@ export const IMG_FISH: Record<string, string> = { hiurahang: '/fish/hiurahang.pn
 // PNG yang aslinya sudah menghadap kanan (tidak perlu dicerminkan)
 const IMG_FACES_RIGHT = new Set(['hiurahang', 'pausfosil', 'pausretak']);
 const IMG_SCALE = 12; // kanvas besar (HD) supaya piksel gambar tetap tajam saat ikan digedein
+const IMG_HD = new Set(['hiurahang', 'pausfosil', 'pausretak']); // ikan raksasa tetap HD (detailnya banyak)
+
+// Ikan PNG biasa dipikselkan ke kotak 44x28 yang sama dengan ikan buatan, jadi tajam & gayanya sama (tidak kelihatan "tempelan PNG").
+function pixelFish(id: string, im: HTMLImageElement, out: HTMLCanvasElement) {
+  const W = FISH_W, H = FISH_H;
+  const t = mk(im.width, im.height);
+  const tg = t.getContext('2d', { willReadFrequently: true } as any) as CanvasRenderingContext2D;
+  tg.drawImage(im, 0, 0);
+  const sw = im.width, sh = im.height;
+  const d = tg.getImageData(0, 0, sw, sh).data;
+  const solid = new Uint8Array(sw * sh);
+  for (let i = 0; i < sw * sh; i++) solid[i] = d[i * 4 + 3] >= 128 ? 1 : 0;
+  // buang halo putih tipis di tepi gambar (2 lapis) supaya tidak jadi garis ganda
+  for (let it = 0; it < 2; it++) {
+    const kill: number[] = [];
+    for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+      const i = y * sw + x;
+      if (!solid[i]) continue;
+      if (Math.min(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]) < 238) continue;
+      const edge = x === 0 || y === 0 || x === sw - 1 || y === sh - 1 || !solid[i - 1] || !solid[i + 1] || !solid[i - sw] || !solid[i + sw];
+      if (edge) kill.push(i);
+    }
+    for (const i of kill) solid[i] = 0;
+  }
+  let x0 = sw, y0 = sh, x1 = -1, y1 = -1;
+  for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) if (solid[y * sw + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return;
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+  const k = Math.min((W - 2) / bw, (H - 2) / bh); // sisakan 1 piksel tiap sisi untuk garis tepi
+  const gw = Math.max(1, Math.round(bw * k)), gh = Math.max(1, Math.round(bh * k));
+  const ox = Math.floor((W - gw) / 2), oy = Math.floor((H - gh) / 2);
+  const flip = !IMG_FACES_RIGHT.has(id);
+  const grid: (number[] | null)[] = new Array(W * H).fill(null);
+  for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) {
+    const sx0 = x0 + Math.floor(gx / k), sx1 = Math.min(x1 + 1, x0 + Math.max(Math.floor(gx / k) + 1, Math.floor((gx + 1) / k)));
+    const sy0 = y0 + Math.floor(gy / k), sy1 = Math.min(y1 + 1, y0 + Math.max(Math.floor(gy / k) + 1, Math.floor((gy + 1) / k)));
+    let n = 0, op = 0;
+    const bins = new Map<number, number[]>();
+    for (let yy = sy0; yy < sy1; yy++) for (let xx = sx0; xx < sx1; xx++) {
+      n++;
+      const i = yy * sw + xx;
+      if (!solid[i]) continue;
+      op++;
+      const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2];
+      const key = ((r / 24) | 0) * 1024 + ((g / 24) | 0) * 32 + ((b / 24) | 0);
+      const e = bins.get(key);
+      if (e) { e[0]++; e[1] += r; e[2] += g; e[3] += b; } else bins.set(key, [1, r, g, b]);
+    }
+    if (!n || op / n < 0.45 || !bins.size) continue;
+    let best: number[] | null = null;
+    bins.forEach((e) => { if (!best || e[0] > best[0]) best = e; });
+    const be = best as unknown as number[];
+    const px = flip ? W - 1 - (ox + gx) : ox + gx;
+    grid[(oy + gy) * W + px] = [Math.round(be[1] / be[0]), Math.round(be[2] / be[0]), Math.round(be[3] / be[0])];
+  }
+  const g2 = out.getContext('2d') as CanvasRenderingContext2D;
+  const img = g2.createImageData(W, H);
+  const put = (x: number, y: number, c: number[]) => { const i = (y * W + x) * 4; img.data[i] = c[0]; img.data[i + 1] = c[1]; img.data[i + 2] = c[2]; img.data[i + 3] = 255; };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const c = grid[y * W + x];
+    if (c) { put(x, y, c); continue; }
+    const nb = (xx: number, yy: number) => xx >= 0 && yy >= 0 && xx < W && yy < H && !!grid[yy * W + xx];
+    if (nb(x - 1, y) || nb(x + 1, y) || nb(x, y - 1) || nb(x, y + 1)) put(x, y, [27, 42, 59]); // garis tepi gelap seperti ikan lain
+  }
+  g2.putImageData(img, 0, 0);
+}
+
 function imageFish(id: string, url: string): HTMLCanvasElement {
-  const SC = id === 'hiurahang' || id === 'pausfosil' || id === 'pausretak' ? IMG_SCALE : 8; // ikan biasa: kanvas lebih kecil
-  const c = mk(FISH_W * SC, FISH_H * SC);
+  const hd = IMG_HD.has(id);
+  const SC = hd ? IMG_SCALE : 8;
+  const c = hd ? mk(FISH_W * SC, FISH_H * SC) : mk(FISH_W, FISH_H);
   const g = c.getContext('2d') as CanvasRenderingContext2D;
   const cv = c as HTMLCanvasElement & { __img?: boolean; __ready?: Promise<void>; __done?: boolean };
-  cv.__img = true;
+  cv.__img = hd; // ikan HD dihaluskan saat diperkecil; ikan piksel dirender tajam seperti ikan lain
   cv.__ready = new Promise<void>((res) => {
     if (typeof Image === 'undefined') { res(); return; }
     const im = new Image();
     im.onload = () => {
+      if (!hd) { try { pixelFish(id, im, c); } catch { /* biarkan kosong */ } cv.__done = true; res(); return; }
       const pad = 2 * SC;
       const k = Math.min((c.width - pad * 2) / im.width, (c.height - pad * 2) / im.height);
       const w = im.width * k, h = im.height * k;
@@ -2436,7 +2505,7 @@ export function fishSpriteMut(sp: Species, mut: MutationId): HTMLCanvasElement {
     g.globalAlpha = 1;
   }
   g.globalCompositeOperation = 'source-over';
-  if (!(base as any).__img || (base as any).__done) mutCache.set(key, c);
+  if (!(base as any).__ready || (base as any).__done) mutCache.set(key, c);
   return c;
 }
 
