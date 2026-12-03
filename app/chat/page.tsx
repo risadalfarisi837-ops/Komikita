@@ -70,7 +70,6 @@ export default function ChatGlobalPage() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [profiles, setProfiles] = useState<Record<string, any>>({});
-  const [charisma, setCharisma] = useState<Record<string, number>>({});
   const [me, setMe] = useState<any>(null);
   const [authReady, setAuthReady] = useState(false);
   const [meData, setMeData] = useState<any>(null);
@@ -146,7 +145,7 @@ export default function ChatGlobalPage() {
     return () => ref.off('value', cb);
   }, [me, ch, tab]);
 
-  // Profil pengirim (nama, foto, role, level, ID) + charisma, diambil sekali per akun
+  // Profil pengirim (nama, foto, role, level, ID), diambil sekali per akun
   useEffect(() => {
     const db = dbRef.current;
     if (!db) return;
@@ -154,13 +153,11 @@ export default function ChatGlobalPage() {
     if (!need.length) return;
     need.forEach((u) => asked.current.add(u));
     (async () => {
-      const got: Record<string, any> = {}; const cha: Record<string, number> = {};
+      const got: Record<string, any> = {};
       await Promise.all(need.map(async (u) => {
         try { got[u] = (await db.ref(`users/${u}`).get()).val() || {}; } catch { got[u] = {}; }
-        try { cha[u] = Number((await db.ref(`charisma/all/${u}`).get()).val()) || 0; } catch { cha[u] = 0; }
       }));
       setProfiles((p) => ({ ...p, ...got }));
-      setCharisma((c) => ({ ...c, ...cha }));
     })();
   }, [msgs, dms]);
 
@@ -225,9 +222,8 @@ export default function ChatGlobalPage() {
       idText: formatShortId(p.shortId, uid),
       lencana: findLencana(p.lencana),
       color: nr || role === 'Streamer' || role === 'Teman' ? '#fff' : colorOf(uid),
-      hearts: charisma[uid] || 0,
     };
-  }, [profiles, charisma]);
+  }, [profiles]);
 
   const Name = ({ uid, size = 14 }: { uid: string; size?: number }) => {
     const i = info(uid);
@@ -310,11 +306,6 @@ export default function ChatGlobalPage() {
                       {i.lencana && <span style={{ display: 'inline-flex', zoom: 0.62 } as React.CSSProperties}><LencanaPill l={i.lencana} /></span>}
                       <LevelPill level={i.level} admin={isStaffRole(i.role)} label="Lvl" fontSize="10.5px" iconSize={11} />
                       {(i.role === 'Developer' || i.role === 'Admin' || i.role === 'Streamer' || i.role === 'Teman') && <RolePill role={i.role} height={19} fontSize={10.5} />}
-                      {i.hearts > 0 && (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, height: 19, padding: '0 7px', borderRadius: 99, background: 'rgba(255,92,154,.22)', color: '#FF8FB8', fontSize: 10.5, fontWeight: 800 }}>
-                          <svg width={10} height={10} viewBox="0 0 24 24" fill="#FF5C9A"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z" /></svg>{i.hearts}
-                        </span>
-                      )}
                     </div>
                     <div style={{ fontSize: 14.5, fontWeight: 600, letterSpacing: -0.2, lineHeight: 1.3, marginTop: 5, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}><Linkify text={m.teks} /></div>
                     {m.giveaway && <GiveawayCard id={m.giveaway} meUid={me?.uid} onToast={say} onClaimed={(pu, hari) => { setMeData((d: any) => ({ ...(d || {}), premiumUntil: pu })); setClaimFx({ hari, until: pu }); }} />}

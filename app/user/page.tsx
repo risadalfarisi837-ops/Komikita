@@ -89,7 +89,6 @@ function UserContent() {
   const [myUid, setMyUid] = useState<string>('');
   const [state, setState] = useState<'loading' | 'ok' | 'error' | 'empty'>('loading');
   const [tab, setTab] = useState<'semua' | 'komentar' | 'riwayat'>('semua');
-  const [hearts, setHearts] = useState(0);
   const router = useRouter();
   const [rel, setRel] = useState<Rel | null>(null);
   const [friendCount, setFriendCount] = useState(0);
@@ -138,7 +137,6 @@ function UserContent() {
         if (!anyOk) { setState('error'); return; }
         setProf(p);
         setState('ok');
-        try { const hs = await db.ref('charisma/all/' + uid).get(); if (alive) setHearts(Number(hs.val()) || 0); } catch { /* abaikan */ }
 
         const list: UserComment[] = [];
         for (const node of ['chapterComments', 'mangaComments']) {
@@ -249,12 +247,7 @@ function UserContent() {
               )}
             </div>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'center', marginTop: -17, position: 'relative', zIndex: 13 }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, height: 34, minWidth: 59, justifyContent: 'center', padding: '0 14px', borderRadius: 99, background: 'rgba(22,18,28,.92)', border: '1px solid rgba(255,255,255,.08)', fontSize: 16, fontWeight: 800 }}>
-              <svg width={18} height={18} viewBox="0 0 24 24" fill="#FF4F93" aria-hidden><path d="M12 21s-8-5-8-11a4.6 4.6 0 018-3 4.6 4.6 0 018 3c0 6-8 11-8 11z" /></svg>
-              {hearts}
-            </span>
-          </div>
+          <div style={{ height: 10 }} />
 
           {/* Nama + ID */}
           <div style={{ textAlign: 'center', padding: '14px 16px 0' }}>

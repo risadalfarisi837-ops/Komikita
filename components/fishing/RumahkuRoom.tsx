@@ -11,7 +11,6 @@ import type { BagItem } from '@/lib/fishing';
 import { palFromCode, palFromOutfit, sanitizeOutfit, titleOf, encodeOutfit, DEFAULT_OUTFIT } from './outfit';
 import type { Outfit } from './outfit';
 import { getFirebase } from '@/lib/firebase-client';
-import { addCharisma } from '@/lib/charisma';
 
 export const TANK_MAX = 6;
 const ROOM_CAP = 16;
@@ -391,8 +390,7 @@ export default function RumahkuRoom(p: RumahkuProps) {
     const db = dbRef.current; if (!db || !me || !ownerUid || mine) return;
     const r = db.ref('rumahku/' + ownerUid + '/likes/' + me.uid);
     const was = iLiked;
-    // Charisma pemilik ruangan ikut naik/turun mengikuti like (hanya kalau like-nya berhasil tersimpan)
-    (was ? r.remove() : r.set(true)).then(() => { addCharisma(ownerUid, was ? -1 : 1); }).catch(() => p.say('Gagal'));
+    (was ? r.remove() : r.set(true)).catch(() => p.say('Gagal'));
   };
   const move = useCallback(async (act: 'put' | 'take', id: string) => {
     if (busy) return; setBusy(true);

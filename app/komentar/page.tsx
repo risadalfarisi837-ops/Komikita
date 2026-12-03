@@ -3,7 +3,6 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { getFirebase } from '@/lib/leaderboard';
-import { addCharisma } from '@/lib/charisma';
 import { useMissions } from '@/lib/missions';
 import { Linkify, hasLink, isDeveloper, LINK_BLOCKED_MSG } from '@/lib/links';
 import DevBadge from '@/components/DevBadge';
@@ -130,7 +129,6 @@ function KomentarContent() {
     try {
       const liked = !!c.likes?.[me.uid];
       if (liked) await ref.remove(); else await ref.set(true);
-      if (c.uid && c.uid !== me.uid) addCharisma(c.uid, liked ? -1 : 1);
     }
     catch (e: any) { say('Gagal menyukai: ' + (e?.message || 'izin database ditolak')); }
   };

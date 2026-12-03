@@ -7,7 +7,6 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useUserStats } from '@/lib/store';
 import { currentSeason, rankFor, fmt, fmtC, targetsFor, POINTS_PER_CHAPTER, NIGHT_BONUS, DAILY_BONUS } from '@/lib/season';
 import { fetchTop, pushSeasonScore, getUser, getFirebase } from '@/lib/leaderboard';
-import { addCharisma } from '@/lib/charisma';
 import PremiumName from '@/components/PremiumName';
 import VerifiedBadge from '@/components/VerifiedBadge';
 import DevBadge from '@/components/DevBadge';
@@ -51,7 +50,7 @@ const CHIPS: { k: Chip; label: string }[] = [
 ];
 const PILL_TXT: Record<Chip, string> = { level: 'Peringkat Level', premium: 'Peringkat Premium', giveaway: 'Peringkat Giveaway' };
 // alamat ?board=... <-> tab (Level memakai papan 'reader' supaya link lama tetap jalan)
-const chipOf = (b: string): Chip => (b === 'premium' ? 'premium' : b === 'giveaway' || b === 'charisma' ? 'giveaway' : 'level');
+const chipOf = (b: string): Chip => (b === 'premium' ? 'premium' : b === 'giveaway' ? 'giveaway' : 'level');
 const boardParam = (k: Chip) => (k === 'level' ? 'reader' : k);
 
 // ───────────────────────── data ─────────────────────────
@@ -79,16 +78,16 @@ async function fetchExtras(uids: string[], put: (o: Record<string, Extra>) => vo
   }
 }
 
-// Hati di peringkat = like untuk orang itu: tersimpan di rankHearts/<aku>/<dia> (satu akun hanya bisa sekali per orang),
-// dan Charisma-nya naik/turun mengikuti. Aman dipanggil berulang: hanya bertindak kalau statusnya memang berubah.
+// Hati di peringkat = favorit untuk orang itu: tersimpan di rankHearts/<aku>/<dia> (satu akun hanya bisa sekali per orang).
+// Aman dipanggil berulang: hanya bertindak kalau statusnya memang berubah.
 async function pushHeart(myUid: string, uid: string, add: boolean): Promise<void> {
   if (!myUid || !uid || uid === myUid) return;
   try {
     const { db } = await getFirebase();
     const ref = db.ref(`rankHearts/${myUid}/${uid}`);
     const had = !!(await ref.get()).val();
-    if (add && !had) { await ref.set(true); await addCharisma(uid, 1); }
-    else if (!add && had) { await ref.remove(); await addCharisma(uid, -1); }
+    if (add && !had) await ref.set(true);
+    else if (!add && had) await ref.remove();
   } catch { /* gagal (mis. belum login / aturan database belum diperbarui): hati tetap tersimpan di HP */ }
 }
 
@@ -363,7 +362,7 @@ function RankingInner() {
       setMe(u || null);
       if (!u) return;
       fetchExtras([u.uid], putEx, exRef.current);
-      // Samakan hati di HP dengan di database: hati lama (yang dulu cuma tersimpan di HP) ikut dihitung ke Charisma,
+      // Samakan hati di HP dengan di database: hati lama (yang dulu cuma tersimpan di HP) ikut tersimpan,
       // dan hati dari perangkat lain ikut muncul.
       try {
         const { db } = await getFirebase();
