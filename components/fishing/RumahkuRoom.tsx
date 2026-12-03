@@ -486,8 +486,8 @@ export default function RumahkuRoom(p: RumahkuProps) {
       </div>
 
       {/* proyektor holo: sinar + tiang */}
-      <div style={{ position: 'absolute', left: C(cardLeft + 40), top: L(cardTop + 150), width: L(720), height: L(66), background: 'linear-gradient(180deg,rgba(150,230,255,.22),rgba(150,230,255,.5))', clipPath: 'polygon(0 0,100% 0,54% 100%,46% 100%)' }} />
-      <div style={{ position: 'absolute', left: C(cardLeft + 400), top: L(812), width: 0, height: 0 }}>
+      <div style={{ position: 'absolute', left: C(cardLeft + 40), top: L(cardTop + 150), width: L(720), height: L(66), background: 'linear-gradient(180deg,rgba(150,230,255,.22),rgba(150,230,255,.5))', clipPath: 'polygon(0 0,100% 0,54% 100%,46% 100%)', zIndex: 1 }} />
+      <div style={{ position: 'absolute', left: C(cardLeft + 400), top: L(812), width: 0, height: 0, zIndex: 1 }}>
         <div style={{ position: 'absolute', left: L(-60), top: L(-30), width: L(120), height: L(60), borderRadius: '50%', background: 'radial-gradient(ellipse,rgba(150,235,255,.75),rgba(150,235,255,0) 70%)' }} />
         <div style={{ position: 'absolute', left: L(-32), top: L(-4), width: L(64), height: L(20), borderRadius: L(10), background: 'linear-gradient(180deg,#e6fbff,#7fd8f5)', boxShadow: `0 0 ${L(26)}px #5cd1ff`, border: `${L(3)}px solid #2f5a72`, boxSizing: 'border-box' }} />
         <div style={{ position: 'absolute', left: L(-8), top: L(14), width: L(16), height: L(36), background: 'linear-gradient(90deg,#4fb7dc,#bff0ff,#4fb7dc)', boxShadow: `0 0 ${L(14)}px #5cd1ff` }} />
@@ -499,7 +499,7 @@ export default function RumahkuRoom(p: RumahkuProps) {
 
       {/* kartu pemilik */}
       {owner && (
-        <div style={{ position: 'absolute', left: C(cardLeft), top: L(cardTop), width: L(801), height: L(158), boxSizing: 'border-box', borderRadius: L(22), background: `${scan},linear-gradient(180deg,#1f6580,#1a5368 55%,#1b4a62)`, border: `${L(3)}px solid #5fd4ff`, boxShadow: `0 0 ${L(36)}px rgba(78,198,255,.5), inset 0 0 ${L(18)}px rgba(110,220,255,.25)`, color: '#fff' }}>
+        <div style={{ position: 'absolute', left: C(cardLeft), top: L(cardTop), width: L(801), height: L(158), boxSizing: 'border-box', borderRadius: L(22), zIndex: 1, background: `${scan},linear-gradient(180deg,#1f6580,#1a5368 55%,#1b4a62)`, border: `${L(3)}px solid #5fd4ff`, boxShadow: `0 0 ${L(36)}px rgba(78,198,255,.5), inset 0 0 ${L(18)}px rgba(110,220,255,.25)`, color: '#fff' }}>
           <div style={{ position: 'absolute', left: L(15), top: L(13), }}>{photo(owner.photo, 84)}</div>
           <div style={{ position: 'absolute', left: L(120), top: L(6), right: L(14), height: L(54), display: 'flex', alignItems: 'center', gap: L(18) }}>
             <div style={{ fontSize: L(34), fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: L(240) }}>{owner.name}</div>
@@ -520,10 +520,10 @@ export default function RumahkuRoom(p: RumahkuProps) {
       )}
 
       {/* karakter */}
-      <canvas ref={charCv} width={size.w} height={size.h} style={{ position: 'absolute', inset: 0, pointerEvents: 'none', imageRendering: 'pixelated' }} />
+      <canvas ref={charCv} width={size.w} height={size.h} style={{ position: 'absolute', inset: 0, pointerEvents: 'none', imageRendering: 'pixelated', zIndex: 1 }} />
       {/* label di bawah karakter pemain */}
       {owner && (
-        <div ref={tagRef} style={{ position: 'absolute', left: 0, top: 0, width: 0, height: 0, pointerEvents: 'none', willChange: 'transform' }}>
+        <div ref={tagRef} style={{ position: 'absolute', left: 0, top: 0, width: 0, height: 0, pointerEvents: 'none', willChange: 'transform', zIndex: 1 }}>
           <div style={{ position: 'absolute', left: 0, top: L(18), transform: 'translateX(-50%)', whiteSpace: 'nowrap', height: L(38), display: 'flex', alignItems: 'center', gap: L(8), padding: `0 ${L(14)}px`, borderRadius: L(6), background: 'linear-gradient(180deg,#f0f8ff,#bcd6f2)', border: `${L(2)}px solid #fff`, boxShadow: `0 ${L(3)}px 0 rgba(0,40,70,.35)`, color: '#2f4f78', fontWeight: 800, fontSize: L(30), boxSizing: 'border-box' }}>
             <span style={{ color: '#5aa8e0' }}>✦</span>{titleTxt}<span style={{ color: '#5aa8e0' }}>✦</span>
           </div>
