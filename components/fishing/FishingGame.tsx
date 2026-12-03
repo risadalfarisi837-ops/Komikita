@@ -49,6 +49,7 @@ import type { QrOrder, TopUpPoll } from '@/lib/topupPacks';
 import PixelRod from './RodArt';
 import GachaSpin from './GachaSpin';
 import RodScreen from './RodScreen';
+import BaitScreen from './BaitScreen';
 import type { ShopTab } from './Shop';
 import type { DevStats, SellMode } from './DevTools';
 import { GAME_BACK_EVENT, cancelLeavingGame, isTouchDevice, markLeavingGame } from '@/components/GameMode';
@@ -101,6 +102,8 @@ interface Props {
   freeBaitClaimed?: boolean;
   baits?: Record<string, number>; // stok umpan (id -> jumlah)
   onClaimBait?: () => Promise<boolean>;
+  onBuyBait?: (id: string, qty: number) => Promise<'ok' | 'kurang' | 'gagal'>;
+  onUseBait?: (id: string) => void; // dipanggil tiap lemparan: potong 1 umpan
   promoBought?: Record<string, number>;
   onPromoPaid?: () => void;
   tank?: BagItem[]; // ikan di akuarium Rumahku
@@ -285,7 +288,7 @@ function BobberIcon({ size }: { size: number }) {
   );
 }
 const BAIT_IMG: Record<string, string> = { cacing: '/shop/worm.png', udang: '/shop/shrimp.png' };
-const BAIT_EMO: Record<string, string> = { teri: '🐟', emas: '✨' };
+const BAIT_EMO: Record<string, string> = { teri: '🐟', emas: '✨', roti: '🍞', cumi: '🦑', kristal: '💎' };
 function BaitSprite({ id, size, dim = false }: { id: string; size: number; dim?: boolean }) {
   const st: CSSProperties = { opacity: dim ? 0.4 : 1, display: 'block', imageRendering: 'pixelated' };
   if (BAIT_IMG[id]) {
@@ -492,6 +495,8 @@ export default function FishingGame(props: Props) {
   const [chatOpen, setChatOpen] = useState(false);
   const [buffOpen, setBuffOpen] = useState(true);
   const [baitSel, setBaitSel] = useState('');
+  const [baitOpen, setBaitOpen] = useState(false);
+  const baitIdRef = useRef('');
   const [seenChat, setSeenChat] = useState(0);
   const [menuSeen, setMenuSeen] = useState(false);
   const [bagSort, setBagSort] = useState<'baru' | 'nilai'>('baru');
@@ -571,6 +576,7 @@ export default function FishingGame(props: Props) {
       onPhase: (p) => { setPhase(p); if (p !== 'idle') setIntro(false); if (p === 'cast' && !autoRef.current) playSfx('cast'); },
       onToast: (m) => { if (/kabur|lepas/i.test(m)) { setFails((f) => f + 1); streakRef.current = 0; setStreak(0); if (!autoRef.current) playSfx('fail'); } say(m); },
       onBite: () => { if (!autoRef.current) playSfx('bite'); try { navigator.vibrate?.(60); } catch { /* abaikan */ } },
+      onCast: () => { const id = baitIdRef.current; if (id) propsRef.current.onUseBait?.(id); },
       onNearShop: (n) => setNearShop(n),
       onRodOut: () => { setRodOutState(true); setHeld(null); },
       onAuto: (on) => { autoRef.current = on; setAuto(on); if (on) { setPopup(null); setDstats((d) => (d.since ? d : { ...d, since: Date.now() })); } },
@@ -981,6 +987,15 @@ export default function FishingGame(props: Props) {
   const ownedBaits = KBAITS.filter((b) => (baitStock[b.id] ?? 0) > 0);
   const activeBait = (baitSel && (baitStock[baitSel] ?? 0) > 0 ? KBAITS.find((b) => b.id === baitSel) : ownedBaits[0]) ?? null;
   const baitCount = activeBait ? baitStock[activeBait.id] ?? 0 : 0;
+  baitIdRef.current = activeBait?.id ?? '';
+  engineRef.current?.setBait(activeBait?.luck ?? 0, activeBait?.speed ?? 0);
+  const buyBait = async (id: string, qty: number): Promise<'ok' | 'kurang' | 'gagal'> => {
+    const res = (await props.onBuyBait?.(id, qty)) ?? 'gagal';
+    if (res === 'ok') { setBaitSel(id); say('Umpan dibeli: ' + qty + '× ' + (KBAITS.find((b) => b.id === id)?.name ?? '')); }
+    else if (res === 'kurang') say('Crystal kurang buat umpan ini');
+    else say('Gagal membeli umpan, coba lagi');
+    return res;
+  };
   const cycleBait = () => {
     if (!ownedBaits.length) { say('Belum punya umpan. Ambil gratis / beli di Toko'); return; }
     const i = ownedBaits.findIndex((b) => b.id === activeBait?.id);
@@ -1253,7 +1268,7 @@ export default function FishingGame(props: Props) {
           <span style={{ position: 'absolute', left: hx(-8), top: hx(-6), display: 'inline-flex', alignItems: 'center', gap: hx(2), background: '#1f64cc', color: '#fff', border: `${hx(2)}px solid #bcd7ff`, borderRadius: 99, padding: `0 ${hx(7)}px`, fontSize: hx(12), fontWeight: 800, fontFamily: HUD, lineHeight: 1.45 }}>⚡{rod.power}</span>
         </button>
         {/* umpan: ketuk untuk ganti jenis */}
-        <button onClick={cycleBait} aria-label="Umpan" style={{ position: 'absolute', left: `calc(50% + ${hx(-58)}px)`, top: `calc(50% + ${hx(-114)}px)`, width: hx(48), height: hx(48), borderRadius: '50%', padding: 0, cursor: 'pointer', background: '#fffdf6', border: `${hx(2)}px solid #e8eef5`, boxShadow: '0 3px 0 rgba(120,140,160,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <button onClick={() => setBaitOpen(true)} aria-label="Umpan" style={{ position: 'absolute', left: `calc(50% + ${hx(-58)}px)`, top: `calc(50% + ${hx(-114)}px)`, width: hx(48), height: hx(48), borderRadius: '50%', padding: 0, cursor: 'pointer', background: '#fffdf6', border: `${hx(2)}px solid #e8eef5`, boxShadow: '0 3px 0 rgba(120,140,160,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           {activeBait ? <BaitSprite id={activeBait.id} size={hx(30)} /> : <BaitSprite id="cacing" size={hx(30)} dim />}
           <span style={{ position: 'absolute', left: hx(-8), top: hx(-6), display: 'inline-flex', alignItems: 'center', background: '#1f64cc', color: '#fff', border: `${hx(2)}px solid #bcd7ff`, borderRadius: 99, padding: `0 ${hx(8)}px`, fontSize: hx(12), fontWeight: 800, fontFamily: HUD, lineHeight: 1.45, whiteSpace: 'nowrap' }}>×{baitCount}</span>
         </button>
@@ -1469,6 +1484,16 @@ export default function FishingGame(props: Props) {
           px={(n: number) => px(n * 0.64)} font={HUD} name={name || 'Tamu'} photo={photo} xp={xp} crystal={crystal} bag={bag} rods={rods}
           outfit={outfit} limitedOwned={props.limitedOwned} gayaOwned={props.gayaOwned} dev={!!props.dev} role={cleanNameRole(props.role)} onSave={(o) => props.onSaveOutfit?.(o)} onClose={() => setProfileOpen(false)} initialView={profileView}
           caught={props.caught ?? {}} best={props.best ?? {}}
+        />
+      )}
+
+      {/* Perlengkapan: Umpan (stok, pakai, beli) */}
+      {baitOpen && (
+        <BaitScreen
+          px={(n: number) => px(n * 0.64)} font={HUD} crystal={crystal} gems={props.gems ?? 0}
+          baits={baitStock} equipped={activeBait?.id ?? ''} rodLuck={rod.luck} Sprite={BaitSprite}
+          onClose={() => setBaitOpen(false)} onEquip={(id) => { setBaitSel(id); say('Umpan: ' + (KBAITS.find((b) => b.id === id)?.name ?? '')); }}
+          onBuy={buyBait} onOpenRod={() => { setBaitOpen(false); setRodOpen(true); }}
         />
       )}
 

@@ -418,13 +418,17 @@ export const nextPity = (rod: Rod, pity: number) => (TOP_RARITY.includes(rod.rar
 
 
 // ---------- umpan ----------
-// Dipakai 1 setiap melempar joran; menambah peluang ikan langka (bonus luck) selama masih ada stok.
-export interface Bait { id: string; name: string; price: number; luck: number; emoji: string; desc: string }
+// Dipakai 1 setiap melempar joran. luck = tambahan peluang ikan langka (satuan sama dengan hoki joran, 1 = +100%),
+// speed = ikan lebih cepat menyambar (0,67 = +67%, waktu tunggu dibagi 1,67). price = Crystal per butir.
+export interface Bait { id: string; name: string; price: number; luck: number; speed: number; rarity: Rarity; emoji: string; desc: string }
 export const BAITS: Bait[] = [
-  { id: 'cacing', name: 'Cacing Tanah', price: 15, luck: 0.15, emoji: '🪱', desc: 'Umpan dasar' },
-  { id: 'udang', name: 'Udang Segar', price: 45, luck: 0.4, emoji: '🦐', desc: 'Disukai ikan sedang' },
-  { id: 'teri', name: 'Teri Wangi', price: 120, luck: 0.9, emoji: '🐟', desc: 'Baunya memanggil ikan langka' },
-  { id: 'emas', name: 'Umpan Emas', price: 350, luck: 1.8, emoji: '✨', desc: 'Peluang epik & legendary naik besar' },
+  { id: 'roti', name: 'Remah Roti', price: 4, luck: 0.05, speed: 0.8, rarity: 'common', emoji: '🍞', desc: 'Murah, ikan cepat datang' },
+  { id: 'cacing', name: 'Cacing Tanah', price: 5, luck: 0.15, speed: 0.67, rarity: 'common', emoji: '🪱', desc: 'Umpan dasar' },
+  { id: 'udang', name: 'Udang Segar', price: 12, luck: 0.4, speed: 0.5, rarity: 'uncommon', emoji: '🦐', desc: 'Disukai ikan sedang' },
+  { id: 'teri', name: 'Teri Wangi', price: 30, luck: 0.9, speed: 0.4, rarity: 'rare', emoji: '🐟', desc: 'Baunya memanggil ikan langka' },
+  { id: 'cumi', name: 'Cumi Gurih', price: 60, luck: 1.3, speed: 0.35, rarity: 'rare', emoji: '🦑', desc: 'Ikan besar sulit menolaknya' },
+  { id: 'emas', name: 'Umpan Emas', price: 150, luck: 1.8, speed: 0.3, rarity: 'epic', emoji: '✨', desc: 'Peluang epik & legendary naik besar' },
+  { id: 'kristal', name: 'Umpan Kristal', price: 400, luck: 2.8, speed: 0.2, rarity: 'legendary', emoji: '💎', desc: 'Berkilau sampai ke dasar laut' },
 ];
 export const BAITS_BY_ID: Record<string, Bait> = Object.fromEntries(BAITS.map((b) => [b.id, b]));
 export function sanitizeBaits(raw: unknown): Record<string, number> {

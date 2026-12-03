@@ -35,6 +35,7 @@ export interface EngineEvents {
   onWeather?: (w: { id: WeatherId; left: number } ) => void; // cuaca berganti
   onToast?: (m: string) => void;
   onBite?: () => void;
+  onCast?: () => void; // dipanggil tiap lemparan yang benar-benar jalan (untuk memakai 1 umpan)
   onAuto?: (on: boolean) => void; // Mode Developer: auto fishing menyala / mati
   onNearShop?: (near: boolean) => void; // pemain dekat Toko Mancing (satu-satunya toko fungsional)
   onRodOut?: () => void; // joran otomatis dikeluarkan saat mulai melempar
@@ -122,6 +123,11 @@ export class FishingEngine {
   private tierLuck() { return [0, 0.1, 0.25][this.castTier] || 0; }
   private waitT = 0;
   private biteT = 0;
+  private baitLuck = 0;       // bonus hoki umpan yang sedang terpasang
+  private baitSpeed = 0;      // bonus kecepatan gigit umpan terpasang
+  private castBaitLuck = 0;   // dikunci saat lemparan (umpan terakhir tetap berlaku)
+  private castBaitSpeed = 0;
+  setBait(luck: number, speed: number) { this.baitLuck = Math.max(0, luck); this.baitSpeed = Math.max(0, speed); }
   private biteMax = 0;   // lama jendela gigitan saat ikan menyambar (untuk Perfect Hook)
   private perfStreak = 0; // beruntun Perfect Hook
   private fish: Catch | null = null;
@@ -562,6 +568,9 @@ export class FishingEngine {
     const sh = this.shoal;
     this.castInShoal = !!sh && Math.hypot(t.wx - sh.x, t.wy - sh.y) <= sh.r;
     this.castKind = sh ? sh.kind : 'ikan';
+    this.castBaitLuck = this.baitLuck;
+    this.castBaitSpeed = this.baitSpeed;
+    this.ev.onCast?.();
     if (this.castInShoal) this.ev.onToast?.(this.castKind === 'raksasa' ? 'Sesuatu yang SANGAT besar menyambar umpanmu!' : this.castKind === 'hiu' ? 'Hiu raksasa menyambar umpanmu!' : 'Kena gerombolan ikan! Peluang langka naik');
     this.setPhase('cast');
   }
@@ -805,7 +814,7 @@ export class FishingEngine {
     if (this.phase === 'cast') {
       this.castT += dt;
       if (this.castT >= 0.5 && this.target) {
-        this.waitT = this.instantBite ? 0.2 : (2 + Math.random() * 5) * (this.castInShoal ? 0.45 : 1) * [1, 1.2, 1.45][this.castTier] * (1 - this.skill.speed);
+        this.waitT = this.instantBite ? 0.2 : (2 + Math.random() * 5) * (this.castInShoal ? 0.45 : 1) * [1, 1.2, 1.45][this.castTier] * (1 - this.skill.speed) / (1 + this.castBaitSpeed);
         this.ripples.push({ x: this.target.wx, y: this.target.wy, t: 0 });
         this.splash(this.target.wx, this.target.wy, 8);
         this.setPhase('wait');
@@ -814,7 +823,7 @@ export class FishingEngine {
       this.waitT -= dt;
       if (Math.random() < dt * 0.7) this.ripples.push({ x: this.target.wx + (Math.random() - 0.5) * 6, y: this.target.wy + (Math.random() - 0.5) * 3, t: 0.55 });
       if (this.waitT <= 0) {
-        let rolled = this.castInShoal && this.castKind === 'raksasa' && Math.random() < Math.min(0.7, 0.25 + (this.luck + this.tierLuck()) * 0.4 + this.level / 250) ? rollGiant() : this.castInShoal && this.castKind === 'hiu' && Math.random() < Math.min(0.8, 0.15 + (this.luck + this.tierLuck()) * 0.5 + this.level / 200) ? rollShark() : rollFish(this.level, (this.luck + this.tierLuck()) + (this.castInShoal ? 2 : 0), Math.random, this.rodPower);
+        let rolled = this.castInShoal && this.castKind === 'raksasa' && Math.random() < Math.min(0.7, 0.25 + (this.luck + this.tierLuck()) * 0.4 + this.level / 250) ? rollGiant() : this.castInShoal && this.castKind === 'hiu' && Math.random() < Math.min(0.8, 0.15 + (this.luck + this.tierLuck()) * 0.5 + this.level / 200) ? rollShark() : rollFish(this.level, (this.luck + this.tierLuck() + this.castBaitLuck) + (this.castInShoal ? 2 : 0), Math.random, this.rodPower);
         if (this.forceRarity) rolled = this.rollForced(this.forceRarity);
         if (this.forceSize) rolled = withSize(rolled, this.forceSize);
         else if (this.skill.giant > 0 && Math.random() < this.skill.giant) rolled = withSize(rolled, 'besar');
