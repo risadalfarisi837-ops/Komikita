@@ -43,10 +43,11 @@ export async function POST(req: Request) {
         if (!dev) {
           // potong sisa Premium pembuat secara atomik; batal kalau sisanya kurang
           const r = await db.ref(`users/${uid}/premiumUntil`).transaction((c: any) => {
+            if (c === null) return c; // panggilan pertama bisa null: biarkan, nanti diulang dengan data asli
             const cur = Number(c) || 0;
             return cur - costMs > Date.now() ? cur - costMs : undefined;
           });
-          if (!r.committed) return json({ error: `Sisa Premium tidak cukup (butuh ${cost} hari)` }, 400);
+          if (!r.committed || r.snapshot.val() === null) return json({ error: `Sisa Premium tidak cukup (butuh ${cost} hari)` }, 400);
           newUntil = Number(r.snapshot.val()) || 0;
         }
 
@@ -76,13 +77,17 @@ export async function POST(req: Request) {
       const gRef = db.ref(`giveaways/${id}`);
       let reason = '';
       const r = await gRef.transaction((g: any) => {
-        if (!g) { reason = 'hilang'; return undefined; }
+        // Firebase bisa memanggil fungsi ini pertama kali dengan null (data belum termuat). Jangan dibatalkan:
+        // kembalikan null apa adanya, nanti dipanggil ulang dengan data asli.
+        if (g === null) return g;
         if (g.uid === uid) { reason = 'sendiri'; return undefined; }
         if (g.claims && g.claims[uid]) { reason = 'sudah'; return undefined; }
         if (!(Number(g.sisa) > 0)) { reason = 'habis'; return undefined; }
         return { ...g, sisa: Number(g.sisa) - 1, claims: { ...(g.claims || {}), [uid]: Date.now() } };
       });
-      if (!r.committed) {
+      if (r.committed && r.snapshot.val() === null) { reason = 'hilang'; }
+      else if (r.committed) { reason = ''; }
+      if (!r.committed || reason === 'hilang') {
         const pesan: Record<string, string> = { hilang: 'Giveaway tidak ditemukan', sendiri: 'Tidak bisa mengklaim giveaway sendiri', sudah: 'Kamu sudah mengklaim giveaway ini', habis: 'Hadiah sudah habis' };
         return json({ status: reason || 'gagal', error: pesan[reason] || 'Gagal mengklaim' }, 200);
       }
