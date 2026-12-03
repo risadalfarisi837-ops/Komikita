@@ -324,7 +324,7 @@ const HINT: Record<Phase, string> = {
   cast: 'Melempar joran...',
   wait: 'Menunggu ikan... (gerak = batal)',
   bite: 'Ada yang menggigit! Tekan Tarik!',
-  reel: 'Tahan tombol supaya zona hijau ngikutin ikan',
+  reel: 'Tap-tap (atau tahan) tombol supaya zona hijau ngikutin ikan',
   catching: '',
   result: '',
 };
@@ -683,7 +683,7 @@ export default function FishingGame(props: Props) {
 
     const kd = (e: KeyboardEvent) => {
       if (e.repeat) return;
-      if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); engine.action(true); return; }
+      if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (!e.repeat) engine.action(true); return; }
       if (e.code === 'Escape') { engine.cancel(); return; }
       if (e.code === 'KeyP' && propsRef.current.dev) { engine.setAuto(!engine.auto); return; }
       if (e.key === '+' || e.key === '=') { applyZoom(engine.getZoom() * 1.2); saveZoom(); return; }
@@ -1257,7 +1257,7 @@ export default function FishingGame(props: Props) {
         >
           {phase === 'idle' ? <FishRodIcon size={hx(34)} /> : phase === 'reel' ? null : <RodIcon size={hx(30)} color="#fff" />}
           <span style={{ fontSize: phase === 'reel' ? hx(22) : hx(16), fontWeight: 800, textShadow: '-1px 0 #1b3550, 1px 0 #1b3550, 0 -1px #1b3550, 0 1px #1b3550, 0 2px 0 #1b3550' }}>{btnLabel}</span>
-          {phase === 'reel' && <span style={{ fontSize: hx(10), fontWeight: 600, opacity: 0.92, marginTop: hx(-2) }}>tahan biar naik</span>}
+          {phase === 'reel' && <span style={{ fontSize: hx(10), fontWeight: 600, opacity: 0.92, marginTop: hx(-2) }}>tap-tap biar naik</span>}
         </button>
         {/* joran terpasang: ketuk untuk ganti */}
         <button onClick={() => setRodOpen(true)} aria-label="Joran" style={{ position: 'absolute', left: `calc(50% + ${hx(-125.5)}px)`, top: `calc(50% + ${hx(-59.5)}px)`, width: hx(47), height: hx(47), borderRadius: '50%', padding: 0, cursor: 'pointer', background: '#fffdf6', border: `${hx(2)}px solid #e8eef5`, boxShadow: '0 3px 0 rgba(120,140,160,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

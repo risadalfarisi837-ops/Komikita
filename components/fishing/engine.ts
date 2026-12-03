@@ -23,7 +23,7 @@ export interface ShoalStatus { dist: number; ang: number; left: number; kind: 'i
 export interface EngineStatus { shoal: ShoalStatus | null; inShoal: boolean }
 interface Shoal { x: number; y: number; r: number; until: number; kind: 'ikan' | 'hiu' | 'raksasa' }
 const TIPS = [
-  'Tahan tombol supaya zona hijau ngikutin ikan.',
+  'Tap-tap (atau tahan) tombol supaya zona hijau ngikutin ikan.',
   'Ada gerombolan ikan? Mancing di situ, peluang ikan langka naik drastis!',
   'Ikan XL itu yang paling besar di jenisnya. Pamerin, yuk!',
   'Joran yang lebih bagus bikin ikan langka lebih sering nyangkut.',
@@ -212,7 +212,12 @@ export class FishingEngine {
   key(code: string, down: boolean) { if (down) this.keys.add(code); else this.keys.delete(code); }
 
   action(down: boolean) {
-    if (this.phase === 'reel') { this.holding = down; return; }
+    if (this.phase === 'reel') {
+      this.holding = down;
+      // tap-tap: tiap sentuhan memberi dorongan ke zona hijau (tahan juga tetap bisa). 'Terbalik!' membalik arah dorongan.
+      if (down) { const inv = !!(this.reel.gm && this.reel.gm.invert > 0); this.reel.zoneV = clamp(this.reel.zoneV + (inv ? -70 : 70), -85, 85); }
+      return;
+    }
     if (this.phase === 'idle') {
       if (down) { if (!this.charging) { this.charging = true; this.charge = 0; this.chargeDir = 1; } }
       else if (this.charging) { this.charging = false; this.tryCast(this.charge < 0.34 ? 0 : this.charge < 0.67 ? 1 : 2); }
