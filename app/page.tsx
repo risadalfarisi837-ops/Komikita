@@ -17,6 +17,8 @@ import AdminBadge from '@/components/AdminBadge';
 import StreamerBadge from '@/components/StreamerBadge';
 import TemanBadge from '@/components/TemanBadge';
 import { formatShortId } from '@/lib/utils';
+import { ClanMedal, ClanRibbon } from '@/components/clan/ClanBadge';
+import { levelOf, topClans } from '@/lib/clan';
 import { prefetchBrowse } from '@/lib/browseCache';
 
 // ─── Firebase ────────────────────────────────────────────────────────────────
@@ -196,9 +198,9 @@ function Header({ onSearch }: { onSearch: () => void }) {
 //   Top Premium  = pengguna dengan sisa hari premium terbanyak
 //   Top Pembaca  = poin baca terbanyak musim ini
 // Papan yang belum punya data otomatis disembunyikan.
-type BoardRow = { name: string; photo?: string; value: number; sub?: string; uid?: string; lvl?: string; lvNum?: number };
+type BoardRow = { name: string; photo?: string; value: number; sub?: string; uid?: string; lvl?: string; lvNum?: number; clan?: { tag: string; emblem: number; color: number; level: number } };
 type BoardTheme = {
-  id: 'premium' | 'giveaway' | 'reader'; title: string; href: string;
+  id: 'premium' | 'giveaway' | 'reader' | 'clan'; title: string; href: string;
   border: string; bg: string; titleColor: string; accent: string; accentText: string; glow: string; unit: string; fmt: (n: number) => string;
 };
 const nf = (n: number) => Math.round(n).toLocaleString('id-ID');
@@ -206,6 +208,7 @@ const BOARDS: BoardTheme[] = [
   { id: 'giveaway', title: 'TOP GIVEAWAY', href: '/ranking?board=giveaway', border: '#B65CFF', bg: 'radial-gradient(85% 120% at 6% 0%, #C04BFF 0%, rgba(192,75,255,0) 62%), radial-gradient(75% 100% at 100% 100%, #2A6BFF 0%, rgba(42,107,255,0) 70%), linear-gradient(155deg, #4B1FA8 0%, #7A2BC9 48%, #1E0F55 100%)', titleColor: '#F1E4FF', accent: '#FFD23F', accentText: '#2A1A02', glow: 'rgba(182,92,255,.4)', unit: 'hari', fmt: nf },
   { id: 'premium', title: 'TOP PREMIUM', href: '/ranking?board=premium', border: '#9A7B2E', bg: 'radial-gradient(85% 120% at 6% 0%, #8A6A22 0%, rgba(138,106,34,0) 62%), radial-gradient(75% 100% at 100% 100%, #261D0C 0%, rgba(38,29,12,0) 70%), linear-gradient(155deg, #6B5420 0%, #8A6C28 48%, #3A2D12 100%)', titleColor: '#F6E7B8', accent: '#F5C451', accentText: '#2A2208', glow: 'rgba(245,196,81,.3)', unit: 'hari premium', fmt: nf },
   { id: 'reader', title: 'TOP PEMBACA', href: '/ranking?board=reader', border: '#2A8197', bg: 'radial-gradient(85% 120% at 6% 0%, #1F7A92 0%, rgba(31,122,146,0) 62%), radial-gradient(75% 100% at 100% 100%, #0C2531 0%, rgba(12,37,49,0) 70%), linear-gradient(155deg, #10394A 0%, #17566A 48%, #0C2531 100%)', titleColor: '#D2F3FA', accent: '#35D6EE', accentText: '#062B33', glow: 'rgba(53,214,238,.25)', unit: 'XP musim ini', fmt: nf },
+  { id: 'clan', title: 'TOP CLAN', href: '/ranking?board=clan', border: 'rgba(255,255,255,.22)', bg: 'radial-gradient(85% 120% at 6% 0%, #8A8A8D 0%, rgba(138,138,141,0) 62%), radial-gradient(75% 100% at 100% 100%, #1C1C1F 0%, rgba(28,28,31,0) 70%), linear-gradient(155deg, #7B7B7D 0%, #58585C 45%, #1C1C1F 100%)', titleColor: '#B9A8FF', accent: '#D6D6D6', accentText: '#FFFFFF', glow: 'rgba(214,214,214,.25)', unit: 'level', fmt: nf },
 ];
 
 // Cahaya latar di balik banner: berubah halus mengikuti slide yang aktif
@@ -213,9 +216,10 @@ const GLOW: Record<string, string> = {
   premium: 'rgba(245,196,81,.34)',
   giveaway: 'rgba(182,92,255,.4)',
   reader: 'rgba(53,214,238,.28)',
+  clan: 'rgba(214,214,214,.24)',
 };
 
-const BOARD_CACHE = 'komikita_boards_v8'; // v8: warna papan disamakan dgn halaman ranking + TTL pendek
+const BOARD_CACHE = 'komikita_boards_v9'; // v8: warna papan disamakan dgn halaman ranking + TTL pendek
 const BOARD_TTL = 60 * 1000; // pendek: perubahan dari panel Dev (premium/XP) cepat tampil di beranda
 
 async function loadBoards(): Promise<Record<string, Record<string, BoardRow[]>>> {
@@ -283,6 +287,16 @@ async function loadBoards(): Promise<Record<string, Record<string, BoardRow[]>>>
     out.reader = { all: top5 };
   } catch {}
 
+  // Top Clan: level clan tertinggi (xp)
+  try {
+    const cl = await topClans(db, 'xp', 5);
+    const rows: BoardRow[] = cl.slice(0, 5).map((c) => {
+      const lv = levelOf(c.xp).level;
+      return { name: c.name, value: lv, lvl: 'Lv ' + lv, uid: c.id, clan: { tag: c.tag, emblem: c.emblem, color: c.color, level: lv } };
+    });
+    out.clan = { all: rows };
+  } catch {}
+
   return out;
 }
 
@@ -326,6 +340,16 @@ function Sparkles({ color }: { color: string }) {
 }
 
 function BoardAvatar({ row, size, ring, rank, crown }: { row: BoardRow; size: number; ring: string; rank: number; crown?: boolean }) {
+  if (row.clan) {
+    const m = Math.round(size * (rank === 1 ? 1.3 : 1.45));
+    return (
+      <div style={{ position: 'relative', width: size, height: size, flex: `0 0 ${size}px` }}>
+        <div style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%,-50%)' }}>
+          <ClanMedal emblem={row.clan.emblem} color={row.clan.color} level={row.clan.level} size={m} forceTier noWings crownScale={1.35} crownY={-5.7} />
+        </div>
+      </div>
+    );
+  }
   return (
     <div style={{ position: 'relative', width: size, height: size, flex: `0 0 ${size}px` }}>
       {crown && <svg aria-hidden width={size * 0.42} height={size * 0.3} viewBox="0 0 24 18" style={{ position: 'absolute', left: '50%', top: -size * 0.2, transform: 'translateX(-50%)', zIndex: 2 }}><path d="M1 5l5 4 6-8 6 8 5-4-2 12H3z" fill="#FFC53D" /></svg>}
@@ -350,6 +374,8 @@ function BoardSlide({ theme, rows, onOpen }: { theme: BoardTheme; rows: BoardRow
   const GOLD_ICON = '#F4C542';
   const TitleIcon = theme.id === 'giveaway'
     ? <svg width={17} height={17} viewBox="0 0 24 24" fill={theme.accent} aria-hidden><path d="M20 7h-2.2A3 3 0 0012 4.6 3 3 0 006.2 7H4a1 1 0 00-1 1v3h18V8a1 1 0 00-1-1zM9 7a1 1 0 112 0v0H9zm4 0a1 1 0 112 0h-2zM4 12v7a1 1 0 001 1h6v-8zm9 0v8h6a1 1 0 001-1v-7z" /></svg>
+    : theme.id === 'clan'
+    ? <svg width={17} height={17} viewBox="0 0 24 24" fill={GOLD_ICON} aria-hidden><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6l8-3z" /></svg>
     : theme.id === 'reader'
     ? <svg width={16} height={16} viewBox="0 0 24 24" fill={GOLD_ICON} aria-hidden><path d="M7 3h10v3h3v3a4 4 0 01-4 4 5 5 0 01-3 2.9V18h3v3H8v-3h3v-2.1A5 5 0 018 13a4 4 0 01-4-4V6h3z" /></svg>
     : <svg width={17} height={17} viewBox="0 0 24 24" fill={GOLD_ICON} aria-hidden><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z" /></svg>;
@@ -389,12 +415,12 @@ function BoardSlide({ theme, rows, onOpen }: { theme: BoardTheme; rows: BoardRow
           {[r4, r5].map((r, i) => r ? (
             <div key={i} className="bs-in" style={{ animationDelay: `${0.34 + i * 0.1}s`, display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 700, borderTop: i === 1 ? '1px solid rgba(255,255,255,.16)' : 0, paddingTop: i === 1 ? 4 : 0, textShadow: '0 1px 2px rgba(0,0,0,.35)' }}>
               <span style={{ width: 14, color: '#9AA6B2', fontWeight: 800 }}>{i + 4}</span>
-              <div style={{ width: 22, height: 22, flex: '0 0 22px', borderRadius: '50%', overflow: 'hidden', background: '#2A2931', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 9, fontWeight: 800 }}>
+              {r.clan ? <ClanRibbon emblem={r.clan.emblem} color={r.clan.color} tag={r.clan.tag} level={r.clan.level} height={20} /> : <div style={{ width: 22, height: 22, flex: '0 0 22px', borderRadius: '50%', overflow: 'hidden', background: '#2A2931', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 9, fontWeight: 800 }}>
                 {r.photo
                   // eslint-disable-next-line @next/next/no-img-element
                   ? <img decoding="async" src={r.photo} alt="" referrerPolicy="no-referrer" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                   : r.name.slice(0, 2).toUpperCase()}
-              </div>
+              </div>}
               <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
               <span style={{ color: '#fff' }}>{r.lvl ?? theme.fmt(r.value)}</span>
             </div>
