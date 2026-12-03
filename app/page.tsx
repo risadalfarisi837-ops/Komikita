@@ -801,32 +801,35 @@ export default function Home() {
   useEffect(() => {
     const CACHE_KEY = 'komiku_home_v4'; // v4: buang cache lama yang chapternya ngawur (chapter bahasa lain)
     const CACHE_TTL = 5 * 60 * 1000;
+    let have = false; // sudah ada data yang tampil dari cache?
     try {
       const raw = localStorage.getItem(CACHE_KEY);
       if (raw) {
         const { data, ts } = JSON.parse(raw);
-        if (Array.isArray(data) && Date.now() - ts < CACHE_TTL) {
+        // Cache kosong ([]) dianggap tidak ada, kalau tidak beranda nyangkut kosong sampai cache habis
+        if (Array.isArray(data) && data.length > 0) {
           setCategories(data);
           setLoading(false);
-          return;
-        } else if (Array.isArray(data)) {
-          setCategories(data);
-          setLoading(false);
+          have = true;
+          if (Date.now() - ts < CACHE_TTL) return;
+        } else {
+          localStorage.removeItem(CACHE_KEY);
         }
       }
     } catch {}
 
-    fetch('/api/manga/home')
+    fetch('/api/manga/home', { cache: 'no-store' })
       .then(r => r.json())
       .then(json => {
-        if (json.success && Array.isArray(json.data)) {
+        if (json.success && Array.isArray(json.data) && json.data.length > 0) {
           setCategories(json.data);
+          setError(null);
           try { localStorage.setItem(CACHE_KEY, JSON.stringify({ data: json.data, ts: Date.now() })); } catch {}
-        } else if (!categories.length) {
-          setError(json.message || 'Gagal memuat data');
+        } else if (!have) {
+          setError(json.message || 'Komik belum berhasil dimuat');
         }
       })
-      .catch(e => { if (!categories.length) setError(e.message); })
+      .catch(e => { if (!have) setError(e.message || 'Gagal memuat data'); })
       .finally(() => setLoading(false));
   }, []);
 
@@ -867,7 +870,10 @@ export default function Home() {
         {loading ? (
           <SkeletonHome />
         ) : error ? (
-          <div style={{ padding: 20, textAlign: 'center', color: MUTED }}>{error}</div>
+          <div style={{ padding: 20, textAlign: 'center', color: MUTED }}>
+            <div>{error}</div>
+            <button onClick={() => window.location.reload()} style={{ marginTop: 14, background: ACCENT, color: '#fff', border: 0, borderRadius: 99, padding: '10px 22px', fontSize: 15, fontWeight: 800 }}>Coba lagi</button>
+          </div>
         ) : (
           <>
             <HeroM onGlow={setGlow} />
