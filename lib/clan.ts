@@ -6,6 +6,9 @@
 //   userClan/{uid}              -> id clan yang diikuti user
 //   users/{uid}/koin            -> saldo Crystal (sama dengan toko lain)
 import { getFirebase } from '@/lib/firebase-client';
+import { econCall } from '@/lib/econClient';
+import { CREATE_COST, DAILY_CAP, ROLE_BONUS, claimReward, claimTarget, dayKey, gradeOf, GRADES, levelOf, needFor, weekKey } from './clanMath';
+export { CREATE_COST, DAILY_CAP, ROLE_BONUS, claimReward, claimTarget, dayKey, gradeOf, GRADES, levelOf, needFor, weekKey };
 
 // open = langsung masuk, invite = Persetujuan (ajukan, ketua menerima), closed = Undangan (tidak terima pengajuan)
 export type JoinMode = 'open' | 'invite' | 'closed';
@@ -16,11 +19,11 @@ export type Clan = {
 };
 export type Role = 'leader' | 'vice' | 'admiral' | 'officer' | 'member';
 export const ROLES: Record<Role, { label: string; bonus: number; color: string; bg: string; desc: string }> = {
-  leader: { label: 'LEADER', bonus: 0.25, color: '#2a1d00', bg: '#f5b800', desc: 'Pemilik clan. Atur peran anggota, pengumuman, mode gabung, review request, dan kick.' },
-  vice: { label: 'VICE LEADER', bonus: 0.2, color: '#ffffff', bg: '#8b5cf6', desc: 'Wakil leader yang membantu menjaga clan tetap rapi.' },
-  admiral: { label: 'ADMIRAL', bonus: 0.15, color: '#2a1600', bg: '#f08a3a', desc: 'Pengurus senior untuk membantu member dan menjaga aktivitas clan.' },
-  officer: { label: 'OFFICER', bonus: 0.1, color: '#032a2a', bg: '#2dd4bf', desc: 'Pengurus harian yang membantu menjaga suasana clan.' },
-  member: { label: 'MEMBER', bonus: 0, color: '#e6ecf2', bg: '#5b6b7a', desc: 'Member utama clan. Fokus ikut aktivitas, donasi, dan naik bareng clan.' },
+  leader: { label: 'LEADER', bonus: ROLE_BONUS.leader, color: '#2a1d00', bg: '#f5b800', desc: 'Pemilik clan. Atur peran anggota, pengumuman, mode gabung, review request, dan kick.' },
+  vice: { label: 'VICE LEADER', bonus: ROLE_BONUS.vice, color: '#ffffff', bg: '#8b5cf6', desc: 'Wakil leader yang membantu menjaga clan tetap rapi.' },
+  admiral: { label: 'ADMIRAL', bonus: ROLE_BONUS.admiral, color: '#2a1600', bg: '#f08a3a', desc: 'Pengurus senior untuk membantu member dan menjaga aktivitas clan.' },
+  officer: { label: 'OFFICER', bonus: ROLE_BONUS.officer, color: '#032a2a', bg: '#2dd4bf', desc: 'Pengurus harian yang membantu menjaga suasana clan.' },
+  member: { label: 'MEMBER', bonus: ROLE_BONUS.member, color: '#e6ecf2', bg: '#5b6b7a', desc: 'Member utama clan. Fokus ikut aktivitas, donasi, dan naik bareng clan.' },
 };
 export const ROLE_ORDER: Role[] = ['leader', 'vice', 'admiral', 'officer', 'member'];
 // Hak akses: makin kecil angka rank, makin tinggi jabatan
@@ -36,8 +39,6 @@ export type Member = {
 };
 export type Me = { uid: string; name: string; photo: string };
 
-export const CREATE_COST = 1000;
-export const DAILY_CAP = 1000;
 export const DONATE_STEPS = [10, 50, 100, 500];
 
 // ───────── palet & emblem ─────────
@@ -64,13 +65,6 @@ export const EMBLEM_RING = ['#f0803a', '#f2b82a', '#3b6fe0', '#e0509c'];
 
 // ───────── level & XP ─────────
 // Naik dari level L ke L+1 butuh 150 x L x L XP.
-export const needFor = (lv: number) => 150 * lv * lv;
-export function levelOf(xp: number): { level: number; into: number; need: number } {
-  let level = 1;
-  let rem = Math.max(0, Math.floor(xp) || 0);
-  while (level < 999 && rem >= needFor(level)) { rem -= needFor(level); level++; }
-  return { level, into: rem, need: needFor(level) };
-}
 export const memberCap = (level: number) => 25 + 11 * level;
 
 // ───────── tingkat badge ─────────
@@ -83,33 +77,7 @@ export function tierOf(level: number): { name: string; wings: boolean; crown: bo
 }
 
 // ───────── donasi & klaim harian ─────────
-export const GRADES = [
-  { g: 'I', min: 0, bonus: 0.2 },
-  { g: 'II', min: 300, bonus: 0.3 },
-  { g: 'III', min: 600, bonus: 0.4 },
-  { g: 'IV', min: 1000, bonus: 0.5 },
-];
-export function gradeOf(donatedToday: number) {
-  let i = 0;
-  for (let k = 0; k < GRADES.length; k++) if (donatedToday >= GRADES[k].min) i = k;
-  const cur = GRADES[i], nx = GRADES[i + 1] || null;
-  return { cur, next: nx, left: nx ? nx.min - donatedToday : 0 };
-}
-export const claimReward = (clanLevel: number, donatedToday: number, roleBonus = 0) => Math.round(Math.max(50, clanLevel * 3) * (1 + gradeOf(donatedToday).cur.bonus + roleBonus));
-export const claimTarget = (reward: number) => Math.ceil(reward * 0.8);
 
-export const dayKey = (t = Date.now()) => {
-  const d = new Date(t + 7 * 3600000); // hari mengikuti WIB
-  return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
-};
-
-// Minggu mulai hari Senin (WIB)
-export const weekKey = (t = Date.now()) => {
-  const d = new Date(t + 7 * 3600000);
-  const back = (d.getUTCDay() + 6) % 7;
-  const m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - back));
-  return m.getUTCFullYear() + '-' + String(m.getUTCMonth() + 1).padStart(2, '0') + '-' + String(m.getUTCDate()).padStart(2, '0');
-};
 
 export const nf = (n: number) => Math.round(Number(n) || 0).toLocaleString('id-ID');
 export function xpShort(n: number) {
@@ -337,37 +305,32 @@ export async function leaveClan(db: any, uid: string, clan: Clan): Promise<R> {
 }
 
 export async function donate(db: any, uid: string, clan: Clan, m: Member, amount: number, noCap = false): Promise<R & { clan?: Partial<Clan>; dAmt?: number }> {
+  void db; void uid;
   const today = dayKey();
   const already = m.dDay === today ? m.dAmt : 0;
   const amt = Math.floor(amount);
   if (!(amt > 0)) return fail('Isi jumlah donasi');
   if (!noCap && already + amt > DAILY_CAP) return fail('Batas donasi harian ' + nf(DAILY_CAP));
-  if (!(await spend(db, uid, amt))) return fail('Crystal kurang');
   try {
-    const cx = await db.ref('clans/' + clan.id + '/xp').transaction((cur: any) => (typeof cur === 'number' ? cur : 0) + amt);
-    await db.ref('clans/' + clan.id + '/treasury').transaction((cur: any) => (typeof cur === 'number' ? cur : 0) + amt);
-    const mref = db.ref('clanMembers/' + clan.id + '/' + uid);
-    const wk = weekKey();
-    await mref.update({ donated: m.donated + amt, dDay: today, dAmt: already + amt, wKey: wk, wAmt: (m.wKey === wk ? m.wAmt : 0) + amt });
-    return { ok: true, msg: '+' + nf(amt) + ' XP untuk clan', clan: { xp: Number(cx.snapshot.val()) || clan.xp + amt, treasury: clan.treasury + amt }, dAmt: already + amt };
-  } catch {
-    await refund(db, uid, amt);
-    return fail('Gagal donasi, Crystal dikembalikan');
-  }
+    // potong Crystal, tambah XP clan, dan catat donasi dilakukan server
+    const r = await econCall({ op: 'clanDonate', amount: amt, noCap });
+    if (r.status === 'kurang') return fail('Crystal kurang');
+    if (r.status === 'batas') return fail('Batas donasi harian ' + nf(DAILY_CAP));
+    if (r.status !== 'ok') return fail(r.msg || 'Gagal donasi, coba lagi');
+    return { ok: true, msg: '+' + nf(amt) + ' XP untuk clan', clan: { xp: Number(r.clan?.xp) || clan.xp + amt, treasury: Number(r.clan?.treasury) || clan.treasury + amt }, dAmt: Number(r.dAmt) || already + amt };
+  } catch { return fail('Gagal donasi, coba lagi'); }
 }
 
 export async function claimDaily(db: any, uid: string, clan: Clan, m: Member): Promise<R & { reward?: number }> {
-  const today = dayKey();
-  if (m.cDay === today) return fail('Sudah diklaim hari ini');
-  const done = m.dDay === today ? m.dAmt : 0;
-  const reward = claimReward(levelOf(clan.xp).level, done, ROLES[m.role].bonus);
-  const need = claimTarget(reward);
-  if (done < need) return fail('Donasi dulu ' + nf(need - done) + ' lagi');
+  void db; void uid; void clan;
+  if (m.cDay === dayKey()) return fail('Sudah diklaim hari ini');
   try {
-    const flag = await db.ref('clanMembers/' + clan.id + '/' + uid + '/cDay').transaction((cur: any) => (cur === today ? undefined : today));
-    if (!flag.committed) return fail('Sudah diklaim hari ini');
-    await db.ref('users/' + uid + '/koin').transaction((cur: any) => (typeof cur === 'number' ? cur : 0) + reward);
-    return { ok: true, reward, msg: '+' + nf(reward) + ' Crystal' };
+    // besar hadiah dan syarat donasi dihitung server dari catatan donasinya sendiri
+    const r = await econCall({ op: 'clanClaim' });
+    if (r.status === 'sudah') return fail('Sudah diklaim hari ini');
+    if (r.status === 'donasi') return fail('Donasi dulu ' + nf(Number(r.need) || 0) + ' lagi');
+    if (r.status !== 'ok') return fail(r.msg || 'Gagal klaim, coba lagi');
+    return { ok: true, reward: Number(r.reward) || 0, msg: '+' + nf(Number(r.reward) || 0) + ' Crystal' };
   } catch { return fail('Gagal klaim, coba lagi'); }
 }
 

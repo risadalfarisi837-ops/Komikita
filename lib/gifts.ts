@@ -1,4 +1,5 @@
 import { currentSeason, fmt } from './season';
+import { econCall } from './econClient';
 import { pushSeasonScore } from './leaderboard';
 
 export type GiftType = 'koin' | 'level' | 'exp' | 'poin' | 'border' | 'wallpaper' | 'effect';
@@ -70,19 +71,10 @@ async function claimGiftInner(db: any, uid: string, g: Gift): Promise<boolean> {
   const fresh = (await gref.get()).val();
   if (!fresh || fresh.claimed) return false;
 
-  // Crystal: tandai diklaim secara atomik dulu, lalu tambah saldo dengan transaksi (aman dari klaim ganda dan dari tabrakan dengan game)
+  // Crystal: diklaim lewat server (jumlah dibaca dari data hadiah, klaim ganda ditolak server)
   if (g.type === 'koin') {
-    const amount = Number(g.amount) || 0;
-    const lock = await gref.child('claimed').transaction((c: any) => (c ? undefined : true));
-    if (!lock.committed) return false;
-    try {
-      await db.ref(`users/${uid}/koin`).transaction((c: any) => (Number(c) || 0) + amount);
-      await gref.child('claimedAt').set(Date.now());
-    } catch (e) {
-      try { await gref.child('claimed').set(false); } catch {}
-      throw e;
-    }
-    return true;
+    const r = await econCall({ op: 'giftClaim', id: g.id });
+    return r.status === 'ok';
   }
 
   const cur = (await db.ref(`users/${uid}`).get()).val() || {};

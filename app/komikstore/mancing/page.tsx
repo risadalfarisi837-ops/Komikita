@@ -9,7 +9,7 @@ import FishingLobby from '@/components/fishing/FishingLobby';
 import FishLoading from '@/components/fishing/FishLoading';
 import { MAIN_ROOM, islandName } from '@/lib/fishingIslands';
 import {
-  BAG_MAX, DEFAULT_ROD, GACHA_DUPLICATE_REFUND, GACHA_PITY, GACHA_PRICE, ROD_MAX_LV, BAITS_BY_ID, RODS_BY_ID, SPECIES_BY_ID, clampRodLv, fishPrice, rodAt, rodUpgradeCost, rollGacha, nextPity, sanitizeBag, sanitizeBaits, sanitizeRodLv, sanitizeRods, levelFromXp, masteryBonus,
+  BAG_MAX, DEFAULT_ROD, GACHA_PITY, ROD_MAX_LV, BAITS_BY_ID, RODS_BY_ID, SPECIES_BY_ID, clampRodLv, sanitizeBag, sanitizeBaits, sanitizeRodLv, sanitizeRods, levelFromXp, masteryBonus,
 } from '@/lib/fishing';
 import type { BagItem, Rarity, Rod } from '@/lib/fishing';
 import { DEFAULT_OUTFIT, sanitizeOutfit } from '@/components/fishing/outfit';
@@ -19,7 +19,7 @@ import type { LimitedDrop, LimitedRarity } from '@/lib/limitedGacha';
 import { ROD_MYTHIC_PITY, sanitizeRodBanner } from '@/lib/rodGacha';
 import { sanitizeNatal } from '@/lib/natalGacha';
 import type { NatalDrop } from '@/lib/natalGacha';
-import { GAYA_DUP_REFUND, GAYA_PRICE, rollGaya, sanitizeGaya } from '@/lib/gayaGacha';
+import { sanitizeGaya } from '@/lib/gayaGacha';
 import type { GayaDrop } from '@/lib/gayaGacha';
 import type { QrOrder, TopUpPoll } from '@/lib/topupPacks';
 import { FREE_BAIT, dayKey, sanitizePromoBought } from '@/lib/promoPacks';
@@ -302,81 +302,51 @@ export default function MancingPage() {
     }
   }, [warn]);
 
-  // return: Crystal yang didapat, atau -1 kalau belum login
+  // return: Crystal yang didapat, atau -1 kalau belum login. Harga dihitung server, bukan perangkat.
   const onSell = useCallback(async (ids: string[]): Promise<number> => {
     if (!uid.current || !fb.current) return -1;
     const set = new Set(ids);
-    const items = bagRef.current.filter((b) => set.has(b.id));
-    if (!items.length) return 0;
-    const eqRod = RODS_BY_ID[equipRef.current];
-    const bonus = (eqRod ? rodAt(eqRod, rodLvRef.current[eqRod.id]).money : 0) + skillBonus(skillsRef.current).money + masteryBonus(xpRef.current).money; // bonus harga jual dari joran yang dipakai (termasuk level) + skill Rezeki + Mastery
-    const total = items.reduce((s, b) => s + fishPrice(SPECIES_BY_ID[b.s], b.w, bonus, b.m), 0);
-    const nb = bagRef.current.filter((b) => !set.has(b.id));
-    setBag(nb);
+    if (!bagRef.current.some((b) => set.has(b.id))) return 0;
     try {
-      const u = fb.current.db.ref('users/' + uid.current);
-      await u.child('fishing').update({ bag: nb });
-      const res = await u.child('koin').transaction((c: any) => (typeof c === 'number' ? c : 0) + total);
-      const val = res?.snapshot?.val();
-      if (typeof val === 'number') setCrystal(val); else setCrystal((c) => c + total);
-      return total;
+      const r = await callApi('/api/econ', { op: 'sell', ids });
+      if (r.status !== 'ok') { warn('Gagal menjual, coba lagi'); return 0; }
+      const gone = new Set<string>(Array.isArray(r.removed) ? r.removed : []);
+      setBag(bagRef.current.filter((b) => !gone.has(b.id)));
+      if (typeof r.crystal === 'number') setCrystal(r.crystal);
+      return Number(r.total) || 0;
     } catch {
       warn('Gagal menjual, coba lagi');
-      setBag(bagRef.current.concat(items));
       return 0;
     }
-  }, [warn]);
-
-  // potong Crystal pakai transaction supaya aman dari klik ganda / dua tab
-  const spend = useCallback(async (cost: number): Promise<'ok' | 'kurang' | 'gagal'> => {
-    if (!uid.current || !fb.current) return 'gagal';
-    try {
-      const res = await fb.current.db.ref('users/' + uid.current + '/koin').transaction((c: any) => (typeof c !== 'number' ? c : c >= cost ? c - cost : undefined));
-      const val = res?.snapshot?.val();
-      if (!res?.committed || typeof val !== 'number') return 'kurang';
-      setCrystal(val);
-      return 'ok';
-    } catch {
-      return 'gagal';
-    }
-  }, []);
+  }, [warn, callApi]);
 
   const onBuyRod = useCallback(async (id: string): Promise<'ok' | 'kurang' | 'gagal'> => {
     const r = RODS_BY_ID[id];
     if (!r || (r.gachaOnly && !r.monthly) || r.price <= 0 || rodsRef.current.includes(id)) return 'gagal';
-    const st = await spend(r.price);
-    if (st !== 'ok') return st;
-    const nr = [...rodsRef.current, id];
-    setRods(nr);
     try {
-      await fb.current.db.ref('users/' + uid.current + '/fishing').update({ rods: nr });
-    } catch {
-      warn('Joran belum tersimpan, coba beli ulang');
-    }
-    return 'ok';
-  }, [spend, warn]);
+      const res = await callApi('/api/econ', { op: 'buyRod', id });
+      if (typeof res.crystal === 'number') setCrystal(res.crystal);
+      if (Array.isArray(res.rods)) setRods(res.rods);
+      if (res.status === 'ok') return 'ok';
+      return res.status === 'kurang' ? 'kurang' : 'gagal';
+    } catch { return 'gagal'; }
+  }, [callApi]);
 
   // Beli umpan pakai Crystal (harga per butir ada di BAITS). Stok disimpan di fishing/baits/<id>.
   const onBuyBait = useCallback(async (id: string, qty: number): Promise<'ok' | 'kurang' | 'gagal'> => {
     const b = BAITS_BY_ID[id];
     if (!b || !Number.isInteger(qty) || qty < 1 || qty > 100 || !uid.current || !fb.current) return 'gagal';
-    const cost = b.price * qty;
-    const st = await spend(cost);
-    if (st !== 'ok') return st;
     try {
-      await fb.current.db.ref('users/' + uid.current + '/fishing/baits/' + id).transaction((c: any) => Math.min(9999, (typeof c === 'number' ? c : 0) + qty));
-      setBaits((x) => ({ ...x, [id]: Math.min(9999, (x[id] ?? 0) + qty) }));
-      return 'ok';
-    } catch {
-      // stok gagal tersimpan: kembalikan Crystal-nya
-      try {
-        const r = await fb.current.db.ref('users/' + uid.current + '/koin').transaction((c: any) => (typeof c === 'number' ? c + cost : c));
-        const v = r?.snapshot?.val();
-        if (typeof v === 'number') setCrystal(v);
-      } catch { warn('Umpan belum tersimpan dan Crystal belum kembali, hubungi admin'); }
-      return 'gagal';
-    }
-  }, [spend, warn]);
+      const res = await callApi('/api/econ', { op: 'buyBait', id, qty });
+      if (typeof res.crystal === 'number') setCrystal(res.crystal);
+      if (res.status === 'ok') {
+        const have = Number(res.baits?.[id]);
+        setBaits((x) => ({ ...x, [id]: Number.isFinite(have) && have > 0 ? have : Math.min(9999, (x[id] ?? 0) + qty) }));
+        return 'ok';
+      }
+      return res.status === 'kurang' ? 'kurang' : 'gagal';
+    } catch { return 'gagal'; }
+  }, [callApi]);
 
   // Pakai 1 umpan tiap lemparan (stok lokal langsung turun, lalu disimpan)
   const onUseBait = useCallback((id: string) => {
@@ -411,23 +381,21 @@ export default function MancingPage() {
     }
   }, [warn]);
 
-  // Upgrade level joran (maks ROD_MAX_LV): bayar Crystal, level disimpan di fishing/rodLv
+  // Upgrade level joran (maks ROD_MAX_LV): bayar Crystal, level dihitung server
   const onUpgradeRod = useCallback(async (id: string): Promise<'ok' | 'kurang' | 'gagal' | 'maks'> => {
     const r = RODS_BY_ID[id];
     if (!r || !rodsRef.current.includes(id)) return 'gagal';
-    const lv = clampRodLv(rodLvRef.current[id]);
-    if (lv >= ROD_MAX_LV) return 'maks';
-    const st = await spend(rodUpgradeCost(r, lv));
-    if (st !== 'ok') return st;
-    const nl = lv + 1;
-    setRodLv({ ...rodLvRef.current, [id]: nl });
+    if (clampRodLv(rodLvRef.current[id]) >= ROD_MAX_LV) return 'maks';
     try {
-      await fb.current.db.ref('users/' + uid.current + '/fishing/rodLv/' + id).set(nl);
-    } catch {
-      warn('Level joran belum tersimpan, coba upgrade ulang');
-    }
-    return 'ok';
-  }, [spend, warn]);
+      const res = await callApi('/api/econ', { op: 'upgradeRod', id });
+      if (typeof res.crystal === 'number') setCrystal(res.crystal);
+      if (res.status === 'ok') {
+        if (Number.isFinite(res.rodLv)) setRodLv({ ...rodLvRef.current, [id]: clampRodLv(res.rodLv) });
+        return 'ok';
+      }
+      return res.status === 'kurang' || res.status === 'maks' ? res.status : 'gagal';
+    } catch { return 'gagal'; }
+  }, [callApi]);
 
   const onEquipRod = useCallback((id: string) => {
     if (!rodsRef.current.includes(id)) return;
@@ -437,34 +405,20 @@ export default function MancingPage() {
   }, [warn]);
 
   const onGacha = useCallback(async (opt?: { min?: Rarity | ''; free?: boolean; rod?: string }): Promise<{ rod: Rod; duplicate: boolean } | 'kurang' | 'gagal'> => {
-    const d = isDevRef.current ? opt : undefined; // opsi gacha wangi hanya dihormati untuk role Developer
     if (!uid.current || !fb.current) return 'gagal';
-    if (!d?.free) {
-      const st = await spend(GACHA_PRICE);
-      if (st !== 'ok') return st;
-    }
-    const rod = rollGacha(Math.random, pityRef.current, d?.min || '', d?.rod || '');
-    const duplicate = rodsRef.current.includes(rod.id);
-    const np = nextPity(rod, pityRef.current);
-    pityRef.current = np;
-    setPity(np);
-    const u = fb.current.db.ref('users/' + uid.current);
     try {
-      if (duplicate) {
-        await u.child('fishing').update({ pity: np });
-        const res = await u.child('koin').transaction((c: any) => (typeof c === 'number' ? c : 0) + GACHA_DUPLICATE_REFUND);
-        const val = res?.snapshot?.val();
-        if (typeof val === 'number') setCrystal(val);
-      } else {
-        const nr = [...rodsRef.current, rod.id];
-        setRods(nr);
-        await u.child('fishing').update({ rods: nr, pity: np });
-      }
-    } catch {
-      warn('Hasil gacha belum tersimpan');
-    }
-    return { rod, duplicate };
-  }, [spend, warn]);
+      // opsi Dev (gratis, minimal rarity, joran tertentu) hanya dihormati server untuk role Developer
+      const r = await callApi('/api/econ', { op: 'gacha', free: !!opt?.free, min: opt?.min || '', rod: opt?.rod || '' });
+      if (r.status === 'kurang') return 'kurang';
+      if (r.status !== 'ok') return 'gagal';
+      const rod = RODS_BY_ID[r.rodId];
+      if (!rod) return 'gagal';
+      if (typeof r.pity === 'number') { pityRef.current = r.pity; setPity(r.pity); }
+      if (typeof r.crystal === 'number') setCrystal(r.crystal);
+      if (Array.isArray(r.rods)) setRods(r.rods);
+      return { rod, duplicate: !!r.duplicate };
+    } catch { return 'gagal'; }
+  }, [callApi]);
 
   // Gacha Baju Limited (bayar Gems). free hanya dihormati untuk role Developer.
   const onOpenLimited = useCallback(async (n: 1 | 5, free?: boolean, min?: LimitedRarity | ''): Promise<LimitedDrop[] | 'kurang' | 'gagal'> => {
@@ -499,7 +453,6 @@ export default function MancingPage() {
     // Developer/Admin: semua; Teman: hanya Crystal & Gems
     const allowed = isDevRef.current || (isTemanRef.current && (kind === 'crystal' || kind === 'gems'));
     if (!allowed || !uid.current || !fb.current) return false;
-    const u = fb.current.db.ref('users/' + uid.current);
     try {
       if (kind === 'crystal' || kind === 'gems') {
         const n = Math.min(1e9, Math.floor(Number(v)));
@@ -510,58 +463,32 @@ export default function MancingPage() {
           if (typeof r.gems === 'number') setGems(r.gems);
           return true;
         }
-        const res = await u.child('koin').transaction((c: any) => (typeof c === 'number' ? c : 0) + n);
-        const val = res?.snapshot?.val();
-        if (typeof val === 'number') setCrystal(val);
+        const r = await callApi('/api/econ', { op: 'devGive', kind: 'crystal', n });
+        if (r.status !== 'ok') return false;
+        if (typeof r.crystal === 'number') setCrystal(r.crystal);
         return true;
       }
       const id = String(v);
       if (!RODS_BY_ID[id] || rodsRef.current.includes(id)) return false;
-      const nr = [...rodsRef.current, id];
-      setRods(nr);
-      await u.child('fishing').update({ rods: nr });
+      const r = await callApi('/api/econ', { op: 'devGive', kind: 'rod', id });
+      if (r.status !== 'ok') return false;
+      if (Array.isArray(r.rods)) setRods(r.rods);
       return true;
     } catch { warn('Gift Dev gagal'); return false; }
   }, [warn, callApi]);
 
-  // Gacha Gaya (bayar Crystal): satu tarikan = satu gaya + satu warna. Yang didapat terbuka di Lemari. free hanya dihormati untuk role Developer.
+  // Gacha Gaya (bayar Crystal): satu tarikan = satu gaya + satu warna. Undian dan potong Crystal di server. free/min hanya dihormati untuk role Developer.
   const onOpenGaya = useCallback(async (n: 1 | 5, free?: boolean, min?: LimitedRarity | ''): Promise<GayaDrop[] | 'kurang' | 'gagal'> => {
     if (!uid.current || !fb.current) return 'gagal';
-    const u = fb.current.db.ref('users/' + uid.current);
-    const cost = n === 5 ? GAYA_PRICE.five : GAYA_PRICE.one;
     try {
-      if (!(free && isDevRef.current)) {
-        const st = await spend(cost);
-        if (st !== 'ok') return st;
-      }
-      const owned = [...gayaRef.current.owned];
-      let pity = gayaRef.current.pity;
-      let refund = 0;
-      const drops: GayaDrop[] = [];
-      for (let i = 0; i < n; i++) {
-        const r = rollGaya(pity, Math.random, isDevRef.current && min ? min : '');
-        pity = r.pity;
-        const d = r.drop;
-        if (owned.includes(d.id)) {
-          d.duplicate = true;
-          d.refund = GAYA_DUP_REFUND[d.rarity as 'Epic' | 'Rare' | 'Common'] ?? 15;
-          refund += d.refund;
-        } else owned.push(d.id);
-        drops.push(d);
-      }
-      gayaRef.current = { owned, pity };
-      setGaya(gayaRef.current);
-      await u.child('fishing').update({ gaya: { owned, pity } });
-      if (refund > 0) {
-        const res = await u.child('koin').transaction((c: any) => (typeof c === 'number' ? c : 0) + refund);
-        const val = res?.snapshot?.val();
-        if (typeof val === 'number') setCrystal(val);
-      }
-      return drops;
-    } catch {
-      return 'gagal';
-    }
-  }, [spend]);
+      const r = await callApi('/api/econ', { op: 'gaya', n, free: !!free, min: min || '' });
+      if (r.status === 'kurang') return 'kurang';
+      if (r.status !== 'ok') return 'gagal';
+      if (r.gaya) { gayaRef.current = r.gaya; setGaya(r.gaya); }
+      if (typeof r.crystal === 'number') setCrystal(r.crystal);
+      return r.drops as GayaDrop[];
+    } catch { return 'gagal'; }
+  }, [callApi]);
 
   // Gacha Natal "Natal Bagi Kado" (bayar Gems): rod, baju, aksesoris, akuarium, umpan. free hanya dihormati untuk role Developer.
   const onOpenNatal = useCallback(async (n: 1 | 10, free?: boolean, min?: LimitedRarity | ''): Promise<NatalDrop[] | 'kurang' | 'gagal'> => {
@@ -599,45 +526,35 @@ export default function MancingPage() {
     } catch { warn('Pity belum tersimpan'); }
   }, [warn]);
 
-  // Paket Pemula: sekali per akun (flag disimpan dulu, baru hadiah diberikan)
+  // Paket Pemula: sekali per akun (server yang mencatat dan memberi hadiah)
   const onClaimStarter = useCallback(async (): Promise<boolean> => {
     if (!uid.current || !fb.current || starterRef.current) return false;
     starterRef.current = true;
     try {
-      const u = fb.current.db.ref('users/' + uid.current);
-      const nr = rodsRef.current.includes('fiber') ? rodsRef.current : [...rodsRef.current, 'fiber'];
-      await u.child('fishing').update({ rods: nr, starter: true });
-      setRods(nr);
+      const r = await callApi('/api/econ', { op: 'starter' });
+      if (r.status === 'sudah') { setStarter(true); return false; }
+      if (r.status !== 'ok') { starterRef.current = false; return false; }
+      if (Array.isArray(r.rods)) setRods(r.rods);
+      if (typeof r.crystal === 'number') setCrystal(r.crystal);
       setStarter(true);
-      const res = await u.child('koin').transaction((c: any) => (typeof c === 'number' ? c : 0) + 600);
-      const val = res?.snapshot?.val();
-      if (typeof val === 'number') setCrystal(val);
       return true;
     } catch {
       starterRef.current = false;
       return false;
     }
-  }, []);
+  }, [callApi]);
 
   const onClaimBait = useCallback(async (): Promise<boolean> => {
     if (!uid.current || !fb.current) return false;
-    const today = dayKey();
-    if (freeBaitRef.current === today) return false;
-    const before = freeBaitRef.current;
-    freeBaitRef.current = today;
-    setFreeBaitDay(today);
+    if (freeBaitRef.current === dayKey()) return false;
     try {
-      const f = fb.current.db.ref('users/' + uid.current + '/fishing');
-      await f.update({ freeBait: today });
-      await f.child('baits/' + FREE_BAIT.id).transaction((c: any) => (typeof c === 'number' ? c : 0) + FREE_BAIT.qty);
-      setBaits((b) => ({ ...b, [FREE_BAIT.id]: Math.min(9999, (b[FREE_BAIT.id] ?? 0) + FREE_BAIT.qty) }));
+      const r = await callApi('/api/econ', { op: 'freeBait' });
+      if (typeof r.day === 'string') { freeBaitRef.current = r.day; setFreeBaitDay(r.day); }
+      if (r.status !== 'ok') return false;
+      setBaits((b) => ({ ...b, [FREE_BAIT.id]: Math.min(9999, Number(r.qty) || (b[FREE_BAIT.id] ?? 0) + FREE_BAIT.qty) }));
       return true;
-    } catch {
-      freeBaitRef.current = before;
-      setFreeBaitDay(before);
-      return false;
-    }
-  }, []);
+    } catch { return false; }
+  }, [callApi]);
 
   // saldo diperbarui lagi saat kembali dari halaman pembayaran
   const refreshWallet = useCallback(async () => {

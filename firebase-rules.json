@@ -5,7 +5,7 @@
       ".write": "root.child('users').child(auth.uid).child('role').val() === 'Developer'",
       "$uid": {
         ".write": "auth != null && auth.uid === $uid && !data.exists()",
-        ".validate": "data.exists() || ((!newData.hasChild('role') || newData.child('role').val() === 'Member') && !newData.hasChild('premiumUntil') && !newData.hasChild('gems') && !newData.hasChild('premiumPlan') && !newData.hasChild('gifts') && !newData.hasChild('inbox'))",
+        ".validate": "data.exists() || ((!newData.hasChild('role') || newData.child('role').val() === 'Member') && !newData.hasChild('premiumUntil') && !newData.hasChild('gems') && !newData.hasChild('premiumPlan') && !newData.hasChild('gifts') && !newData.hasChild('inbox') && (!newData.hasChild('koin') || newData.child('koin').val() === 0) && !newData.hasChild('fishing'))",
         "role": {
           ".read": true,
           ".write": "root.child('users').child(auth.uid).child('role').val() === 'Developer'"
@@ -32,6 +32,55 @@
             "claimedAt": {
               ".write": "auth != null && auth.uid === $uid"
             }
+          }
+        },
+        "koin": {
+          ".write": "auth != null && auth.uid === $uid && newData.isNumber() && data.isNumber() && newData.val() >= 0 && newData.val() < data.val()"
+        },
+        "fishing": {
+          "rods": {
+            ".write": "false"
+          },
+          "rodLv": {
+            ".write": "false"
+          },
+          "gaya": {
+            ".write": "false"
+          },
+          "pity": {
+            ".write": "false"
+          },
+          "limited": {
+            ".write": "false"
+          },
+          "rodBanner": {
+            ".write": "false"
+          },
+          "natal": {
+            ".write": "false"
+          },
+          "starter": {
+            ".write": "false"
+          },
+          "freeBait": {
+            ".write": "false"
+          },
+          "bookClaimed": {
+            ".write": "false"
+          },
+          "promo": {
+            ".write": "false"
+          },
+          "promoItems": {
+            ".write": "false"
+          },
+          "baits": {
+            "$id": {
+              ".write": "auth != null && auth.uid === $uid && ((newData.isNumber() && data.isNumber() && newData.val() >= 0 && newData.val() < data.val()) || (!newData.exists() && data.exists()))"
+            }
+          },
+          "$other": {
+            ".write": "auth != null && auth.uid === $uid"
           }
         },
         "$other": {

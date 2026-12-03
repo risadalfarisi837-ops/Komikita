@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import { getFirebase } from '@/lib/firebase-client';
-import { weekKey } from '@/lib/missions';
+import { CHECKIN_REWARD } from '@/lib/missionDefs';
+import { econCall } from '@/lib/econClient';
+import { weekKey } from '@/lib/clanMath';
 
 // Cek-in harian mingguan (Senin–Minggu). Hari yang terlewat tidak bisa diklaim belakangan.
 const DAYS = ['S', 'S', 'R', 'K', 'J', 'S', 'M'];
-const REWARD: { c?: number; t?: number }[] = [{ c: 5 }, { c: 5 }, { c: 10 }, { c: 10 }, { c: 15 }, { c: 15 }, { c: 30, t: 1 }];
-const todayIdx = () => (new Date().getDay() + 6) % 7;
+const REWARD = CHECKIN_REWARD;
+const todayIdx = () => (new Date(Date.now() + 7 * 3600000).getUTCDay() + 6) % 7; // hari WIB, sama dengan server
 const label = (r: { c?: number; t?: number }) => [r.c ? '+' + r.c + ' Crystal' : '', r.t ? '+' + r.t + ' Token' : ''].filter(Boolean).join(' & ');
 
 function Star({ size, style }: { size: number; style: any }) {
@@ -53,13 +55,10 @@ export default function CheckInCard() {
     if (!fb || busy || done) return;
     setBusy(true);
     try {
-      const mark = await fb.db.ref('users/' + uid + '/checkin/' + weekKey() + '/' + today).transaction((cur: any) => (cur ? undefined : Date.now()));
-      if (mark.committed) {
-        const r = REWARD[today];
-        if (r.c) await fb.db.ref('users/' + uid + '/koin').transaction((cur: any) => (Number(cur) || 0) + r.c!);
-        if (r.t) await fb.db.ref('users/' + uid + '/token').transaction((cur: any) => (Number(cur) || 0) + r.t!);
-        say(label(r));
-      }
+      const res = await econCall({ op: 'checkin' });
+      if (res.status === 'ok') say(label(REWARD[Number.isInteger(res.idx) ? res.idx : today]));
+      else if (res.status === 'sudah') say('Sudah cek-in hari ini');
+      else say('Gagal: coba lagi');
     } catch (e: any) { say('Gagal: ' + (e?.message || 'coba lagi')); }
     finally { setBusy(false); }
   };

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, BookOpen, MessageSquare, Moon, CalendarCheck, Gem, Ticket, Check } from 'lucide-react';
 import { getFirebase } from '@/lib/firebase-client';
 import { useMissions, MISSIONS, periodKey, type Mission } from '@/lib/missions';
+import { econCall } from '@/lib/econClient';
 import CheckInCard from '@/components/CheckInCard';
 import { fmtC } from '@/lib/season';
 
@@ -63,12 +64,10 @@ export default function MisiPage() {
     if (!fb || !uid || busy) return;
     setBusy(m.id);
     try {
-      const pk = periodKey(m.scope);
-      // tandai klaim di server dulu (transaction) supaya nggak bisa dobel dari 2 perangkat
-      const mark = await fb.db.ref('users/' + uid + '/missions/' + pk + '_' + m.id).transaction((cur: any) => (cur ? undefined : Date.now()));
-      if (!mark.committed) { store.markClaimed(m); say('Sudah diklaim'); return; }
-      if (m.crystal) await fb.db.ref('users/' + uid + '/koin').transaction((cur: any) => (Number(cur) || 0) + m.crystal!);
-      if (m.token) await fb.db.ref('users/' + uid + '/token').transaction((cur: any) => (Number(cur) || 0) + m.token!);
+      // hadiah dan klaim sekali per periode dicatat server
+      const r = await econCall({ op: 'mission', id: m.id });
+      if (r.status === 'sudah') { store.markClaimed(m); say('Sudah diklaim'); return; }
+      if (r.status !== 'ok') throw new Error('coba lagi');
       store.markClaimed(m);
       say('+' + (m.crystal ? m.crystal + ' Crystal' : m.token + ' Token'));
     } catch (e: any) {
