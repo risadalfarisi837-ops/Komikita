@@ -19,6 +19,7 @@ import TemanBadge from '@/components/TemanBadge';
 import ClanTag from '@/components/clan/ClanTag';
 import GiveawayCard from '@/components/GiveawayCard';
 import GiveawayModal from '@/components/GiveawayModal';
+import GiveawayClaimFx from '@/components/GiveawayClaimFx';
 
 const BG = '#1B1A20';
 const BUBBLE = '#26252C';
@@ -78,6 +79,7 @@ export default function ChatGlobalPage() {
   const [menu, setMenu] = useState<Msg | null>(null);
   const [busy, setBusy] = useState(false);
   const [gvOpen, setGvOpen] = useState(false);
+  const [claimFx, setClaimFx] = useState<{ hari: number; until: number } | null>(null);
   const [toast, setToast] = useState('');
   const [dms, setDms] = useState<{ uid: string; t: number; teks: string; from: string; unread: boolean }[]>([]);
   const [reqCount, setReqCount] = useState(0);
@@ -315,7 +317,7 @@ export default function ChatGlobalPage() {
                       )}
                     </div>
                     <div style={{ fontSize: 14.5, fontWeight: 600, letterSpacing: -0.2, lineHeight: 1.3, marginTop: 5, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}><Linkify text={m.teks} /></div>
-                    {m.giveaway && <GiveawayCard id={m.giveaway} meUid={me?.uid} onToast={say} onClaimed={(pu) => setMeData((d: any) => ({ ...(d || {}), premiumUntil: pu }))} />}
+                    {m.giveaway && <GiveawayCard id={m.giveaway} meUid={me?.uid} onToast={say} onClaimed={(pu, hari) => { setMeData((d: any) => ({ ...(d || {}), premiumUntil: pu })); setClaimFx({ hari, until: pu }); }} />}
                   </button>
                   <span style={{ fontSize: 10, fontWeight: 600, color: MUTED, flex: '0 0 auto', marginBottom: 4 }}>{hhmm(m.waktu)}</span>
                 </div>
@@ -433,6 +435,8 @@ export default function ChatGlobalPage() {
           </div>
         </div>
       )}
+
+      {claimFx && <GiveawayClaimFx hari={claimFx.hari} until={claimFx.until} onDone={() => setClaimFx(null)} />}
 
       {gvOpen && me && (
         <GiveawayModal

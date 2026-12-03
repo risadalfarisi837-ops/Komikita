@@ -52,6 +52,7 @@ export default function GiftWatcher() {
             // simpan nilai tertinggi: nilai sesaat 0 (saat data pengguna ditulis ulang) tidak boleh menurunkan catatan
             try { localStorage.setItem(premSeenKey(uid), String(Math.max(prev ?? 0, val))); } catch {}
             if (prev === null) return; // pertama kali: hanya catat
+            if (((window as any).__gvSkipPremiumFx || 0) > Date.now()) return; // klaim giveaway punya animasi sendiri
             if (val > prev && val > Date.now()) {
               const until = new Date(val).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
               push({ title: 'Premium aktif!', sub: `Aktif sampai ${until}. Terima kasih sudah mendukung Komiku!`, duration: 4500, visual: <GiftVisual type="premium" /> });
