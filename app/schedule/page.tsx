@@ -86,7 +86,7 @@ const FORMAT_PATHS: Record<string, string> = {
 };
 
 const CORAL = '#FF6B6B';
-const MUTED = '#8F8D9B';
+const MUTED = '#A9A7B8';
 const SORT_LABEL = { update: 'Pembaruan terbaru', popular: 'Terpopuler' } as const;
 
 function knownType(m: MangaItem): string {
@@ -295,7 +295,7 @@ export default function BrowsePage() {
     <div className="bg-[#1B1A20] min-h-screen text-white max-w-md mx-auto pb-24">
       {/* Pencarian + lonceng */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 14px 12px' }}>
-        <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 12, background: '#2A2931', borderRadius: 99, padding: '14px 18px' }}>
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 12, background: '#2E2D37', borderRadius: 99, padding: '14px 18px' }}>
           <svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={MUTED} strokeWidth={2} strokeLinecap="round"><circle cx={11} cy={11} r={7.5} /><line x1={21} y1={21} x2={16.5} y2={16.5} /></svg>
           <input
             type="text"
@@ -353,9 +353,9 @@ export default function BrowsePage() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '18px 10px' }} aria-busy="true" aria-label="Memuat komik...">
             {Array.from({ length: 9 }).map((_, i) => (
               <div key={i} className="animate-pulse">
-                <div style={{ paddingTop: '150%', borderRadius: 22, background: '#2A2931' }} />
-                <div style={{ height: 12, borderRadius: 6, background: '#2A2931', marginTop: 10, width: '85%' }} />
-                <div style={{ height: 10, borderRadius: 6, background: '#2A2931', marginTop: 6, width: '45%' }} />
+                <div style={{ paddingTop: '150%', borderRadius: 22, background: '#2E2D37' }} />
+                <div style={{ height: 12, borderRadius: 6, background: '#2E2D37', marginTop: 10, width: '85%' }} />
+                <div style={{ height: 10, borderRadius: 6, background: '#2E2D37', marginTop: 6, width: '45%' }} />
               </div>
             ))}
           </div>
@@ -372,7 +372,7 @@ export default function BrowsePage() {
                 const ch = chNum(item.chapter);
                 return (
                   <Link key={item.link} href={`/manga?url=${encodeURIComponent(item.link)}`} style={{ minWidth: 0 }}>
-                    <div style={{ position: 'relative', paddingTop: '150%', borderRadius: 22, overflow: 'hidden', background: '#2A2931' }}>
+                    <div style={{ position: 'relative', paddingTop: '150%', borderRadius: 22, overflow: 'hidden', background: '#2E2D37' }}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={item.thumb} alt={item.title} loading={i < 9 ? 'eager' : 'lazy'} decoding="async" referrerPolicy="no-referrer" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
                       <div style={{ position: 'absolute', top: 8, left: 8, display: 'flex', gap: 4 }}>
@@ -387,8 +387,8 @@ export default function BrowsePage() {
               })}
               {loadingMore && Array.from({ length: ((3 - (shown.length % 3)) % 3) + 3 }).map((_, i) => (
                 <div key={'sk' + i} className="animate-pulse" aria-hidden>
-                  <div style={{ paddingTop: '150%', borderRadius: 22, background: '#2A2931' }} />
-                  <div style={{ height: 12, borderRadius: 6, background: '#2A2931', marginTop: 10, width: '85%' }} />
+                  <div style={{ paddingTop: '150%', borderRadius: 22, background: '#2E2D37' }} />
+                  <div style={{ height: 12, borderRadius: 6, background: '#2E2D37', marginTop: 10, width: '85%' }} />
                 </div>
               ))}
             </div>
@@ -403,7 +403,7 @@ export default function BrowsePage() {
       {showSheet && (
         <div className="fixed inset-0 z-[60] flex flex-col justify-end">
           <div className="absolute inset-0 bg-black/60" onClick={() => setShowSheet(false)} />
-          <div className="relative bg-[#2A2931] rounded-t-3xl max-h-[92vh] flex flex-col">
+          <div className="relative bg-[#2E2D37] rounded-t-3xl max-h-[92vh] flex flex-col">
             <div className="flex justify-center pt-3 pb-1 shrink-0">
               <div className="w-12 h-1.5 rounded-full bg-white/20" />
             </div>

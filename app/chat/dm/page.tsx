@@ -17,7 +17,7 @@ import { DM_MAX, dmChatId, getRel, markDMRead, sendDM } from '@/lib/friends';
 
 const BG = '#1B1A20';
 const BUBBLE = '#26252C';
-const MUTED = '#8F8D9B';
+const MUTED = '#A9A7B8';
 const BLUE = '#1D9BF0';
 
 type Msg = { id: string; uid: string; teks: string; waktu: number };
@@ -130,7 +130,7 @@ function DMContent() {
         </button>
         <button onClick={() => router.push(`/user?uid=${other}`)} style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 0, background: 'none', border: 0, padding: 0, color: '#fff', textAlign: 'left' }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={prof?.photoURL || 'https://placehold.co/40/2A2931/fff?text=?'} alt="" referrerPolicy="no-referrer" style={{ width: 40, height: 40, borderRadius: '50%', objectFit: 'cover', background: '#2A2931', flex: '0 0 40px' }} />
+          <img src={prof?.photoURL || 'https://placehold.co/40/2A2931/fff?text=?'} alt="" referrerPolicy="no-referrer" style={{ width: 40, height: 40, borderRadius: '50%', objectFit: 'cover', background: '#2E2D37', flex: '0 0 40px' }} />
           <span style={{ minWidth: 0 }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <PremiumName premium={nr === 'premium'} dev={nr === 'dev'} admin={nr === 'admin'} streamer={role === 'Streamer'} teman={role === 'Teman'} style={{ fontSize: 16, fontWeight: 800, letterSpacing: -0.4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{prof?.displayName || 'User'}</PremiumName>

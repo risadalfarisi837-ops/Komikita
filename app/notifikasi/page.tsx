@@ -15,7 +15,7 @@ import type { StaffRole } from '@/components/StaffHeader';
 import { formatShortId } from '@/lib/utils';
 
 const CORAL = '#FF6B6B';
-const MUTED = '#8F8D9B';
+const MUTED = '#A9A7B8';
 const K_SEEN = 'komiku-notif-seen';        // { [linkKomik]: jumlahChapterTerakhirDilihat }
 const K_INFO = 'komiku-notif-info-read';   // string[] id info yang sudah dibaca
 const K_REL = 'komiku-notif-releases';     // string[] link rilis yang sudah dilihat
@@ -410,7 +410,7 @@ export default function NotifikasiPage() {
           <div style={{ padding: '14px 14px 0', display: 'flex', flexDirection: 'column', gap: 10 }}>
             {updates.length > 0 && <div style={{ color: MUTED, fontSize: 14, fontWeight: 800, letterSpacing: 0.3, margin: '2px 2px 0' }}>CHAPTER BARU DI FAVORITMU</div>}
             {updates.map((u) => (
-              <button key={u.link} onClick={() => openUpdate(u)} style={{ display: 'flex', gap: 12, alignItems: 'center', background: '#2A2931', border: 0, borderRadius: 16, padding: 10, textAlign: 'left', color: '#fff' }}>
+              <button key={u.link} onClick={() => openUpdate(u)} style={{ display: 'flex', gap: 12, alignItems: 'center', background: '#2E2D37', border: 0, borderRadius: 16, padding: 10, textAlign: 'left', color: '#fff' }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={u.thumb} alt="" style={{ width: 52, height: 72, borderRadius: 10, objectFit: 'cover', flex: '0 0 52px' }} />
                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -423,7 +423,7 @@ export default function NotifikasiPage() {
 
             {releases.length > 0 && <div style={{ color: MUTED, fontSize: 14, fontWeight: 800, letterSpacing: 0.3, margin: '10px 2px 0' }}>RILIS TERBARU DI KOMIKITA</div>}
             {releases.map((r) => (
-              <button key={r.link} onClick={() => openRelease(r)} style={{ display: 'flex', gap: 12, alignItems: 'center', background: '#2A2931', border: 0, borderRadius: 16, padding: 10, textAlign: 'left', color: '#fff' }}>
+              <button key={r.link} onClick={() => openRelease(r)} style={{ display: 'flex', gap: 12, alignItems: 'center', background: '#2E2D37', border: 0, borderRadius: 16, padding: 10, textAlign: 'left', color: '#fff' }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={r.thumb} alt="" referrerPolicy="no-referrer" style={{ width: 52, height: 72, borderRadius: 10, objectFit: 'cover', flex: '0 0 52px' }} />
                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -451,7 +451,7 @@ export default function NotifikasiPage() {
               if (!personal) {
                 const a: Author = (i.dari && authors[i.dari]) || { ...DEFAULT_AUTHOR, nama: i.nama || DEFAULT_AUTHOR.nama, foto: i.foto || DEFAULT_AUTHOR.foto, role: asStaff(i.role) };
                 return (
-                  <button key={i.id} onClick={() => readOne(i.id)} style={{ background: '#2A2931', border: 0, borderRadius: 16, padding: '14px 16px', textAlign: 'left', color: '#fff', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <button key={i.id} onClick={() => readOne(i.id)} style={{ background: '#2E2D37', border: 0, borderRadius: 16, padding: '14px 16px', textAlign: 'left', color: '#fff', display: 'flex', flexDirection: 'column', gap: 10 }}>
                     <StaffHeader nama={a.nama} foto={a.foto} role={a.role} idText={a.idText} waktu={i.waktu ? ago(i.waktu) : undefined} />
                     <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
                       <div style={{ flex: 1, minWidth: 0 }}>
@@ -464,7 +464,7 @@ export default function NotifikasiPage() {
                 );
               }
               return (
-                <button key={i.id} onClick={() => readOne(i.id)} style={{ background: '#2A2931', border: 0, borderRadius: 16, padding: '14px 16px', textAlign: 'left', color: '#fff', display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+                <button key={i.id} onClick={() => readOne(i.id)} style={{ background: '#2E2D37', border: 0, borderRadius: 16, padding: '14px 16px', textAlign: 'left', color: '#fff', display: 'flex', gap: 12, alignItems: 'flex-start' }}>
                   {i.jenis === 'premium_ok' && <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'rgba(245,200,75,.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 40px' }}><svg width={22} height={22} viewBox="0 0 24 24" fill="#F5C84B"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z" /></svg></div>}
                   {i.jenis === 'premium_no' && <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'rgba(255,92,92,.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 40px' }}><svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="#FF7A7A" strokeWidth={2.4} strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg></div>}
                   <div style={{ flex: 1, minWidth: 0 }}>
@@ -495,7 +495,7 @@ export default function NotifikasiPage() {
               </button>
             )}
             {[...pendingGifts, ...doneGifts].map((g) => (
-              <div key={g.id} style={{ background: '#2A2931', borderRadius: 24, padding: 14, border: g.claimed ? '1px solid rgba(255,255,255,.05)' : '1px solid rgba(255,107,107,.45)', opacity: g.claimed ? 0.6 : 1 }}>
+              <div key={g.id} style={{ background: '#2E2D37', borderRadius: 24, padding: 14, border: g.claimed ? '1px solid rgba(255,255,255,.05)' : '1px solid rgba(255,107,107,.45)', opacity: g.claimed ? 0.6 : 1 }}>
                 <div style={{ marginBottom: 12 }}>
                   <StaffHeader nama={g.from || 'Developer'} foto={DEFAULT_AUTHOR.foto} role={/admin/i.test(g.from || '') ? 'Admin' : 'Developer'} waktu={ago(g.timestamp)} />
                 </div>

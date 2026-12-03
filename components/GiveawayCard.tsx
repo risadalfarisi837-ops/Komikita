@@ -26,7 +26,7 @@ export default function GiveawayCard({ id, meUid, onToast, onClaimed }: { id: st
   }, [id]);
 
   if (g === undefined) return null;
-  if (g === null) return <div style={{ marginTop: 8, fontSize: 12, fontWeight: 700, color: '#8F8D9B' }}>Giveaway sudah tidak tersedia</div>;
+  if (g === null) return <div style={{ marginTop: 8, fontSize: 12, fontWeight: 700, color: '#A9A7B8' }}>Giveaway sudah tidak tersedia</div>;
 
   const mine = !!meUid && g.uid === meUid;
   const claimed = !!meUid && !!g.claims?.[meUid];
@@ -57,7 +57,7 @@ export default function GiveawayCard({ id, meUid, onToast, onClaimed }: { id: st
         <div
           role="button" tabIndex={disabled ? -1 : 0} aria-disabled={disabled}
           onClick={claim} onKeyDown={(e) => { if (e.key === 'Enter') claim(e); }}
-          style={{ textAlign: 'center', height: 34, lineHeight: '34px', borderRadius: 99, fontSize: 13, fontWeight: 800, background: disabled ? '#3A3942' : '#E5A91B', color: disabled ? '#8F8D9B' : '#241A02', cursor: disabled ? 'default' : 'pointer' }}
+          style={{ textAlign: 'center', height: 34, lineHeight: '34px', borderRadius: 99, fontSize: 13, fontWeight: 800, background: disabled ? '#3A3942' : '#E5A91B', color: disabled ? '#A9A7B8' : '#241A02', cursor: disabled ? 'default' : 'pointer' }}
         >{label}</div>
       </div>
     </div>

@@ -11,7 +11,7 @@ import { PREMIUM_PLANS, getPremiumPlan, hematPersen, type PremiumPlanId } from '
 const TITLE = 'Komikita Premium';
 
 const GOLD = '#F5C84B';
-const MUTED = '#8F8D9B';
+const MUTED = '#A9A7B8';
 
 type Plan = PremiumPlanId;
 
@@ -214,7 +214,7 @@ export default function PremiumPage() {
               <>
                 <div style={{ fontSize: 24, fontWeight: 800, letterSpacing: -0.8 }}>{payState === 'rejected' ? 'Pembayaran ditolak' : 'Pesanan kedaluwarsa'}</div>
                 <div style={{ color: MUTED, fontSize: 16, fontWeight: 700, marginTop: 6, lineHeight: 1.4 }}>{payState === 'rejected' ? 'Pembayaran gagal atau dibatalkan. Kalau kamu sudah bayar, hubungi admin.' : 'Pesanan berlaku 15 menit. Buat pesanan baru kalau belum bayar.'}</div>
-                <button onClick={() => setPay(null)} style={{ marginTop: 20, width: '100%', height: 52, borderRadius: 26, border: 0, background: '#2A2931', color: '#fff', fontSize: 18, fontWeight: 800 }}>Tutup</button>
+                <button onClick={() => setPay(null)} style={{ marginTop: 20, width: '100%', height: 52, borderRadius: 26, border: 0, background: '#2E2D37', color: '#fff', fontSize: 18, fontWeight: 800 }}>Tutup</button>
               </>
             ) : (
               <>
@@ -234,7 +234,7 @@ export default function PremiumPage() {
                   </>
                 </div>
                 <div style={{ marginTop: 14, color: '#6FD6B2', fontWeight: 800, fontSize: 16 }}>Menunggu pembayaran…</div>
-                <button onClick={() => setPay(null)} style={{ marginTop: 10, width: '100%', height: 46, borderRadius: 23, border: 0, background: '#2A2931', color: '#fff', fontSize: 16, fontWeight: 800 }}>Tutup</button>
+                <button onClick={() => setPay(null)} style={{ marginTop: 10, width: '100%', height: 46, borderRadius: 23, border: 0, background: '#2E2D37', color: '#fff', fontSize: 16, fontWeight: 800 }}>Tutup</button>
               </>
             )}
           </div>

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { getFirebase } from '@/lib/leaderboard';
 import { useU } from '@/components/useU';
 
-const MUTED = '#8F8D9B';
+const MUTED = '#A9A7B8';
 
 // Bar "Global" di beranda: pesan terakhir Chat Global + jumlah pesan belum dibaca
 export default function GlobalChatBar() {
@@ -60,7 +60,7 @@ export default function GlobalChatBar() {
         {last ? (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={who?.foto || 'https://placehold.co/64/2A2931/fff?text=?'} alt="" referrerPolicy="no-referrer" style={{ width: u(58), height: u(58), borderRadius: '50%', objectFit: 'cover', background: '#2A2931', flex: '0 0 auto' }} />
+            <img src={who?.foto || 'https://placehold.co/64/2A2931/fff?text=?'} alt="" referrerPolicy="no-referrer" style={{ width: u(58), height: u(58), borderRadius: '50%', objectFit: 'cover', background: '#2E2D37', flex: '0 0 auto' }} />
             <div style={{ minWidth: 0, fontSize: u(36), fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
               <span style={{ fontWeight: 700, color: '#F472B6' }}>{who?.nama || 'User'}</span>: {last.teks}
             </div>

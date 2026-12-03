@@ -620,7 +620,7 @@ a{text-decoration:none;color:inherit} button{font-family:inherit;cursor:pointer}
               <>
                 <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: -1 }}>Season {season.id}</div>
                 <div style={{ fontSize: 15, fontWeight: 700, color: MUTED, marginTop: 2 }}>{season.label} · {season.daysLeft} hari lagi</div>
-                <div style={{ background: '#2A2931', borderRadius: 16, padding: 16, marginTop: 14 }}>
+                <div style={{ background: '#2E2D37', borderRadius: 16, padding: 16, marginTop: 14 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12, paddingBottom: 12 }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 12.5, fontWeight: 800, letterSpacing: 0.8, color: MUTED }}>XP MUSIM INI</div>

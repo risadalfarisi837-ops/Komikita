@@ -80,23 +80,23 @@ export default function ChapterEnd({ chapterUrl, chNum, thumb, nextLink, mangaLi
                 {REACTIONS.map((r) => {
                     const on = mine === r.key;
                     return (
-                        <button key={r.key} onClick={() => pick(r.key)} style={{ background: '#2A2931', border: on ? '2px solid #FF6B6B' : '2px solid transparent', borderRadius: 18, padding: '14px 0 12px', color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+                        <button key={r.key} onClick={() => pick(r.key)} style={{ background: '#2E2D37', border: on ? '2px solid #FF6B6B' : '2px solid transparent', borderRadius: 18, padding: '14px 0 12px', color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
                             <KomoFace kind={r.key} size={44} />
                             <span style={{ fontSize: 22, fontWeight: 800, letterSpacing: -0.6, marginTop: 4 }}>{counts[r.key] || 0}</span>
-                            <span style={{ fontSize: 16, fontWeight: 800, letterSpacing: -0.4, color: '#8F8D9B', marginTop: -4 }}>{r.label}</span>
+                            <span style={{ fontSize: 16, fontWeight: 800, letterSpacing: -0.4, color: '#A9A7B8', marginTop: -4 }}>{r.label}</span>
                         </button>
                     );
                 })}
             </div>
 
             {nextLink && (
-                <button onClick={onNext} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 16, background: '#2A2931', border: 0, borderRadius: 18, padding: 0, marginTop: 16, overflow: 'hidden', textAlign: 'left', color: '#fff', cursor: 'pointer' }}>
+                <button onClick={onNext} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 16, background: '#2E2D37', border: 0, borderRadius: 18, padding: 0, marginTop: 16, overflow: 'hidden', textAlign: 'left', color: '#fff', cursor: 'pointer' }}>
                     {thumb
                         // eslint-disable-next-line @next/next/no-img-element
                         ? <img src={thumb} alt="" referrerPolicy="no-referrer" style={{ width: 66, height: 66, objectFit: 'cover', flex: '0 0 66px' }} />
                         : <span style={{ width: 66, height: 66, background: '#3A3940', flex: '0 0 66px' }} />}
                     <span style={{ flex: 1, padding: '10px 0' }}>
-                        <span style={{ display: 'block', fontSize: 19, fontWeight: 800, letterSpacing: -0.5, color: '#8F8D9B' }}>CHAPTER BERIKUTNYA</span>
+                        <span style={{ display: 'block', fontSize: 19, fontWeight: 800, letterSpacing: -0.5, color: '#A9A7B8' }}>CHAPTER BERIKUTNYA</span>
                         <span style={{ display: 'block', fontSize: 28, fontWeight: 800, letterSpacing: -1 }}>{nextLabel || 'Lanjut baca'}</span>
                     </span>
                     <svg style={{ marginRight: 18 }} width={26} height={26} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
@@ -104,11 +104,11 @@ export default function ChapterEnd({ chapterUrl, chNum, thumb, nextLink, mangaLi
             )}
 
             <div style={{ display: 'flex', gap: 10, marginTop: 12 }}>
-                <button onClick={() => router.push(komentarHref)} style={{ flex: 1, height: 58, borderRadius: 29, background: '#2A2931', border: 0, color: '#fff', fontSize: 23, fontWeight: 800, letterSpacing: -0.7, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, cursor: 'pointer' }}>
+                <button onClick={() => router.push(komentarHref)} style={{ flex: 1, height: 58, borderRadius: 29, background: '#2E2D37', border: 0, color: '#fff', fontSize: 23, fontWeight: 800, letterSpacing: -0.7, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, cursor: 'pointer' }}>
                     <svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2} strokeLinejoin="round"><path d="M4 5h16v11H9l-5 4z" /></svg>
                     Komentar{commentCount !== null ? ` · ${commentCount}` : ''}
                 </button>
-                <button onClick={share} style={{ flex: 1, height: 58, borderRadius: 29, background: '#2A2931', border: 0, color: '#fff', fontSize: 23, fontWeight: 800, letterSpacing: -0.7, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, cursor: 'pointer' }}>
+                <button onClick={share} style={{ flex: 1, height: 58, borderRadius: 29, background: '#2E2D37', border: 0, color: '#fff', fontSize: 23, fontWeight: 800, letterSpacing: -0.7, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, cursor: 'pointer' }}>
                     <svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M12 15V4M8 8l4-4 4 4" /><path d="M5 12v7h14v-7" /></svg>
                     Bagikan
                 </button>

@@ -239,7 +239,7 @@ function LevelBadge({ level }: { level: number }) {
     const isShimmer = rank.name === 'Diamond' || rank.name === 'Mythic';
     const shimmerBg = rank.name === 'Diamond'
         ? 'linear-gradient(90deg,#9ca3af,#06b6d4,#9ca3af)'
-        : 'linear-gradient(90deg,#2A2931,#2a2d35,#2A2931)';
+        : 'linear-gradient(90deg,#2E2D37,#2a2d35,#2E2D37)';
 
     return (
         <span
@@ -454,7 +454,7 @@ function CommentPanel({ onClose, chapterUrl, chapterTitle }: { onClose: () => vo
                         <button
                             onClick={handleSend}
                             disabled={!inputVal.trim() || posting}
-                            className="w-8 h-8 rounded-xl bg-[#2A2931] flex items-center justify-center disabled:opacity-40 active:scale-95 transition-transform flex-shrink-0"
+                            className="w-8 h-8 rounded-xl bg-[#2E2D37] flex items-center justify-center disabled:opacity-40 active:scale-95 transition-transform flex-shrink-0"
                         >
                             {posting
                                 ? <svg className="w-4 h-4 animate-spin text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
@@ -666,23 +666,23 @@ function ChapterEnd({ chapterUrl, chNum, thumb, nextLink, mangaLink, komentarHre
                 {REACTIONS.map((r) => {
                     const on = mine === r.key;
                     return (
-                        <button key={r.key} type="button" onClick={() => pick(r.key)} style={{ background: on ? 'rgba(255,107,107,0.14)' : '#2A2931', border: on ? '2px solid #FF6B6B' : '2px solid transparent', borderRadius: 18, padding: '14px 0 12px', color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, cursor: 'pointer', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', userSelect: 'none', transform: on ? 'scale(1.03)' : 'none', transition: 'transform .15s, background .15s' }}>
+                        <button key={r.key} type="button" onClick={() => pick(r.key)} style={{ background: on ? 'rgba(255,107,107,0.14)' : '#2E2D37', border: on ? '2px solid #FF6B6B' : '2px solid transparent', borderRadius: 18, padding: '14px 0 12px', color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, cursor: 'pointer', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', userSelect: 'none', transform: on ? 'scale(1.03)' : 'none', transition: 'transform .15s, background .15s' }}>
                             <KomoFace kind={r.key} size={44} />
                             <span style={{ fontSize: 22, fontWeight: 800, letterSpacing: -0.6, marginTop: 4 }}>{counts[r.key] || 0}</span>
-                            <span style={{ fontSize: 16, fontWeight: 800, letterSpacing: -0.4, color: '#8F8D9B', marginTop: -4 }}>{r.label}</span>
+                            <span style={{ fontSize: 16, fontWeight: 800, letterSpacing: -0.4, color: '#A9A7B8', marginTop: -4 }}>{r.label}</span>
                         </button>
                     );
                 })}
             </div>
 
             {nextLink && (
-                <button onClick={onNext} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 16, background: '#2A2931', border: 0, borderRadius: 18, padding: 0, marginTop: 16, overflow: 'hidden', textAlign: 'left', color: '#fff', cursor: 'pointer' }}>
+                <button onClick={onNext} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 16, background: '#2E2D37', border: 0, borderRadius: 18, padding: 0, marginTop: 16, overflow: 'hidden', textAlign: 'left', color: '#fff', cursor: 'pointer' }}>
                     {thumb
                         // eslint-disable-next-line @next/next/no-img-element
                         ? <img src={thumb} alt="" referrerPolicy="no-referrer" style={{ width: 66, height: 66, objectFit: 'cover', flex: '0 0 66px' }} />
                         : <span style={{ width: 66, height: 66, background: '#3A3940', flex: '0 0 66px' }} />}
                     <span style={{ flex: 1, padding: '10px 0' }}>
-                        <span style={{ display: 'block', fontSize: 19, fontWeight: 800, letterSpacing: -0.5, color: '#8F8D9B' }}>CHAPTER BERIKUTNYA</span>
+                        <span style={{ display: 'block', fontSize: 19, fontWeight: 800, letterSpacing: -0.5, color: '#A9A7B8' }}>CHAPTER BERIKUTNYA</span>
                         <span style={{ display: 'block', fontSize: 28, fontWeight: 800, letterSpacing: -1 }}>{nextLabel || 'Lanjut baca'}</span>
                     </span>
                     <svg style={{ marginRight: 18 }} width={26} height={26} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
@@ -690,11 +690,11 @@ function ChapterEnd({ chapterUrl, chNum, thumb, nextLink, mangaLink, komentarHre
             )}
 
             <div style={{ display: 'flex', gap: 10, marginTop: 12 }}>
-                <button onClick={() => router.push(komentarHref)} style={{ flex: 1, height: 58, borderRadius: 29, background: '#2A2931', border: 0, color: '#fff', fontSize: 23, fontWeight: 800, letterSpacing: -0.7, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, cursor: 'pointer' }}>
+                <button onClick={() => router.push(komentarHref)} style={{ flex: 1, height: 58, borderRadius: 29, background: '#2E2D37', border: 0, color: '#fff', fontSize: 23, fontWeight: 800, letterSpacing: -0.7, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, cursor: 'pointer' }}>
                     <svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2} strokeLinejoin="round"><path d="M4 5h16v11H9l-5 4z" /></svg>
                     Komentar{commentCount !== null ? ` · ${commentCount}` : ''}
                 </button>
-                <button onClick={share} style={{ flex: 1, height: 58, borderRadius: 29, background: '#2A2931', border: 0, color: '#fff', fontSize: 23, fontWeight: 800, letterSpacing: -0.7, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, cursor: 'pointer' }}>
+                <button onClick={share} style={{ flex: 1, height: 58, borderRadius: 29, background: '#2E2D37', border: 0, color: '#fff', fontSize: 23, fontWeight: 800, letterSpacing: -0.7, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, cursor: 'pointer' }}>
                     <svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M12 15V4M8 8l4-4 4 4" /><path d="M5 12v7h14v-7" /></svg>
                     Bagikan
                 </button>
@@ -948,7 +948,7 @@ function ChapterContent() {
         return (
             <div className="flex flex-col items-center justify-center min-h-screen bg-[#1B1A20] px-6 text-center space-y-4">
                 <p className="text-gray-400 text-base font-semibold">{error || 'Chapter tidak ditemukan'}</p>
-                <button onClick={() => window.history.back()} className="px-8 py-3 bg-[#2A2931] text-white font-bold rounded-2xl border border-white/5 active:scale-95 transition-transform">
+                <button onClick={() => window.history.back()} className="px-8 py-3 bg-[#2E2D37] text-white font-bold rounded-2xl border border-white/5 active:scale-95 transition-transform">
                     Kembali
                 </button>
             </div>
@@ -1134,7 +1134,7 @@ function ChapterContent() {
                     </button>
 
                     <div style={{ flex: 1, height: 46, borderRadius: 23, background: '#222226', display: 'flex', alignItems: 'center', gap: 10, padding: '0 16px', boxShadow: '0 4px 14px rgba(0,0,0,0.4)' }}>
-                        <span style={{ color: '#8F8D9B', fontSize: 15, fontWeight: 800, letterSpacing: -0.3, minWidth: 14 }}>{currentPage + 1}</span>
+                        <span style={{ color: '#A9A7B8', fontSize: 15, fontWeight: 800, letterSpacing: -0.3, minWidth: 14 }}>{currentPage + 1}</span>
                         <div style={{ flex: 1, position: 'relative', height: 22, display: 'flex', alignItems: 'center' }}>
                             <div style={{ position: 'absolute', left: 0, right: 0, height: 4, borderRadius: 99, background: '#4A4A52', pointerEvents: 'none' }} />
                             <div style={{ position: 'absolute', left: 0, width: `${progress * 100}%`, height: 4, borderRadius: 99, background: '#E6E3F0', pointerEvents: 'none' }} />
@@ -1146,7 +1146,7 @@ function ChapterContent() {
                                 style={{ WebkitAppearance: 'none', appearance: 'none', position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer', margin: 0 }}
                             />
                         </div>
-                        <span style={{ color: '#8F8D9B', fontSize: 15, fontWeight: 800, letterSpacing: -0.3, minWidth: 16, textAlign: 'right' }}>{totalPages}</span>
+                        <span style={{ color: '#A9A7B8', fontSize: 15, fontWeight: 800, letterSpacing: -0.3, minWidth: 16, textAlign: 'right' }}>{totalPages}</span>
                     </div>
 
                     <button className="icon-btn float-btn" disabled={!chapter.next}

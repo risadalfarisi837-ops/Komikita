@@ -23,7 +23,7 @@ import {
 const BG = '#1B1A20';
 const CARD = '#26252C';
 const LINE = '#3A3942';
-const MUTED = '#8F8D9B';
+const MUTED = '#A9A7B8';
 const BLUE = '#1976D2';
 
 type Row = { uid: string; t: number };
@@ -131,7 +131,7 @@ export default function TemanPage() {
       <div style={{ background: CARD, border: `1px solid ${LINE}`, borderRadius: 20, padding: big ? '14px 16px' : '14px 16px', display: 'flex', gap: 14, alignItems: big ? 'center' : 'flex-start' }}>
         <button onClick={() => goUser(uid)} aria-label="Lihat profil" style={{ flex: '0 0 auto', background: 'none', border: 0, padding: 0 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={p.photoURL || 'https://placehold.co/46/2A2931/fff?text=?'} alt="" referrerPolicy="no-referrer" style={{ width: big ? 64 : 46, height: big ? 64 : 46, borderRadius: '50%', objectFit: 'cover', background: '#2A2931', display: 'block' }} />
+          <img src={p.photoURL || 'https://placehold.co/46/2A2931/fff?text=?'} alt="" referrerPolicy="no-referrer" style={{ width: big ? 64 : 46, height: big ? 64 : 46, borderRadius: '50%', objectFit: 'cover', background: '#2E2D37', display: 'block' }} />
         </button>
         <div style={{ flex: 1, minWidth: 0 }}>
           <button onClick={() => goUser(uid)} style={{ background: 'none', border: 0, padding: 0, color: '#fff', textAlign: 'left', display: 'flex', alignItems: 'center', gap: 6, maxWidth: '100%' }}>
@@ -329,7 +329,7 @@ function SearchSheet({ me, db, onClose, say }: { me: string; db: any; onClose: (
             <div key={uid} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0' }}>
               <button onClick={() => router.push(`/user?uid=${uid}`)} style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 0, background: 'none', border: 0, padding: 0, color: '#fff', textAlign: 'left' }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.photoURL || 'https://placehold.co/42/2A2931/fff?text=?'} alt="" referrerPolicy="no-referrer" style={{ width: 42, height: 42, borderRadius: '50%', objectFit: 'cover', background: '#2A2931', flex: '0 0 42px' }} />
+                <img src={p.photoURL || 'https://placehold.co/42/2A2931/fff?text=?'} alt="" referrerPolicy="no-referrer" style={{ width: 42, height: 42, borderRadius: '50%', objectFit: 'cover', background: '#2E2D37', flex: '0 0 42px' }} />
                 <span style={{ minWidth: 0 }}>
                   <span style={{ display: 'block', fontSize: 15, fontWeight: 800, letterSpacing: -0.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.displayName || 'User'}</span>
                   <span style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: MUTED }}>{formatShortId(p.shortId, uid)} · Lvl. {Number(p.level) || 1}</span>

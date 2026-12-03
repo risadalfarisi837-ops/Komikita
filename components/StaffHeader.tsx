@@ -6,7 +6,7 @@ import PremiumName from '@/components/PremiumName';
 import { TierPill } from '@/components/LevelPill';
 import { ADMIN_TIER } from '@/lib/levelTiers';
 
-const MUTED = '#8F8D9B';
+const MUTED = '#A9A7B8';
 
 export type StaffRole = 'Developer' | 'Admin';
 
@@ -50,7 +50,7 @@ export default function StaffHeader({ nama, foto, role = 'Developer', idText, wa
     <div style={{ display: 'flex', gap: c(12, 10), alignItems: 'flex-start' }}>
       <span style={{ position: 'relative', flex: `0 0 ${av}px`, width: av, height: av, borderRadius: '50%', padding: 2, boxSizing: 'border-box', background: 'linear-gradient(135deg,#F5C84B,#B8860B)' }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={foto || 'https://placehold.co/112/2A2931/fff?text=?'} alt="" referrerPolicy="no-referrer" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', background: '#2A2931', border: '2px solid #1B1A20', boxSizing: 'border-box', display: 'block' }} />
+        <img src={foto || 'https://placehold.co/112/2A2931/fff?text=?'} alt="" referrerPolicy="no-referrer" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', background: '#2E2D37', border: '2px solid #1B1A20', boxSizing: 'border-box', display: 'block' }} />
         <Crown size={c(22, 17)} compact={compact} />
       </span>
 

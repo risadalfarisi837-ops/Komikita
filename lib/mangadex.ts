@@ -434,7 +434,7 @@ export async function getDetail(url: string) {
     }
     return {
         title: titleOf(m),
-        thumb: coverOf(m),
+        thumb: coverOf(m, 0),
         synopsis: pick(m.attributes?.description, ['id', 'en']) || 'Tidak ada sinopsis.',
         chapters,
         ...extraInfo(m, statsRes?.statistics?.[id]),

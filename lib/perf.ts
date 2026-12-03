@@ -37,5 +37,5 @@ export function setPerfMode(m: PerfMode) {
 // Pengaturan khusus game: batas resolusi kanvas, batas FPS, dan efek berat (bayangan/filter/vignette).
 export function gamePerf() {
   const t = perfTier();
-  return t === 'low' ? { dpr: 1, fps: 30, lowFx: true } : t === 'mid' ? { dpr: 1.5, fps: 45, lowFx: false } : { dpr: 2, fps: 60, lowFx: false };
+  return t === 'low' ? { dpr: 1.5, fps: 30, lowFx: true } : t === 'mid' ? { dpr: 2, fps: 45, lowFx: false } : { dpr: 2.5, fps: 60, lowFx: false };
 }

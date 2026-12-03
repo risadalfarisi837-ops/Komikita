@@ -9,8 +9,8 @@ import { loadEquipped, saveEquipped } from '@/lib/lencana';
 import { getFirebase, getUser, pushSeasonScore } from '@/lib/leaderboard';
 
 const CORAL = '#FF6B6B';
-const CARD = '#2A2931';
-const MUTED = '#8F8D9B';
+const CARD = '#2E2D37';
+const MUTED = '#A9A7B8';
 const MAX_NAME = 50;
 
 const Back = () => (
@@ -158,7 +158,7 @@ export default function EditProfilPage() {
             <input
               value={name}
               onChange={(e) => setName(e.target.value.slice(0, MAX_NAME))}
-              style={{ width: '100%', boxSizing: 'border-box', background: '#2A2931', border: '1px solid rgba(255,255,255,.08)', borderRadius: 14, padding: '16px 18px', color: '#fff', fontSize: 22, fontWeight: 800, letterSpacing: -0.6, outline: 'none' }}
+              style={{ width: '100%', boxSizing: 'border-box', background: '#2E2D37', border: '1px solid rgba(255,255,255,.08)', borderRadius: 14, padding: '16px 18px', color: '#fff', fontSize: 22, fontWeight: 800, letterSpacing: -0.6, outline: 'none' }}
             />
             <div style={{ color: MUTED, fontSize: 17, fontWeight: 800, letterSpacing: -0.4, lineHeight: 1.3, marginTop: 8 }}>
               Tampil di komentar dan papan peringkat. {name.length} dari {MAX_NAME} karakter.
@@ -166,7 +166,7 @@ export default function EditProfilPage() {
 
             {/* Email */}
             <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: -0.7, margin: '22px 0 8px' }}>Email</div>
-            <div style={{ background: '#2A2931', border: '1px solid rgba(255,255,255,.08)', borderRadius: 14, padding: '16px 18px', color: MUTED, fontSize: 22, fontWeight: 800, letterSpacing: -0.6, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{email || '—'}</div>
+            <div style={{ background: '#2E2D37', border: '1px solid rgba(255,255,255,.08)', borderRadius: 14, padding: '16px 18px', color: MUTED, fontSize: 22, fontWeight: 800, letterSpacing: -0.6, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{email || '—'}</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: MUTED, fontSize: 18, fontWeight: 800, letterSpacing: -0.4, marginTop: 10 }}>
               <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={MUTED} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><rect x={5} y={11} width={14} height={9} rx={2} /><path d="M8 11V8a4 4 0 018 0v3" /></svg>
               Dari akun Google-mu

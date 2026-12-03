@@ -41,7 +41,7 @@ export const metadata: Metadata = {
   },
 };
 
-export const viewport: Viewport = { themeColor: '#1B1A20' };
+export const viewport: Viewport = { themeColor: '#1B1A20', width: 'device-width', initialScale: 1 };
 
 export default function RootLayout({children}: {children: React.ReactNode}) {
   return (
@@ -49,7 +49,7 @@ export default function RootLayout({children}: {children: React.ReactNode}) {
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Roboto:wght@400;500;700;900&family=Plus+Jakarta+Sans:wght@500;700;800&family=Bangers&family=Comic+Neue:wght@700;900&display=swap" />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Roboto:wght@400;500;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Bangers&family=Comic+Neue:wght@700;900&display=swap" />
       </head>
       <body className="font-sans bg-[#1B1A20] text-white flex flex-col min-h-screen items-center" suppressHydrationWarning>
         <div className="w-full max-w-md bg-[#1B1A20] relative shadow-sm overflow-x-hidden flex flex-col">

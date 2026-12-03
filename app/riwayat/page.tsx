@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useHistory, HistoryItem } from '@/lib/store';
 
-const BG = '#1B1A20', CARD = '#26252C', MUTED = '#8F8D9B', RED = '#E5252A', BLUE = '#2F6BFF';
+const BG = '#1B1A20', CARD = '#26252C', MUTED = '#A9A7B8', RED = '#E5252A', BLUE = '#2F6BFF';
 const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MEI', 'JUN', 'JUL', 'AGU', 'SEP', 'OKT', 'NOV', 'DES'];
 const MON_S = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 

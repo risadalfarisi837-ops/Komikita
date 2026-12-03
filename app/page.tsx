@@ -52,8 +52,8 @@ function getRating(desc: string): string | null {
 
 // ─── Warna & util ────────────────────────────────────────────────────────────
 const ACCENT = '#FF6B6B';
-const CARD = '#2A2931';
-const MUTED = '#8F8D9B';
+const CARD = '#2E2D37';
+const MUTED = '#A9A7B8';
 
 function typeLabel(item: any): string {
   const f = getFlag(item.title, item.type, item.flag);
@@ -356,7 +356,7 @@ function BoardAvatar({ row, size, ring, rank, crown }: { row: BoardRow; size: nu
   return (
     <div style={{ position: 'relative', width: size, height: size, flex: `0 0 ${size}px` }}>
       {crown && <svg aria-hidden width={size * 0.42} height={size * 0.3} viewBox="0 0 24 18" style={{ position: 'absolute', left: '50%', top: -size * 0.2, transform: 'translateX(-50%)', zIndex: 2 }}><path d="M1 5l5 4 6-8 6 8 5-4-2 12H3z" fill="#FFC53D" /></svg>}
-      <div style={{ width: '100%', height: '100%', borderRadius: '50%', border: `${Math.max(2, size * 0.07)}px solid ${ring}`, boxShadow: rank === 1 ? `0 0 14px ${ring}66` : 'none', overflow: 'hidden', background: '#2A2931', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: size * 0.36 }}>
+      <div style={{ width: '100%', height: '100%', borderRadius: '50%', border: `${Math.max(2, size * 0.07)}px solid ${ring}`, boxShadow: rank === 1 ? `0 0 14px ${ring}66` : 'none', overflow: 'hidden', background: '#2E2D37', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: size * 0.36 }}>
         {row.photo
           // eslint-disable-next-line @next/next/no-img-element
           ? <img decoding="async" src={row.photo} alt="" referrerPolicy="no-referrer" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -457,7 +457,7 @@ function BoardSlide({ theme, rows, onOpen, on = true }: { theme: BoardTheme; row
           {[r4, r5].map((r, i) => r ? (
             <div key={i} className="bs-in" style={{ animationDelay: `${0.34 + i * 0.1}s`, display: 'flex', alignItems: 'center', gap: 8, fontSize: cl ? u(32) : 13, fontWeight: cl ? 500 : 700, borderTop: i === 1 ? '1px solid rgba(255,255,255,.16)' : 0, paddingTop: i === 1 ? 4 : 0, textShadow: '0 1px 2px rgba(0,0,0,.35)' }}>
               <span style={{ width: 14, color: '#9AA6B2', fontWeight: 800 }}>{i + 4}</span>
-              {r.clan ? <EmblemDot k={r.clan.emblem} ring={CLAN_COLORS[((r.clan.color % CLAN_COLORS.length) + CLAN_COLORS.length) % CLAN_COLORS.length].light} size={cl ? u(44) : 20} /> : <div style={{ width: 22, height: 22, flex: '0 0 22px', borderRadius: '50%', overflow: 'hidden', background: '#2A2931', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 9, fontWeight: 800 }}>
+              {r.clan ? <EmblemDot k={r.clan.emblem} ring={CLAN_COLORS[((r.clan.color % CLAN_COLORS.length) + CLAN_COLORS.length) % CLAN_COLORS.length].light} size={cl ? u(44) : 20} /> : <div style={{ width: 22, height: 22, flex: '0 0 22px', borderRadius: '50%', overflow: 'hidden', background: '#2E2D37', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 9, fontWeight: 800 }}>
                 {r.photo
                   // eslint-disable-next-line @next/next/no-img-element
                   ? <img decoding="async" src={r.photo} alt="" referrerPolicy="no-referrer" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -530,7 +530,7 @@ function Hero({ onGlow }: { onGlow?: (id: string) => void }) {
     <>
     {/* Satu kotak banner: slide berikutnya tersembunyi sampai digeser (tidak ada potongan yang mengintip) */}
     <div style={{ padding: `${u(47)}px ${u(48)}px 0` }}>
-      {!ready && total === 0 && <div style={{ aspectRatio: '984 / 446', borderRadius: 20, background: 'linear-gradient(90deg,#2A2931 25%,#33323B 50%,#2A2931 75%)', backgroundSize: '200% 100%', animation: 'shimmer 1.5s infinite linear' }} />}
+      {!ready && total === 0 && <div style={{ aspectRatio: '984 / 446', borderRadius: 20, background: 'linear-gradient(90deg,#2E2D37 25%,#33323B 50%,#2E2D37 75%)', backgroundSize: '200% 100%', animation: 'shimmer 1.5s infinite linear' }} />}
       <div ref={ref} onScroll={onScroll} onTouchStart={() => { lastTouch.current = Date.now(); }} className="no-scrollbar" style={{ position: 'relative', display: 'flex', gap: 12, overflowX: 'auto', scrollSnapType: 'x mandatory', borderRadius: 20 }}>
         {boardSlides.map(({ t, rows }, i) => (
           <BoardSlide key={t.id} theme={t} rows={rows} on={i === active} onOpen={() => router.push(t.href)} />
@@ -802,7 +802,7 @@ function OriginSection({ all, origins }: { all: any[]; origins: { category: stri
 
 // ─── Skeleton ────────────────────────────────────────────────────────────────
 function SkeletonHome() {
-  const sh: React.CSSProperties = { background: 'linear-gradient(90deg,#2A2931 25%,#33323B 50%,#2A2931 75%)', backgroundSize: '200% 100%', animation: 'shimmer 1.5s infinite linear' };
+  const sh: React.CSSProperties = { background: 'linear-gradient(90deg,#2E2D37 25%,#33323B 50%,#2E2D37 75%)', backgroundSize: '200% 100%', animation: 'shimmer 1.5s infinite linear' };
   return (
     <div style={{ padding: '0 14px' }}>
       <div style={{ ...sh, height: 215, borderRadius: 28 }} />

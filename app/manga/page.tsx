@@ -99,7 +99,7 @@ function LevelBadge({ level }: { level: number }) {
   const isShimmer = rank.name === 'Diamond' || rank.name === 'Mythic';
   const shimmerBg = rank.name === 'Diamond'
     ? 'linear-gradient(90deg,#9ca3af,#06b6d4,#9ca3af)'
-    : 'linear-gradient(90deg,#2A2931,#2a2d35,#2A2931)';
+    : 'linear-gradient(90deg,#2E2D37,#2a2d35,#2E2D37)';
 
   return (
     <span
@@ -278,7 +278,7 @@ function ReviewsTab({ mangaUrl, mangaTitle }: { mangaUrl: string; mangaTitle: st
               className="flex-1 bg-transparent text-sm text-white outline-none placeholder-gray-600"
             />
             <button onClick={post} disabled={!text.trim() || posting}
-              className="w-8 h-8 rounded-xl bg-[#2A2931] flex items-center justify-center disabled:opacity-40 active:scale-95 transition-transform flex-shrink-0">
+              className="w-8 h-8 rounded-xl bg-[#2E2D37] flex items-center justify-center disabled:opacity-40 active:scale-95 transition-transform flex-shrink-0">
               {posting ? <Loader2 className="w-4 h-4 animate-spin text-white" /> : <Send className="w-4 h-4 text-white" />}
             </button>
           </div>
@@ -390,9 +390,9 @@ function MangaDetailContent() {
     <div className="px-6 py-20 text-center bg-[#1B1A20] min-h-screen">
       <p className="text-gray-400 mb-4">{error || 'Manga tidak ditemukan'}</p>
       {officialUrl && (
-        <a href={officialUrl} target="_blank" rel="noopener noreferrer" className="inline-block mr-2 px-6 py-2 bg-[#2A2931] text-white rounded-full">Buka situs resmi</a>
+        <a href={officialUrl} target="_blank" rel="noopener noreferrer" className="inline-block mr-2 px-6 py-2 bg-[#2E2D37] text-white rounded-full">Buka situs resmi</a>
       )}
-      <button onClick={() => router.back()} className="px-6 py-2 bg-[#2A2931] text-white rounded-full">Kembali</button>
+      <button onClick={() => router.back()} className="px-6 py-2 bg-[#2E2D37] text-white rounded-full">Kembali</button>
     </div>
   );
 
@@ -507,7 +507,7 @@ function MangaDetailContent() {
 
       {menuOpen && (
         <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)}>
-          <div className="absolute right-4 top-16 w-56 rounded-2xl bg-[#2A2931] border border-white/10 shadow-2xl overflow-hidden max-w-md" onClick={e => e.stopPropagation()}>
+          <div className="absolute right-4 top-16 w-56 rounded-2xl bg-[#2E2D37] border border-white/10 shadow-2xl overflow-hidden max-w-md" onClick={e => e.stopPropagation()}>
             <a href={url as string} target="_blank" rel="noopener noreferrer" className="block px-4 py-3.5 text-base font-bold">Buka di MangaDex</a>
           </div>
         </div>
@@ -517,7 +517,7 @@ function MangaDetailContent() {
         {/* Cover + judul */}
         <div className="flex items-center" style={{ gap: 16 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={detail.thumb} alt={detail.title} decoding="async" referrerPolicy="no-referrer" className="shrink-0 object-cover bg-[#2A2931]" style={{ width: 107, height: 161, borderRadius: 10 }} />
+          <img src={detail.thumb} alt={detail.title} decoding="async" referrerPolicy="no-referrer" className="shrink-0 object-cover bg-[#2E2D37]" style={{ width: 107, height: 161, borderRadius: 10 }} />
           <div className="min-w-0">
             <div className="flex flex-wrap" style={{ gap: 7, marginBottom: 9 }}>
               <span style={{ height: 20, padding: '0 8px', borderRadius: 6, background: '#000', fontSize: 12.5, fontWeight: 600, display: 'inline-flex', alignItems: 'center' }}>{detail.type || 'Manga'}</span>
@@ -599,7 +599,7 @@ function MangaDetailContent() {
             </div>
           </div>
           {searchOpen ? (
-            <input autoFocus value={chQuery} onChange={e => setChQuery(e.target.value)} placeholder="Cari nomor chapter..." className="w-full outline-none placeholder-white/30" style={{ marginTop: 8, borderRadius: 99, background: '#2A2931', padding: '10px 16px', fontSize: 14, fontWeight: 600 }} />
+            <input autoFocus value={chQuery} onChange={e => setChQuery(e.target.value)} placeholder="Cari nomor chapter..." className="w-full outline-none placeholder-white/30" style={{ marginTop: 8, borderRadius: 99, background: '#2E2D37', padding: '10px 16px', fontSize: 14, fontWeight: 600 }} />
           ) : (
             <p style={{ marginTop: 3, fontSize: 12.5, fontWeight: 400, color: MUTE }}>{newestFirst ? 'Terbaru dulu' : 'Terlama dulu'}{youAt ? ` · kamu di Ch. ${youAt}` : ''}</p>
           )}
@@ -616,7 +616,7 @@ function MangaDetailContent() {
             return (
               <Link key={ch.link} href={mangaHref(ch.link)} className="flex items-center" style={{ gap: 12, padding: '7px 0', opacity: isRead ? 0.55 : 1 }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={detail.thumb} alt="" referrerPolicy="no-referrer" loading="lazy" decoding="async" className="shrink-0 object-cover bg-[#2A2931]" style={{ width: 50, height: 50, borderRadius: 10, objectPosition: pos }} />
+                <img src={detail.thumb} alt="" referrerPolicy="no-referrer" loading="lazy" decoding="async" className="shrink-0 object-cover bg-[#2E2D37]" style={{ width: 50, height: 50, borderRadius: 10, objectPosition: pos }} />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center" style={{ gap: 6 }}>
                     <p className="truncate" style={{ fontSize: 15, lineHeight: '19px', fontWeight: 700 }}>{num ? `Ch. ${num}` : ch.title}</p>
@@ -635,7 +635,7 @@ function MangaDetailContent() {
       {commentsOpen && (
         <div className="fixed inset-0 z-50 flex flex-col justify-end">
           <div className="absolute inset-0 bg-black/60" onClick={() => setCommentsOpen(false)} />
-          <div className="relative bg-[#2A2931] rounded-t-3xl max-h-[85vh] w-full max-w-md mx-auto flex flex-col">
+          <div className="relative bg-[#2E2D37] rounded-t-3xl max-h-[85vh] w-full max-w-md mx-auto flex flex-col">
             <div className="flex items-center justify-between px-5 pt-5 pb-2 shrink-0">
               <h3 className="text-2xl font-extrabold">Komentar</h3>
               <button onClick={() => setCommentsOpen(false)} aria-label="Tutup" className="p-1"><X className="w-6 h-6" /></button>

@@ -47,7 +47,7 @@ function EmptyState({ tab }: { tab: Tab }) {
       </div>
       <p className="text-white font-bold">{cfg.title}</p>
       <p className="text-gray-500 text-sm mt-1">{cfg.desc}</p>
-      <Link href="/" className="mt-6 px-6 py-3 bg-[#2A2931] text-white font-bold text-sm rounded-full">Jelajahi Manga</Link>
+      <Link href="/" className="mt-6 px-6 py-3 bg-[#2E2D37] text-white font-bold text-sm rounded-full">Jelajahi Manga</Link>
     </div>
   );
 }
@@ -202,7 +202,7 @@ export default function HistoryPage() {
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
         <div style={{ minWidth: 0 }}>
           <h1 style={{ margin: 0, fontSize: 26, fontWeight: 800, letterSpacing: -1 }}>Koleksi</h1>
-          <div style={{ marginTop: 3, fontSize: 13, fontWeight: 500, color: '#8F8D9B' }}>{favViews.length} komik · {totalNew} chapter baru</div>
+          <div style={{ marginTop: 3, fontSize: 13, fontWeight: 500, color: '#A9A7B8' }}>{favViews.length} komik · {totalNew} chapter baru</div>
         </div>
         {favorites.length > 0 && (
           <button onClick={cycleSort} aria-label="Urutkan" style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 7, background: 'none', border: 0, color: '#B9B7C4', fontSize: 13, fontWeight: 500, padding: '8px 0 0' }}>
@@ -212,8 +212,8 @@ export default function HistoryPage() {
         )}
       </div>
 
-      <Link href="/unduhan" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginTop: 14, height: 36, padding: '0 16px', borderRadius: 99, background: '#2A2931', fontSize: 14, fontWeight: 700 }}>
-        <Download style={{ width: 16, height: 16 }} /> Unduhan{dlCount > 0 && <span style={{ color: '#8F8D9B', fontWeight: 600 }}>· {dlCount} chapter</span>}
+      <Link href="/unduhan" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginTop: 14, height: 36, padding: '0 16px', borderRadius: 99, background: '#2E2D37', fontSize: 14, fontWeight: 700 }}>
+        <Download style={{ width: 16, height: 16 }} /> Unduhan{dlCount > 0 && <span style={{ color: '#A9A7B8', fontWeight: 600 }}>· {dlCount} chapter</span>}
       </Link>
 
       {favorites.length === 0 ? (
@@ -239,7 +239,7 @@ export default function HistoryPage() {
           </div>
 
           {shownFavs.length === 0 ? (
-            <p style={{ textAlign: 'center', color: '#8F8D9B', fontSize: 14, padding: '60px 0' }}>Tidak ada hasil</p>
+            <p style={{ textAlign: 'center', color: '#A9A7B8', fontSize: 14, padding: '60px 0' }}>Tidak ada hasil</p>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '20px 9px' }}>
               {shownFavs.map(v => <PosterFav key={v.item.link} v={v} />)}

@@ -118,8 +118,10 @@ function abs(href: string | undefined, base = KOMIKCAST) {
 function imgOf($el: cheerio.Cheerio<any>) {
     const img = $el.find('img').first();
     if (!img.length) return '';
-    const srcset = (img.attr('srcset') || '').split(',')[0]?.trim().split(' ')[0];
-    return abs(img.attr('src') || img.attr('data-src') || img.attr('data-lazy-src') || srcset || '');
+    const cands = (img.attr('srcset') || '').split(',').map((x) => x.trim().split(/\s+/)).filter((x) => x[0]);
+    const best = cands.sort((a, b) => (parseFloat(b[1]) || 0) - (parseFloat(a[1]) || 0))[0];
+    const srcset = best?.[0];
+    return abs(srcset || img.attr('data-src') || img.attr('data-lazy-src') || img.attr('src') || '');
 }
 
 // Cari pembungkus satu kartu: naik dari link sampai induknya memuat >1 komik berbeda

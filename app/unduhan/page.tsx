@@ -80,7 +80,7 @@ export default function UnduhanPage() {
           <div className="w-16 h-16 rounded-2xl bg-[#1A1A1F] flex items-center justify-center mb-4 border border-white/5"><Download className="w-8 h-8 text-gray-600" /></div>
           <p className="text-white font-bold">Belum ada unduhan</p>
           <p className="text-gray-500 text-sm mt-1">Buka halaman manga, lalu tap ikon unduh untuk membaca tanpa internet.</p>
-          <Link href="/" className="mt-6 px-6 py-3 bg-[#2A2931] text-white font-bold text-sm rounded-full">Jelajahi Manga</Link>
+          <Link href="/" className="mt-6 px-6 py-3 bg-[#2E2D37] text-white font-bold text-sm rounded-full">Jelajahi Manga</Link>
         </div>
       )}
 

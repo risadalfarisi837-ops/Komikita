@@ -108,7 +108,7 @@ function BorderShopModal({
     >
       <div
         style={{
-          background: '#2A2931', borderRadius: '24px 24px 0 0',
+          background: '#2E2D37', borderRadius: '24px 24px 0 0',
           width: '100%', maxWidth: 480, maxHeight: '85vh',
           display: 'flex', flexDirection: 'column',
           border: '1px solid rgba(255,255,255,0.06)',
@@ -139,7 +139,7 @@ function BorderShopModal({
             <button
               onClick={() => { setPreview(''); onEquip(''); }}
               style={{
-                background: !preview ? '#2A2931' : 'rgba(255,255,255,0.07)',
+                background: !preview ? '#2E2D37' : 'rgba(255,255,255,0.07)',
                 border: 'none', borderRadius: 20, padding: '6px 14px',
                 color: '#fff', fontWeight: 800, fontSize: 11, cursor: 'pointer',
               }}
@@ -149,7 +149,7 @@ function BorderShopModal({
             {preview && (
               <button
                 onClick={() => onEquip(preview)}
-                style={{ background: '#2A2931', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 20, padding: '6px 14px', color: '#fff', fontWeight: 800, fontSize: 11, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
+                style={{ background: '#2E2D37', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 20, padding: '6px 14px', color: '#fff', fontWeight: 800, fontSize: 11, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
               >
                 <Check size={12} /> Pakai Ini
               </button>
@@ -232,7 +232,7 @@ function BorderShopModal({
                       onClick={() => setConfirm({ key, harga: item.harga })}
                       disabled={!canAfford}
                       style={{
-                        background: canAfford ? '#2A2931' : '#2a2d36',
+                        background: canAfford ? '#2E2D37' : '#2a2d36',
                         color: canAfford ? '#fff' : '#555',
                         border: 'none', borderRadius: 20, padding: '8px 16px',
                         fontSize: 12, fontWeight: 800, cursor: canAfford ? 'pointer' : 'not-allowed',
@@ -259,7 +259,7 @@ function BorderShopModal({
         >
           <div
             onClick={e => e.stopPropagation()}
-            style={{ background: '#2A2931', borderRadius: 24, padding: '28px 24px', width: 300, textAlign: 'center', border: '1px solid rgba(255,255,255,0.08)' }}
+            style={{ background: '#2E2D37', borderRadius: 24, padding: '28px 24px', width: 300, textAlign: 'center', border: '1px solid rgba(255,255,255,0.08)' }}
           >
             <p style={{ color: '#fff', fontWeight: 900, fontSize: 16, marginBottom: 8 }}>Konfirmasi Pembelian</p>
             <p style={{ color: '#aaa', fontSize: 13, marginBottom: 6 }}>{BORDER_CATALOG[confirm.key]?.nama}</p>
@@ -270,7 +270,7 @@ function BorderShopModal({
                 Batal
               </button>
               <button onClick={() => { onBuy(confirm.key, confirm.harga); setConfirm(null); setTab('owned'); setPreview(confirm.key); }}
-                style={{ flex: 1, background: '#2A2931', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 14, padding: '12px 0', color: '#fff', fontWeight: 800, cursor: 'pointer' }}>
+                style={{ flex: 1, background: '#2E2D37', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 14, padding: '12px 0', color: '#fff', fontWeight: 800, cursor: 'pointer' }}>
                 Beli!
               </button>
             </div>

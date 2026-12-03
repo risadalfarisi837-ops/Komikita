@@ -318,7 +318,7 @@ function SearchContent() {
                     <button onClick={goBack} aria-label="Kembali" className="w-10 h-10 flex items-center justify-center shrink-0">
                         <ArrowLeft className="w-6 h-6 text-white" />
                     </button>
-                    <div className="flex-1 flex items-center gap-2 bg-[#2A2931] rounded-full px-4 py-3">
+                    <div className="flex-1 flex items-center gap-2 bg-[#2E2D37] rounded-full px-4 py-3">
                         <Search className="w-5 h-5 text-gray-400 shrink-0" />
                         <input
                             ref={inputRef}
@@ -355,9 +355,9 @@ function SearchContent() {
                 {/* Active filter chips */}
                 {hasFilter && (
                     <div className="flex items-center gap-2 flex-wrap">
-                        {appliedGenre && <span className="px-3 py-1 rounded-full bg-[#2A2931]/20 border border-white/20/30 text-xs text-gray-400 font-semibold">{appliedGenre}</span>}
-                        {appliedFormat && <span className="px-3 py-1 rounded-full bg-[#2A2931]/20 border border-white/20/30 text-xs text-gray-400 font-semibold">{appliedFormat}</span>}
-                        {appliedStatus && <span className="px-3 py-1 rounded-full bg-[#2A2931]/20 border border-white/20/30 text-xs text-gray-400 font-semibold">{appliedStatus}</span>}
+                        {appliedGenre && <span className="px-3 py-1 rounded-full bg-[#2E2D37]/20 border border-white/20/30 text-xs text-gray-400 font-semibold">{appliedGenre}</span>}
+                        {appliedFormat && <span className="px-3 py-1 rounded-full bg-[#2E2D37]/20 border border-white/20/30 text-xs text-gray-400 font-semibold">{appliedFormat}</span>}
+                        {appliedStatus && <span className="px-3 py-1 rounded-full bg-[#2E2D37]/20 border border-white/20/30 text-xs text-gray-400 font-semibold">{appliedStatus}</span>}
                         <button onClick={() => { setAppliedGenre(null); setAppliedFormat(null); setAppliedStatus(null); setPendingGenre(null); setPendingFormat(null); setPendingStatus(null); }} className="text-xs text-gray-500 underline">Reset</button>
                     </div>
                 )}
@@ -404,7 +404,7 @@ function SearchContent() {
                         <h3 className="text-base font-bold text-[#8F94A3] mt-6 mb-3">Jelajahi saja</h3>
                         <div className="flex flex-wrap gap-3">
                             {['Manhwa', 'Manhua', 'Manga', 'Tamat'].map(c => (
-                                <button key={c} onClick={() => pickChip(c)} className="px-5 py-2.5 rounded-full bg-[#2A2931] border border-white/10 text-white font-bold">{c}</button>
+                                <button key={c} onClick={() => pickChip(c)} className="px-5 py-2.5 rounded-full bg-[#2E2D37] border border-white/10 text-white font-bold">{c}</button>
                             ))}
                         </div>
                     </div>
@@ -425,7 +425,7 @@ function SearchContent() {
                         <p className="text-xs text-[#8F94A3]">Periksa koneksi internet kamu</p>
                         <button
                             onClick={() => fetchResults(activeQuery, appliedGenre, appliedFormat, appliedStatus, 1, false)}
-                            className="mt-2 px-5 py-2 rounded-xl bg-[#2A2931] border border-white/10 text-sm text-white font-semibold"
+                            className="mt-2 px-5 py-2 rounded-xl bg-[#2E2D37] border border-white/10 text-sm text-white font-semibold"
                         >
                             Coba lagi
                         </button>
@@ -440,7 +440,7 @@ function SearchContent() {
                             return (
                                 <Link key={i} href={`/manga?url=${encodeURIComponent(item.link)}`}>
                                     <div className="flex flex-col gap-1.5">
-                                        <div className="relative w-full aspect-[2/3] rounded-xl overflow-hidden bg-[#2A2931]">
+                                        <div className="relative w-full aspect-[2/3] rounded-xl overflow-hidden bg-[#2E2D37]">
                                             {item.thumb ? (
                                                 // eslint-disable-next-line @next/next/no-img-element
                                                 <img src={item.thumb} alt={item.title} className="w-full h-full object-cover" loading="lazy" decoding="async" referrerPolicy="no-referrer" />
@@ -486,7 +486,7 @@ function SearchContent() {
                 <div className="fixed inset-0 z-50" onClick={() => setShowSheet(false)}>
                     <div className="absolute inset-0 bg-black/50" />
                     <div
-                        className="absolute bottom-0 left-0 right-0 max-w-md mx-auto bg-[#2A2931] rounded-t-2xl max-h-[85vh] overflow-y-auto"
+                        className="absolute bottom-0 left-0 right-0 max-w-md mx-auto bg-[#2E2D37] rounded-t-2xl max-h-[85vh] overflow-y-auto"
                         onClick={e => e.stopPropagation()}
                     >
                         <div className="flex justify-center pt-3 pb-1">

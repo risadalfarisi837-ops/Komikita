@@ -24,7 +24,7 @@ function MangaCardInner({ title, link, thumb, desc, score, flag, chapterCount }:
 
   return (
     <Link href={`/manga?url=${encodeURIComponent(link)}`} className="group flex flex-col w-full flex-shrink-0 snap-start relative">
-      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-3xl bg-[#2A2931] shadow-sm">
+      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-3xl bg-[#2E2D37] shadow-sm">
         <Image
           src={thumb}
           alt={title}
@@ -38,7 +38,7 @@ function MangaCardInner({ title, link, thumb, desc, score, flag, chapterCount }:
         {/* Bendera negara */}
         <div className="absolute top-2 left-2 z-10 text-base leading-none">{displayFlag}</div>
 
-        <div className="absolute inset-x-2 bottom-2 bg-[#2A2931]/92 rounded-2xl p-2.5 border border-white/5">
+        <div className="absolute inset-x-2 bottom-2 bg-[#2E2D37]/92 rounded-2xl p-2.5 border border-white/5">
           <ScrollingTitle text={title} className="font-bold text-white text-sm" />
           {/* Rating + Chapter count */}
           <div className="flex items-center justify-between mt-1 gap-1">

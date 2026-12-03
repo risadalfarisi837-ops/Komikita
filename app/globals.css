@@ -2,14 +2,15 @@
 
 :root {
   --bg: #1B1A20;
-  --card: #2A2931;
+  --card: #2E2D37;
   --nav: #212027;
   --accent: #FF6B6B;
-  --muted: #8F8D9B;
+  --muted: #A9A7B8;
 }
-body { font-family: "Plus Jakarta Sans", system-ui, sans-serif; letter-spacing: -0.2px; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+body { font-family: "Plus Jakarta Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html { -webkit-tap-highlight-color: transparent; }
 img, video { image-rendering: auto; }
+img { image-rendering: -webkit-optimize-contrast; image-rendering: high-quality; }
 .no-scrollbar { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }

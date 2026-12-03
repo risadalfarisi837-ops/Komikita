@@ -18,7 +18,7 @@ import WallpaperBg from '@/components/WallpaperBg';
 import { WALLPAPER_CATALOG } from '@/lib/wallpapers';
 
 const CORAL = '#FF6B6B';
-const MUTED = '#8F8D9B';
+const MUTED = '#A9A7B8';
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const fmtDate = (t: number) => { const d = new Date(t); return `${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}`; };
 
@@ -35,7 +35,7 @@ function Avatar({ src, size, gold }: { src?: string; size: number; gold?: boolea
   return (
     <span style={{ position: 'relative', display: 'inline-flex', flex: `0 0 ${size}px`, width: size, height: size, borderRadius: '50%', padding: gold ? 2 : 0, background: gold ? 'linear-gradient(135deg,#F5C84B,#B8860B)' : 'transparent', boxSizing: 'border-box' }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src || `https://placehold.co/${size}/2A2931/fff?text=?`} alt="" referrerPolicy="no-referrer" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', background: '#2A2931', border: gold ? '2px solid #1B1A20' : 0, boxSizing: 'border-box' }} />
+      <img src={src || `https://placehold.co/${size}/2A2931/fff?text=?`} alt="" referrerPolicy="no-referrer" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', background: '#2E2D37', border: gold ? '2px solid #1B1A20' : 0, boxSizing: 'border-box' }} />
     </span>
   );
 }

@@ -24,7 +24,7 @@ import GiveawayClaimFx from '@/components/GiveawayClaimFx';
 
 const BG = '#1B1A20';
 const BUBBLE = '#26252C';
-const MUTED = '#8F8D9B';
+const MUTED = '#A9A7B8';
 const BLUE = '#1D9BF0';
 const MAX = 255;
 const SEEN_KEY = 'komikita:chatSeen';
@@ -59,7 +59,7 @@ function Avatar({ src, ring, size = 38 }: { src?: string; ring: string; size?: n
   return (
     <span style={{ display: 'inline-flex', flex: `0 0 ${size}px`, width: size, height: size, borderRadius: '50%', padding: 2, boxSizing: 'border-box', background: ring }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src || `https://placehold.co/${size}/2A2931/fff?text=?`} alt="" referrerPolicy="no-referrer" loading="lazy" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', background: '#2A2931', border: `2px solid ${BG}`, boxSizing: 'border-box', display: 'block' }} />
+      <img src={src || `https://placehold.co/${size}/2A2931/fff?text=?`} alt="" referrerPolicy="no-referrer" loading="lazy" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', background: '#2E2D37', border: `2px solid ${BG}`, boxSizing: 'border-box', display: 'block' }} />
     </span>
   );
 }
@@ -368,7 +368,7 @@ export default function ChatGlobalPage() {
               return (
                 <button key={d.uid} onClick={() => router.push(`/chat/dm?uid=${d.uid}`)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, background: 'none', border: 0, color: '#fff', textAlign: 'left', padding: '10px 6px' }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={i.foto || 'https://placehold.co/50/2A2931/fff?text=?'} alt="" referrerPolicy="no-referrer" style={{ width: 50, height: 50, borderRadius: '50%', objectFit: 'cover', background: '#2A2931', flex: '0 0 50px' }} />
+                  <img src={i.foto || 'https://placehold.co/50/2A2931/fff?text=?'} alt="" referrerPolicy="no-referrer" style={{ width: 50, height: 50, borderRadius: '50%', objectFit: 'cover', background: '#2E2D37', flex: '0 0 50px' }} />
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span style={{ display: 'block', fontSize: 15.5, fontWeight: 800, letterSpacing: -0.4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{i.nama}</span>
                     <span style={{ display: 'block', fontSize: 13.5, fontWeight: d.unread ? 700 : 500, color: d.unread ? '#fff' : MUTED, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{me && d.from === me.uid ? 'Kamu: ' : ''}{d.teks}</span>
