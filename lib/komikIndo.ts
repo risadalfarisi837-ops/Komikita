@@ -3,8 +3,8 @@
 
 import * as cheerio from 'cheerio';
 
-const KOMIKCAST = 'https://komikcast.lol';
-const KIRYUU    = 'https://kiryuu.id';
+const KOMIKCAST = (process.env.KOMIKCAST_URL || 'https://komikcast.app').replace(/\/+$/, '');
+const KIRYUU    = (process.env.KIRYUU_URL || 'https://kiryuu.io').replace(/\/+$/, '');
 
 // Header agar tidak diblokir
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36';
