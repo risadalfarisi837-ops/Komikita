@@ -215,7 +215,7 @@ export class FishingEngine {
     if (this.phase === 'reel') {
       this.holding = down;
       // tap-tap: tiap sentuhan memberi dorongan ke zona hijau (tahan juga tetap bisa). 'Terbalik!' membalik arah dorongan.
-      if (down) { const inv = !!(this.reel.gm && this.reel.gm.invert > 0); this.reel.zoneV = clamp(this.reel.zoneV + (inv ? -70 : 70), -85, 85); }
+      if (down) { const inv = !!(this.reel.gm && this.reel.gm.invert > 0); this.reel.zoneV = clamp(this.reel.zoneV + (inv ? -24 : 24), -42, 42); }
       return;
     }
     if (this.phase === 'idle') {
@@ -647,7 +647,7 @@ export class FishingEngine {
     if (gm.shrink > 0) gm.shrink -= dt;
     if (gm.fog > 0) gm.fog -= dt;
     if (gm.twin > 0) gm.twin -= dt;
-    if (gm.wave > 0) { gm.wave -= dt; r.zoneV = clamp(r.zoneV + Math.sin(r.time * 7) * 150 * dt, -85, 85); } // ombak mendorong zona
+    if (gm.wave > 0) { gm.wave -= dt; r.zoneV = clamp(r.zoneV + Math.sin(r.time * 7) * 80 * dt, -42, 42); } // ombak mendorong zona
     if (gm.shake > 0) {
       gm.shake -= dt;
       r.fishPos = clamp(r.fishPos + (Math.sin(r.time * 30) - Math.sin((r.time - dt) * 30)) * 6, 0, 100); // bergetar tanpa melenceng
@@ -697,7 +697,7 @@ export class FishingEngine {
       if (gm.t <= 0) {
         if (!gm.fake) {
           gm.slot = gm.toSlot;
-          r.zoneV = clamp(r.zoneV + (Math.random() < 0.5 ? -1 : 1) * 55, -85, 85); // bar pindah = zona ikut tersentak
+          r.zoneV = clamp(r.zoneV + (Math.random() < 0.5 ? -1 : 1) * 30, -42, 42); // bar pindah = zona ikut tersentak
         }
         gm.mode = 'idle';
         if (gm.fake) this.gmSay(gm, 'Tipuan!', 0.6); else this.gmSay(gm, 'Ikuti', 0);
@@ -915,7 +915,7 @@ export class FishingEngine {
     r.fishPos += Math.sign(dp) * Math.min(Math.abs(dp), 34 * r.diff * spd * (r.gm && r.gm.burst > 0 ? (spd < 1 ? 1.5 : 1.9) : 1) * dt);
 
     // zona hijau: tahan = naik, lepas = turun
-    r.zoneV = clamp(r.zoneV + ((this.holding !== !!(r.gm && r.gm.invert > 0)) ? 230 : -190) * dt, -85, 85); // 'Terbalik!' membalik tombol
+    r.zoneV = clamp(r.zoneV + ((this.holding !== !!(r.gm && r.gm.invert > 0)) ? 95 : -85) * dt, -42, 42); // 'Terbalik!' membalik tombol
     r.zone += r.zoneV * dt;
     const maxZone = 100 - r.zoneH;
     if (r.zone < 0) { r.zone = 0; r.zoneV = Math.abs(r.zoneV) * 0.25; }
