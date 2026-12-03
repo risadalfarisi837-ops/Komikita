@@ -11,6 +11,10 @@ const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/
 const HEADERS = { 'User-Agent': UA, 'Accept-Language': 'id-ID,id;q=0.9' };
 
 async function get(url: string): Promise<string> {
+    const host = new URL(url).hostname;
+    if (!/(^|\.)(komikcast|kiryuu)\./.test(host)) {
+        throw new Error('Komik ini berasal dari sumber lama (MangaDex) dan sudah tidak tersedia. Hapus dari favorit/riwayat lalu cari ulang.');
+    }
     const res = await fetch(url, { headers: HEADERS, cache: 'no-store' });
     if (!res.ok) throw new Error(`Gagal mengambil ${url} (${res.status})`);
     return res.text();
@@ -233,7 +237,9 @@ export async function kiryuuChapter(url: string) {
 // ─── UNIFIED API (dipanggil dari routes) ─────────────────────────────────────
 
 function sourceOf(url: string): 'kiryuu' | 'komikcast' {
-    return url.includes('kiryuu') ? 'kiryuu' : 'komikcast';
+    if (url.includes('kiryuu')) return 'kiryuu';
+    if (url.includes('komikcast')) return 'komikcast';
+    throw new Error('Komik ini berasal dari sumber lama (MangaDex) dan sudah tidak tersedia. Hapus dari favorit/riwayat lalu cari ulang.');
 }
 
 export async function homeCategories() {
