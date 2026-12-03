@@ -122,6 +122,8 @@ export class FishingEngine {
   private tierLuck() { return [0, 0.1, 0.25][this.castTier] || 0; }
   private waitT = 0;
   private biteT = 0;
+  private biteMax = 0;   // lama jendela gigitan saat ikan menyambar (untuk Perfect Hook)
+  private perfStreak = 0; // beruntun Perfect Hook
   private fish: Catch | null = null;
   private holding = false;
   private reel: Reel = { fishPos: 50, fishTarget: 50, tNext: 0, zone: 30, zoneV: 0, zoneH: 28, prog: 30, time: 0, diff: 1 };
@@ -360,7 +362,7 @@ export class FishingEngine {
       if (!this.findTarget()) { this.setAuto(false); this.ev.onToast?.('Auto berhenti: hadapkan karakter ke air dulu'); return; }
       this.tryCast();
     } else if (ph === 'bite') {
-      if (this.autoT >= 0.12) this.hook();
+      if (this.autoT >= 0.12) this.hook(true);
     } else if (ph === 'reel') {
       // Bang-bang controller: bandingkan posisi berhenti zona (kalau direm sekarang) dengan posisi ikan.
       const r = this.reel;
@@ -564,8 +566,10 @@ export class FishingEngine {
     this.setPhase('cast');
   }
 
-  private hook() {
+  private hook(auto = false) {
     if (!this.fish) return;
+    // Perfect Hook: tarik tepat di 0,4 detik pertama setelah ikan menyambar (auto-mancing tidak dapat)
+    const perfect = !auto && this.biteMax - this.biteT <= 0.4;
     const e = this.easeEff();
     const diff = Math.max(0.8, RARITY[this.fish.species.rarity].diff * (1 - 0.18 * e));
     this.reel = {
@@ -578,6 +582,12 @@ export class FishingEngine {
     const k = gk[this.fish.species.rarity];
     if (k) this.reel.gm = { k, mode: 'idle', t: 0, next: 2.4 / k, slot: 0, toSlot: 0, fx: 0, name: '', fake: false, pend: '', burst: 0, shake: 0, invert: 0, shrink: 0, fog: 0, wave: 0, twin: 0, msg: 'Siap!', msgT: 1.1, msgAge: 0, flash: 0, line: 0, zh0: this.reel.zoneH };
     this.pullK = 0;
+    if (perfect) {
+      this.perfStreak++;
+      this.reel.prog = Math.min(80, this.reel.prog + 15 + Math.min(this.perfStreak - 1, 3) * 4); // bekal progres + bonus beruntun
+      if (this.target) this.splash(this.target.wx, this.target.wy, 12);
+      this.ev.onToast?.(this.perfStreak > 1 ? 'PERFECT HOOK x' + this.perfStreak + '!' : 'PERFECT HOOK!');
+    } else this.perfStreak = 0;
     if (this.reel.gm) { this.reel.prog = 15; this.reel.zoneH *= 0.72; this.reel.gm.zh0 = this.reel.zoneH; } // mulai dari bawah & zona hijau lebih sempit (menantang)
     this.holding = true;
     this.setPhase('reel');
@@ -683,6 +693,7 @@ export class FishingEngine {
   }
 
   private escape(msg: string) {
+    this.perfStreak = 0;
     if (this.target) this.splash(this.target.wx, this.target.wy, 10);
     this.ev.onToast?.(msg);
     this.target = null;
@@ -810,6 +821,7 @@ export class FishingEngine {
         this.fish = rolled;
         this.fishMut = rollMutation(this.getWeather(), this.luck + this.tierLuck() + this.skill.mut, Math.random);
         this.biteT = 1.5 + 0.9 * this.easeEff();
+        this.biteMax = this.biteT;
         this.ripples.push({ x: this.target.wx, y: this.target.wy, t: 0 });
         this.splash(this.target.wx, this.target.wy, 6);
         this.setPhase('bite');
@@ -1171,7 +1183,16 @@ export class FishingEngine {
     }
     if (ph === 'bite') {
       drawBubbleAlert(ctx, this.px, this.py - 35, t);
-      if (tg) { drawRipple(ctx, tg.wx, tg.wy, (t * 1.6) % 1); drawStarPop(ctx, tg.wx, tg.wy - 11, t); }
+      if (tg) {
+        drawRipple(ctx, tg.wx, tg.wy, (t * 1.6) % 1); drawStarPop(ctx, tg.wx, tg.wy - 11, t);
+        // cincin emas mengecil = jendela Perfect Hook (tarik sebelum cincin habis)
+        const el = this.biteMax - this.biteT;
+        if (el < 0.4) {
+          ctx.strokeStyle = 'rgba(255,214,90,0.95)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.arc(tg.wx, tg.wy, 3 + (1 - el / 0.4) * 13, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
     }
 
     // ikan melompat ke tangan
