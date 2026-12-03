@@ -42,7 +42,7 @@ type Theme = { id: BoardId; title: string; accent: string; accentText: string; c
 const THEMES: Record<BoardId, Theme> = {
   reader: { id: 'reader', title: 'Top Pembaca', accent: '#35D6EE', accentText: '#062B33', cardBg: 'linear-gradient(180deg,#17566A 0%,#10394A 45%,#0C2531 100%)', cardBorder: '#2A8197', rowRing: 'linear-gradient(135deg,#FF6B8E,#C13584)', rowGlow: 'rgba(255,92,154,.45)' },
   premium: { id: 'premium', title: 'Top Premium', accent: '#F5C451', accentText: '#2A2208', cardBg: 'linear-gradient(180deg,#6B5420 0%,#443515 45%,#261D0C 100%)', cardBorder: '#9A7B2E', rowRing: 'linear-gradient(135deg,#FFD66B,#B8860B)', rowGlow: 'rgba(245,196,81,.4)' },
-  giveaway: { id: 'giveaway', title: 'Top Giveaway', accent: '#FFB93B', accentText: '#2A1A02', cardBg: 'linear-gradient(180deg,#7A5420 0%,#4D3515 45%,#2C1E0C 100%)', cardBorder: '#9A7B2E', rowRing: 'linear-gradient(135deg,#FFD66B,#C98F12)', rowGlow: 'rgba(255,185,59,.45)' },
+  giveaway: { id: 'giveaway', title: 'Top Giveaway', accent: '#FFD23F', accentText: '#2A1A02', cardBg: 'radial-gradient(120% 70% at 88% 0%, rgba(255,79,216,.55) 0%, rgba(255,79,216,0) 60%), radial-gradient(90% 60% at 0% 100%, rgba(70,130,255,.5) 0%, rgba(70,130,255,0) 65%), linear-gradient(180deg,#4B1FA8 0%,#2C1370 48%,#150A3A 100%)', cardBorder: '#B65CFF', rowRing: 'linear-gradient(135deg,#FFE27A,#FF4FD8,#7C5CFF)', rowGlow: 'rgba(214,92,255,.6)' },
 };
 const CHIPS: { k: Chip; label: string }[] = [
   { k: 'premium', label: 'Premium' },
