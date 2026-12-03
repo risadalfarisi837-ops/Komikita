@@ -23,6 +23,7 @@ import { GAYA_DUP_REFUND, GAYA_PRICE, rollGaya, sanitizeGaya } from '@/lib/gayaG
 import type { GayaDrop } from '@/lib/gayaGacha';
 import type { QrOrder, TopUpPoll } from '@/lib/topupPacks';
 import { FREE_BAIT, dayKey, sanitizePromoBought } from '@/lib/promoPacks';
+import { DAILY_GEMS } from '@/components/fishing/DailyGift';
 import { nameRoleOf } from '@/lib/premium';
 import { canUpgradeSkill, sanitizeSkills, skillBonus } from '@/lib/fishingSkills';
 import type { SkillLv } from '@/lib/fishingSkills';
@@ -55,6 +56,7 @@ export default function MancingPage() {
   const [caught, setCaught] = useState<Record<string, number>>({}); // Buku Koleksi
   const [best, setBest] = useState<Record<string, number>>({});
   const [bookClaimed, setBookClaimed] = useState(false);
+  const [daily, setDaily] = useState<{ day: string; streak: number }>({ day: '', streak: 0 }); // Hadiah Harian
   const bookRef = useRef(false);
   const [natal, setNatal] = useState<{ owned: string[]; pity: number }>({ owned: [], pity: 0 }); // Gacha Natal: item unik dimiliki + pity
   const natalRef = useRef<{ owned: string[]; pity: number }>({ owned: [], pity: 0 });
@@ -163,6 +165,7 @@ export default function MancingPage() {
           for (const [k, n] of Object.entries(rb)) if (SPECIES_BY_ID[k] && typeof n === 'number' && n > 0) bs[k] = n;
           for (const it of sanitizeBag(v.fishing?.bag)) { cg[it.s] = Math.max(cg[it.s] || 0, 1); bs[it.s] = Math.max(bs[it.s] || 0, it.w); }
           setCaught(cg); setBest(bs);
+          { const dd = v.fishing?.daily; setDaily({ day: typeof dd?.day === 'string' ? dd.day : '', streak: typeof dd?.streak === 'number' && dd.streak > 0 ? Math.min(9999, Math.floor(dd.streak)) : 0 }); }
           bookRef.current = !!v.fishing?.bookClaimed?.kolam;
           setBookClaimed(bookRef.current);
         } catch { /* tetap bisa main tanpa data tersimpan */ }
@@ -222,6 +225,29 @@ export default function MancingPage() {
       if (typeof rg?.snapshot?.val() === 'number') setGems(rg.snapshot.val());
       return true;
     } catch { warn('Hadiah koleksi belum tersimpan'); return false; }
+  }, [warn]);
+
+  // Hadiah Harian: klaim sekali per hari (catatan hari dicatat dulu lewat transaksi, baru Gems masuk). Hari terlewat = streak mulai lagi dari 1.
+  const onClaimDaily = useCallback(async (): Promise<boolean> => {
+    if (!uid.current || !fb.current) return false;
+    const u = fb.current.db.ref('users/' + uid.current);
+    const today = dayKey();
+    const yest = dayKey(Date.now() - 86400000);
+    try {
+      const res = await u.child('fishing/daily').transaction((c: any) => {
+        const d = c && typeof c === 'object' ? c : {};
+        if (d.day === today) return undefined;
+        const st = d.day === yest && typeof d.streak === 'number' && d.streak > 0 ? Math.min(9998, Math.floor(d.streak)) + 1 : 1;
+        return { day: today, streak: st };
+      });
+      if (!res?.committed) return false;
+      const nv = res.snapshot.val();
+      const st = typeof nv?.streak === 'number' ? nv.streak : 1;
+      setDaily({ day: today, streak: st });
+      const rg = await u.child('gems').transaction((c: any) => (typeof c === 'number' ? c : 0) + DAILY_GEMS[(st - 1) % 7]);
+      if (typeof rg?.snapshot?.val() === 'number') setGems(rg.snapshot.val());
+      return true;
+    } catch { warn('Hadiah harian belum tersimpan'); return false; }
   }, [warn]);
 
   // Lemari: simpan gaya karakter ke akun
@@ -794,7 +820,7 @@ export default function MancingPage() {
         name={name} photo={photo} crystal={crystal} gems={gems} onTopUp={onTopUp} onTopUpPoll={onTopUpPoll} onTopUpPaid={refreshWallet} onPromoPaid={refreshWallet} freeBaitClaimed={freeBaitDay !== dayKey()} baits={baits} onClaimBait={onClaimBait} promoBought={promoBought} onOpenLimited={onOpenLimited} limitedPity={limited.pity} onOpenRodBanner={onOpenRodBanner} rodBannerPity={rodBannerPity} onOpenNatal={onOpenNatal} natalPity={natal.pity} natalOwned={natal.owned} onOpenGaya={onOpenGaya} gayaPity={gaya.pity} gayaOwned={gaya.owned} limitedOwned={limited.owned} xp={xp} bag={bag}
         rods={rods} equippedRod={equippedRod} rodLv={rodLv} onUpgradeRod={onUpgradeRod} skills={skills} onSkillUp={onSkillUp} onSkillReset={onSkillReset} dev={isDev} gift={isTeman} role={nameRole} onDevGive={onDevGive} onDevPity={onDevPity}
         onCatch={onCatch} onSetXp={onSetXp} outfit={outfit} onSaveOutfit={onSaveOutfit} onSell={onSell} tank={tank} onTankMove={onTankMove} onBuyRod={onBuyRod} onBuyBait={onBuyBait} onUseBait={onUseBait} onEquipRod={onEquipRod} onGacha={onGacha}
-        room={room} pity={pity} caught={caught} best={best} bookClaimed={bookClaimed} onClaimBook={onClaimBook} starterClaimed={starter} onClaimStarter={onClaimStarter}
+        room={room} pity={pity} caught={caught} best={best} bookClaimed={bookClaimed} onClaimBook={onClaimBook} daily={daily} onClaimDaily={onClaimDaily} starterClaimed={starter} onClaimStarter={onClaimStarter}
         onExit={() => router.push('/komikstore')}
       />
       {entering && <FishLoading pct={enterPct} label={LABELS[4]} tips sub={room === MAIN_ROOM ? 'Pulau Pemula' : islandName(room || MAIN_ROOM)} />}

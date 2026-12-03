@@ -36,6 +36,7 @@ import { cleanNameRole } from '@/lib/premium';
 import { MAIN_ROOM, islandName } from '@/lib/fishingIslands';
 import { getFirebase } from '@/lib/firebase-client';
 import ShopScreen, { CrystalIcon, PermataIcon } from './Shop';
+import DailyGift from './DailyGift';
 import SellFish from './SellFish';
 import LimitedSpin from './LimitedSpin';
 import { ROD_BANNER_POOL } from '@/lib/rodGacha';
@@ -109,6 +110,8 @@ interface Props {
   onPromoPaid?: () => void;
   tank?: BagItem[]; // ikan di akuarium Rumahku
   onTankMove?: (act: 'put' | 'take', id: string) => Promise<'ok' | 'penuh' | 'gagal'>;
+  daily?: { day: string; streak: number }; // Hadiah Harian: hari terakhir klaim + hari beruntun
+  onClaimDaily?: () => Promise<boolean>;
   onExit: () => void;
   room?: string; // kode pulau dari lobi (kosong = pulau utama)
   dev?: boolean; // role Developer: buka Dev Tools (auto fishing dll)
@@ -420,6 +423,7 @@ export default function FishingGame(props: Props) {
   const [profileView, setProfileView] = useState<'profil' | 'lemari'>('profil');
   const [bookOpen, setBookOpen] = useState(false);
   const [skillOpen, setSkillOpen] = useState(false);
+  const [giftOpen, setGiftOpen] = useState(false);
   const [upgrading, setUpgrading] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
@@ -1052,7 +1056,7 @@ export default function FishingGame(props: Props) {
         const soon = () => say('Fitur ini segera hadir');
         const items: { k: string; icon: string; label: string; act: () => void }[] = [
           { k: 'rumahku', icon: 'rumahku', label: 'Akuarium', act: () => setRumahku({ owner: null }) },
-          { k: 'hadiah', icon: 'hadiah', label: 'Hadiah', act: () => say('Belum ada hadiah hari ini 🎁') },
+          { k: 'hadiah', icon: 'hadiah', label: 'Hadiah', act: () => setGiftOpen(true) },
           { k: 'buku', icon: 'buku', label: 'Buku', act: () => setBookOpen(true) },
           { k: 'peringkat', icon: 'peringkat', label: 'Peringkat', act: () => setRankOpen(true) },
           { k: 'lemari', icon: 'lemari', label: 'Lemari', act: () => { setProfileView('lemari'); setProfileOpen(true); } },
@@ -1458,6 +1462,11 @@ export default function FishingGame(props: Props) {
       {/* Buku Koleksi */}
       {bookOpen && (
         <FishBook px={(n: number) => px(n * 0.64)} font={HUD} caught={props.caught ?? {}} best={props.best ?? {}} claimed={!!props.bookClaimed} onClaim={() => props.onClaimBook?.() ?? Promise.resolve(false)} onClose={() => setBookOpen(false)} />
+      )}
+
+      {/* Hadiah Harian */}
+      {giftOpen && (
+        <DailyGift font={HUD} daily={props.daily ?? { day: '', streak: 0 }} onClaim={() => props.onClaimDaily?.() ?? Promise.resolve(false)} onClose={() => setGiftOpen(false)} />
       )}
 
       {/* Skill: pohon skill */}
