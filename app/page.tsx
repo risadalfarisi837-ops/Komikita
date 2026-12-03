@@ -215,7 +215,7 @@ const GLOW: Record<string, string> = {
   reader: 'rgba(190,196,210,.24)',
 };
 
-const BOARD_CACHE = 'komikita_boards_v6'; // v6: papan charisma diganti giveaway
+const BOARD_CACHE = 'komikita_boards_v7'; // v7: akun Developer tidak ikut papan
 const BOARD_TTL = 10 * 60 * 1000;
 
 async function loadBoards(): Promise<Record<string, Record<string, BoardRow[]>>> {
@@ -223,18 +223,23 @@ async function loadBoards(): Promise<Record<string, Record<string, BoardRow[]>>>
   const now = Date.now();
   const out: Record<string, Record<string, BoardRow[]>> = {};
   const season = db.ref(`leaderboard/s${currentSeason().id}`);
+  // akun Developer tidak ikut papan peringkat
+  const dropDev = async (rows: BoardRow[]): Promise<BoardRow[]> => (await Promise.all(rows.map(async (r) => {
+    if (!r.uid) return r;
+    try { return (await db.ref('users/' + r.uid + '/role').get()).val() === 'Developer' ? null : r; } catch { return r; }
+  }))).filter(Boolean) as BoardRow[];
 
   // Top Giveaway: total hari Premium yang dibagikan (giveawayTop/all/<uid>), nama & foto diambil dari profil
   try {
     let snap: any;
-    try { snap = await db.ref('giveawayTop/all').orderByValue().limitToLast(5).get(); }
+    try { snap = await db.ref('giveawayTop/all').orderByValue().limitToLast(10).get(); }
     catch { snap = await db.ref('giveawayTop/all').get(); }
     const rows: BoardRow[] = [];
     snap.forEach((c: any) => {
       const n = Number(c.val()) || 0;
       if (n > 0) rows.push({ name: 'User', photo: '', value: n, uid: String(c.key) });
     });
-    const top5 = rows.sort((a, b) => b.value - a.value).slice(0, 5);
+    const top5 = (await dropDev(rows.sort((a, b) => b.value - a.value))).slice(0, 5);
     await Promise.all(top5.map(async (r) => {
       try {
         const [nm, ph] = await Promise.all([db.ref('users/' + r.uid + '/displayName').get(), db.ref('users/' + r.uid + '/photoURL').get()]);
@@ -246,14 +251,14 @@ async function loadBoards(): Promise<Record<string, Record<string, BoardRow[]>>>
 
   // Top Premium: sisa hari premium terbanyak (kolom prem = premiumUntil, diisi tiap user buka aplikasi)
   try {
-    const snap = await season.orderByChild('prem').limitToLast(5).get();
+    const snap = await season.orderByChild('prem').limitToLast(10).get();
     const rows: BoardRow[] = [];
     snap.forEach((c: any) => {
       const v = c.val() || {};
       const left = Math.ceil(((Number(v.prem) || 0) - now) / 86400000);
-      if (left > 0) rows.push({ name: v.name || 'User', photo: v.photo || '', value: left });
+      if (left > 0) rows.push({ name: v.name || 'User', photo: v.photo || '', value: left, uid: String(c.key) });
     });
-    out.premium = { all: rows.sort((a, b) => b.value - a.value) };
+    out.premium = { all: (await dropDev(rows.sort((a, b) => b.value - a.value))).slice(0, 5) };
   } catch {}
 
   // Top Pembaca: poin musim ini (hanya akun aktif 14 hari terakhir)
@@ -264,6 +269,8 @@ async function loadBoards(): Promise<Record<string, Record<string, BoardRow[]>>>
       const v = c.val() || {};
       if ((Number(v.t) || 0) >= now - 14 * 86400000 && Number(v.points) > 0) rows.push({ name: v.name || 'User', photo: v.photo || '', value: Number(v.points), uid: String(c.key) });
     });
+    const noDev = await dropDev(rows);
+    rows.length = 0; rows.push(...noDev);
     // Tampilkan LEVEL (bukan XP): Lvl Admin = "Lv ?" dan selalu paling atas, sisanya urut level tertinggi
     await Promise.all(rows.map(async (r) => {
       let admin = false; let lv = 1;

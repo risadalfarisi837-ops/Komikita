@@ -402,7 +402,8 @@ function RankingInner() {
     return () => { alive = false; };
   }, [board, key]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const rows = cur?.rows || [];
+  // akun Developer tidak ikut peringkat (role dibaca dari profil yang sudah dimuat)
+  const rows = (cur?.rows || []).filter((r) => ex[r.uid]?.role !== 'Developer');
   const loading = !cur;
 
   // urutan tampilan: Premium / Giveaway = urutan dari server, Level = urut level tertinggi
