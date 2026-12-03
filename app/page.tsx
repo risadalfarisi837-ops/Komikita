@@ -194,7 +194,6 @@ function Header({ onSearch }: { onSearch: () => void }) {
 // ─── Banner geser: video promo + 3 papan peringkat otomatis ───────────────────
 // Semua datanya dihitung sendiri dari aktivitas user (tidak perlu diisi manual):
 //   Top Premium  = pengguna dengan sisa hari premium terbanyak
-//   Top Charisma = pengguna yang komentarnya paling banyak dapat hati (ALL / bulan ini / minggu ini)
 //   Top Pembaca  = poin baca terbanyak musim ini
 // Papan yang belum punya data otomatis disembunyikan.
 const BANNERS = [
@@ -203,20 +202,19 @@ const BANNERS = [
 
 type BoardRow = { name: string; photo?: string; value: number; sub?: string; uid?: string; lvl?: string; lvNum?: number };
 type BoardTheme = {
-  id: 'giveaway' | 'charisma' | 'reader'; title: string; href: string; tabs: boolean; tabLabels?: [string, string, string];
+  id: 'giveaway' | 'reader'; title: string; href: string;
   border: string; bg: string; titleColor: string; accent: string; accentText: string; glow: string; unit: string; fmt: (n: number) => string;
 };
 const nf = (n: number) => Math.round(n).toLocaleString('id-ID');
 const BOARDS: BoardTheme[] = [
-  { id: 'giveaway', title: 'TOP PREMIUM', href: '/ranking?board=premium', tabs: false, border: '#23899F', bg: 'radial-gradient(85% 120% at 6% 0%, #17758F 0%, rgba(23,117,143,0) 62%), radial-gradient(75% 100% at 100% 100%, #082B3B 0%, rgba(8,43,59,0) 70%), linear-gradient(155deg, #0F4A5E 0%, #12657A 48%, #0A3849 100%)', titleColor: '#D5DEE3', accent: '#2DD4E8', accentText: '#06303A', glow: 'rgba(45,212,232,.25)', unit: 'hari premium', fmt: nf },
-  { id: 'reader', title: 'TOP PEMBACA', href: '/ranking?board=reader', tabs: false, border: '#6E6D76', bg: 'radial-gradient(85% 120% at 6% 0%, #5E5E67 0%, rgba(94,94,103,0) 62%), radial-gradient(75% 100% at 100% 100%, #1D1D21 0%, rgba(29,29,33,0) 70%), linear-gradient(155deg, #3B3B41 0%, #55555D 48%, #28282D 100%)', titleColor: '#C4C4C9', accent: '#F5C451', accentText: '#2A2208', glow: 'rgba(255,255,255,.14)', unit: 'XP musim ini', fmt: nf },
+  { id: 'giveaway', title: 'TOP PREMIUM', href: '/ranking?board=premium', border: '#23899F', bg: 'radial-gradient(85% 120% at 6% 0%, #17758F 0%, rgba(23,117,143,0) 62%), radial-gradient(75% 100% at 100% 100%, #082B3B 0%, rgba(8,43,59,0) 70%), linear-gradient(155deg, #0F4A5E 0%, #12657A 48%, #0A3849 100%)', titleColor: '#D5DEE3', accent: '#2DD4E8', accentText: '#06303A', glow: 'rgba(45,212,232,.25)', unit: 'hari premium', fmt: nf },
+  { id: 'reader', title: 'TOP PEMBACA', href: '/ranking?board=reader', border: '#6E6D76', bg: 'radial-gradient(85% 120% at 6% 0%, #5E5E67 0%, rgba(94,94,103,0) 62%), radial-gradient(75% 100% at 100% 100%, #1D1D21 0%, rgba(29,29,33,0) 70%), linear-gradient(155deg, #3B3B41 0%, #55555D 48%, #28282D 100%)', titleColor: '#C4C4C9', accent: '#F5C451', accentText: '#2A2208', glow: 'rgba(255,255,255,.14)', unit: 'XP musim ini', fmt: nf },
 ];
 
 // Cahaya latar di balik banner: berubah halus mengikuti slide yang aktif
 const GLOW: Record<string, string> = {
   banner: 'rgba(59,155,255,.20)',
   giveaway: 'rgba(45,212,232,.36)',
-  charisma: 'rgba(255,92,154,.34)',
   reader: 'rgba(190,196,210,.24)',
 };
 
@@ -318,47 +316,20 @@ function BoardAvatar({ row, size, ring, rank, crown }: { row: BoardRow; size: nu
   );
 }
 
-const Heart = ({ size = 14, color = '#FF5C9A' }: { size?: number; color?: string }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill={color} aria-hidden><path d="M12 21s-8-5-8-11a4.6 4.6 0 018-3 4.6 4.6 0 018 3c0 6-8 11-8 11z" /></svg>
-);
-
-function BoardSlide({ theme, rowsByTab, onOpen }: { theme: BoardTheme; rowsByTab: Record<string, BoardRow[]>; onOpen: (tab: string) => void }) {
-  const [tab, setTab] = useState<'all' | 'd30' | 'd7'>('all');
-  const [shown, setShown] = useState<'all' | 'd30' | 'd7'>('all'); // isi yang tampil (menyusul tab setelah fade-out)
-  const [fading, setFading] = useState(false);
-  const swapTimer = useRef<any>(null);
-  const btnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const [pill, setPill] = useState({ l: 0, w: 0 });
-  useEffect(() => () => { if (swapTimer.current) clearTimeout(swapTimer.current); }, []);
-  useEffect(() => {
-    const b = btnRefs.current[tab];
-    if (b) setPill({ l: b.offsetLeft, w: b.offsetWidth });
-  }, [tab, theme.tabs]);
-  const pick = (k: 'all' | 'd30' | 'd7') => {
-    if (k === tab) return;
-    setTab(k);
-    setFading(true);
-    if (swapTimer.current) clearTimeout(swapTimer.current);
-    swapTimer.current = setTimeout(() => { setShown(k); setFading(false); }, 170);
-  };
-  const labels = theme.tabLabels || ['ALL', '30D', '7D'];
-  const rows = (theme.tabs ? rowsByTab[shown] : rowsByTab.all) || [];
+function BoardSlide({ theme, rows, onOpen }: { theme: BoardTheme; rows: BoardRow[]; onOpen: () => void }) {
   const [r1, r2, r3, r4, r5] = rows;
   const val = (r: BoardRow, color = '#fff') => (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color, fontWeight: 800, letterSpacing: -0.3 }}>
-      {theme.id === 'charisma' && <Heart />}{r.lvl ?? theme.fmt(r.value)}
+      {r.lvl ?? theme.fmt(r.value)}
     </span>
   );
-  const tabBtn = (k: 'all' | 'd30' | 'd7', label: string) => (
-    <button key={k} ref={(el) => { btnRefs.current[k] = el; }} onClick={(e) => { e.stopPropagation(); pick(k); }} style={{ position: 'relative', zIndex: 1, border: 0, borderRadius: 99, padding: '6px 14px', fontSize: 12.5, fontWeight: 800, background: 'transparent', color: tab === k ? theme.accentText : '#9AA6B2', transition: 'color .25s' }}>{label}</button>
-  );
   const GOLD_ICON = '#F4C542';
-  const TitleIcon = theme.id === 'charisma' ? <Heart size={15} color={theme.accent} /> : theme.id === 'reader'
+  const TitleIcon = theme.id === 'reader'
     ? <svg width={16} height={16} viewBox="0 0 24 24" fill={GOLD_ICON} aria-hidden><path d="M7 3h10v3h3v3a4 4 0 01-4 4 5 5 0 01-3 2.9V18h3v3H8v-3h3v-2.1A5 5 0 018 13a4 4 0 01-4-4V6h3z" /></svg>
     : <svg width={17} height={17} viewBox="0 0 24 24" fill={GOLD_ICON} aria-hidden><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z" /></svg>;
 
   return (
-    <div role="button" onClick={() => onOpen(tab)} style={{ position: 'relative', flex: '0 0 100%', aspectRatio: '984 / 446', borderRadius: 20, overflow: 'hidden', scrollSnapAlign: 'start', cursor: 'pointer', background: theme.bg, border: `2.5px solid ${theme.border}`, boxShadow: 'inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 28px rgba(255,255,255,.05), 0 6px 22px rgba(0,0,0,.35)', boxSizing: 'border-box', padding: '3.2% 3.4%', display: 'flex', flexDirection: 'column', gap: '3%' }}>
+    <div role="button" onClick={onOpen} style={{ position: 'relative', flex: '0 0 100%', aspectRatio: '984 / 446', borderRadius: 20, overflow: 'hidden', scrollSnapAlign: 'start', cursor: 'pointer', background: theme.bg, border: `2.5px solid ${theme.border}`, boxShadow: 'inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 28px rgba(255,255,255,.05), 0 6px 22px rgba(0,0,0,.35)', boxSizing: 'border-box', padding: '3.2% 3.4%', display: 'flex', flexDirection: 'column', gap: '3%' }}>
       <div aria-hidden style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: 'linear-gradient(115deg, rgba(255,255,255,.13) 0%, rgba(255,255,255,0) 34%, rgba(255,255,255,0) 70%, rgba(255,255,255,.05) 100%)' }} />
       <Sparkles color={theme.accent} />
       <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -366,15 +337,9 @@ function BoardSlide({ theme, rowsByTab, onOpen }: { theme: BoardTheme; rowsByTab
           {TitleIcon}{theme.title}
           <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="#9AA6B2" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
         </div>
-        {theme.tabs && (
-          <div style={{ position: 'relative', display: 'flex', background: 'rgba(0,0,0,.28)', borderRadius: 99, padding: 2 }}>
-            <span aria-hidden style={{ position: 'absolute', top: 2, bottom: 2, left: pill.l, width: pill.w, borderRadius: 99, background: theme.accent, transition: pill.w ? 'left .3s cubic-bezier(.3,1.25,.4,1), width .3s ease' : 'none' }} />
-            {tabBtn('all', labels[0])}{tabBtn('d30', labels[1])}{tabBtn('d7', labels[2])}
-          </div>
-        )}
       </div>
 
-      <div key={shown} style={{ position: 'relative', flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: '38% 1fr', gap: '2.5%', opacity: fading ? 0 : 1, transition: 'opacity .17s ease' }}>
+      <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: '38% 1fr', gap: '2.5%' }}>
         {r1 ? (
           <div className="bs-in" style={{ animationDelay: '0s', borderRadius: 17, border: '2.5px solid transparent', background: 'linear-gradient(160deg, rgba(112,88,36,.62), rgba(28,26,22,.78)) padding-box, linear-gradient(160deg, #F6D879 0%, #B98B2B 55%, #E3B94F 100%) border-box', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.12), 0 4px 14px rgba(0,0,0,.28)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, padding: '6px 4px', minWidth: 0 }}>
             <BoardAvatar row={r1} size={58} ring="#F2C14E" rank={1} crown />
@@ -405,7 +370,7 @@ function BoardSlide({ theme, rowsByTab, onOpen }: { theme: BoardTheme; rowsByTab
                   : r.name.slice(0, 2).toUpperCase()}
               </div>
               <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
-              <span style={{ color: '#fff' }}>{theme.id === 'charisma' ? <><Heart size={11} /> </> : null}{r.lvl ?? theme.fmt(r.value)}</span>
+              <span style={{ color: '#fff' }}>{r.lvl ?? theme.fmt(r.value)}</span>
             </div>
           ) : null)}
         </div>
@@ -425,12 +390,9 @@ function Hero({ onGlow }: { onGlow?: (id: string) => void }) {
   // Papan yang punya data saja yang jadi slide.
   const boardSlides = BOARDS.map((t) => {
     const raw = boards[t.id] || {};
-    const rowsByTab: Record<string, BoardRow[]> = t.tabs
-      ? { all: raw.all || [], d30: raw.d30 || [], d7: raw.d7 || [] }
-      : { all: raw.all || [] };
-    const has = Object.values(rowsByTab).some((r) => r.length > 0);
-    return has ? { t, rowsByTab } : null;
-  }).filter(Boolean) as { t: BoardTheme; rowsByTab: Record<string, BoardRow[]> }[];
+    const rows: BoardRow[] = raw.all || [];
+    return rows.length > 0 ? { t, rows } : null;
+  }).filter(Boolean) as { t: BoardTheme; rows: BoardRow[] }[];
 
   const total = BANNERS.length + boardSlides.length;
   const slideIds = [...BANNERS.map(() => 'banner'), ...boardSlides.map(({ t }) => t.id)];
@@ -488,8 +450,8 @@ function Hero({ onGlow }: { onGlow?: (id: string) => void }) {
             <video src={b.video} poster={b.poster} autoPlay muted loop playsInline preload="metadata" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', pointerEvents: 'none' }} />
           </div>
         ))}
-        {boardSlides.map(({ t, rowsByTab }) => (
-          <BoardSlide key={t.id} theme={t} rowsByTab={rowsByTab} onOpen={(tb) => router.push(t.tabs ? `${t.href}&tab=${tb}` : t.href)} />
+        {boardSlides.map(({ t, rows }) => (
+          <BoardSlide key={t.id} theme={t} rows={rows} onOpen={() => router.push(t.href)} />
         ))}
       </div>
     </div>
@@ -564,7 +526,6 @@ function ContinueReading() {
 // ─── Kartu besar (Rekomendasi) ───────────────────────────────────────────────
 
 // ─── Util tampilan ───────────────────────────────────────────────────────────
-const GOLD = '#F5C451';
 const BADGE_BG = 'rgba(20,19,24,.82)';
 const ratingOf = (m: any) => (m.score && m.score !== 'N/A' ? m.score : getRating(m.desc));
 const ratingId = (m: any, zero = false) => { const r = ratingOf(m); return r ? String(r).replace('.', ',') : zero ? '0,0' : null; };
@@ -780,16 +741,6 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [glow, setGlow] = useState('');
-
-  // Firebase di-load setelah halaman siap (defer supaya tidak memblok render)
-  useEffect(() => {
-    const t = setTimeout(() => {
-      getFirebase().then(({ db }) => {
-        db.ref('users').get().then(() => {}).catch(() => {});
-      }).catch(() => {});
-    }, 3000);
-    return () => clearTimeout(t);
-  }, []);
 
   // Siapkan data tab Jelajah di belakang layar setelah beranda selesai (supaya Jelajah langsung terisi)
   useEffect(() => {
