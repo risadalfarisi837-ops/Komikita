@@ -8,7 +8,7 @@ import { formatShortId } from '@/lib/utils';
 import QrisModal from '@/components/fishing/QrisModal';
 import { PREMIUM_PLANS, getPremiumPlan, hematPersen, type PremiumPlanId } from '@/lib/premiumPlans';
 
-const TITLE = 'Wibuku Premium';
+const TITLE = 'Komikita Premium';
 
 const GOLD = '#F5C84B';
 const MUTED = '#8F8D9B';
