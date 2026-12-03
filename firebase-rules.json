@@ -69,7 +69,11 @@
           ".read": true,
           ".write": "auth != null && auth.uid === $uid"
         }
-      }
+      },
+      ".indexOn": [
+        "shortId",
+        "displayName"
+      ]
     },
     "leaderboard": {
       ".read": true,
@@ -94,22 +98,13 @@
         }
       }
     },
-    "rankHearts": {
-      "$liker": {
-        ".read": "auth != null && auth.uid === $liker",
-        "$target": {
-          ".write": "auth != null && auth.uid === $liker && $target !== auth.uid",
-          ".validate": "newData.val() === true"
-        }
-      }
-    },
     "chapterComments": {
       ".read": true,
       "$key": {
         "$id": {
           ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || (data.exists() && !newData.exists() && (data.child('uid').val() === auth.uid || root.child('users').child(auth.uid).child('role').val() === 'Developer' || root.child('users').child(auth.uid).child('role').val() === 'Admin' || (data.child('parentId').exists() && root.child('chapterComments').child($key).child(data.child('parentId').val()).child('uid').val() === auth.uid))))",
           "teks": {
-            ".validate": "newData.isString() && newData.val().length <= 1000 && (!newData.val().matches(/.*([hH][tT][tT][pP][sS]?:|[wW][wW][wW]\\.|[a-zA-Z0-9]\\.([cC][oO][mM]|[nN][eE][tT]|[oO][rR][gG]|[iI][dD]|[iI][oO]|[aA][pP][pP]|[cC][oO]|[mM][eE]|[xX][yY][zZ]|[lL][iI][nN][kK]|[sS][iI][tT][eE]|[oO][nN][lL][iI][nN][eE]|[iI][nN][fF][oO]|[bB][iI][zZ]|[gG][lL]|[lL][yY]|[gG][gG]|[tT][vV]|[cC][cC]|[wW][sS]|[tT][oO][pP]|[vV][iI][pP]|[sS][hH][oO][pP]|[sS][tT][oO][rR][eE]|[cC][lL][uU][bB]|[lL][iI][vV][eE]|[dD][eE][vV]|[pP][aA][gG][eE])([^a-zA-Z0-9]|$)).*/) || root.child('users').child(auth.uid).child('role').val() === 'Developer')"
+            ".validate": "newData.isString() && newData.val().length <= 1000"
           },
           "likes": {
             "$luid": {
@@ -125,7 +120,7 @@
         "$id": {
           ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || (data.exists() && !newData.exists() && (data.child('uid').val() === auth.uid || root.child('users').child(auth.uid).child('role').val() === 'Developer' || root.child('users').child(auth.uid).child('role').val() === 'Admin' || (data.child('parentId').exists() && root.child('mangaComments').child($key).child(data.child('parentId').val()).child('uid').val() === auth.uid))))",
           "teks": {
-            ".validate": "newData.isString() && newData.val().length <= 1000 && (!newData.val().matches(/.*([hH][tT][tT][pP][sS]?:|[wW][wW][wW]\\.|[a-zA-Z0-9]\\.([cC][oO][mM]|[nN][eE][tT]|[oO][rR][gG]|[iI][dD]|[iI][oO]|[aA][pP][pP]|[cC][oO]|[mM][eE]|[xX][yY][zZ]|[lL][iI][nN][kK]|[sS][iI][tT][eE]|[oO][nN][lL][iI][nN][eE]|[iI][nN][fF][oO]|[bB][iI][zZ]|[gG][lL]|[lL][yY]|[gG][gG]|[tT][vV]|[cC][cC]|[wW][sS]|[tT][oO][pP]|[vV][iI][pP]|[sS][hH][oO][pP]|[sS][tT][oO][rR][eE]|[cC][lL][uU][bB]|[lL][iI][vV][eE]|[dD][eE][vV]|[pP][aA][gG][eE])([^a-zA-Z0-9]|$)).*/) || root.child('users').child(auth.uid).child('role').val() === 'Developer')"
+            ".validate": "newData.isString() && newData.val().length <= 1000"
           },
           "likes": {
             "$luid": {
@@ -186,7 +181,10 @@
         },
         "chat": {
           ".read": "auth != null",
-          ".indexOn": ["t"],
+          ".write": "root.child('users').child(auth.uid).child('role').val() === 'Developer'",
+          ".indexOn": [
+            "t"
+          ],
           "$cid": {
             ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || (data.exists() && !newData.exists() && data.child('t').val() < now - 600000))",
             ".validate": "newData.hasChildren(['uid', 'name', 'msg', 't']) && newData.child('msg').isString() && newData.child('msg').val().length <= 80 && newData.child('t').val() === now"
@@ -200,6 +198,80 @@
         "$uid": {
           ".write": "auth != null && (auth.uid === $uid || (data.exists() && !newData.exists() && data.val() < now - 90000))",
           ".validate": "newData.isNumber()"
+        }
+      }
+    },
+    "friends": {
+      ".read": "auth != null",
+      "$uid": {
+        "$f": {
+          ".write": "auth != null && ((auth.uid === $uid && (!newData.exists() || root.child('friendReq').child($uid).child($f).exists())) || (auth.uid === $f && (!newData.exists() || root.child('friendReq').child($f).child($uid).exists())))"
+        }
+      }
+    },
+    "friendReq": {
+      "$to": {
+        ".read": "auth != null && auth.uid === $to",
+        "$from": {
+          ".write": "auth != null && $from !== $to && ((auth.uid === $from && (!newData.exists() || !data.exists())) || (auth.uid === $to && !newData.exists()))"
+        }
+      }
+    },
+    "friendSent": {
+      "$from": {
+        ".read": "auth != null && auth.uid === $from",
+        "$to": {
+          ".write": "auth != null && $from !== $to && (auth.uid === $from || (auth.uid === $to && !newData.exists()))"
+        }
+      }
+    },
+    "dm": {
+      "$chat": {
+        ".read": "auth != null && ($chat.beginsWith(auth.uid + '_') || $chat.endsWith('_' + auth.uid))",
+        "$mid": {
+          ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid && root.child('friends').child(auth.uid).child($chat.replace(auth.uid, '').replace('_', '')).exists() && root.child('friends').child($chat.replace(auth.uid, '').replace('_', '')).child(auth.uid).exists()",
+          ".validate": "newData.hasChildren(['uid', 'teks', 'waktu']) && newData.child('teks').isString() && newData.child('teks').val().length <= 255"
+        }
+      }
+    },
+    "dmList": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$o": {
+          ".write": "auth != null && (auth.uid === $uid || (auth.uid === $o && root.child('friends').child($uid).child($o).exists() && root.child('friends').child($o).child($uid).exists()))"
+        }
+      }
+    },
+    "chatGlobal": {
+      ".read": "auth != null",
+      "$ch": {
+        "$id": {
+          ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || (data.exists() && !newData.exists() && (data.child('uid').val() === auth.uid || root.child('users').child(auth.uid).child('role').val() === 'Developer' || root.child('users').child(auth.uid).child('role').val() === 'Admin')))",
+          ".validate": "!newData.exists() || (newData.hasChildren(['uid','teks','waktu']) && newData.child('teks').isString() && newData.child('teks').val().length <= 255)"
+        }
+      }
+    },
+    "meta": {
+      "userIdCounter": {
+        ".read": "auth != null",
+        ".write": "auth != null && newData.isNumber() && (!data.exists() || newData.val() === data.val() + 1)"
+      }
+    },
+    "pengumuman": {
+      ".read": "auth != null",
+      ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'Developer' || root.child('users').child(auth.uid).child('role').val() === 'Admin')"
+    },
+    "topupOrders": {
+      ".read": "root.child('users').child(auth.uid).child('role').val() === 'Developer'",
+      ".write": "root.child('users').child(auth.uid).child('role').val() === 'Developer'",
+      ".indexOn": [
+        "status"
+      ],
+      "$oid": {
+        ".read": "auth != null && data.child('uid').val() === auth.uid",
+        ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid && newData.child('status').val() === 'pending'",
+        "claimed": {
+          ".write": "auth != null && data.parent().child('uid').val() === auth.uid"
         }
       }
     },
@@ -256,77 +328,13 @@
     "userClan": {
       "$uid": {
         ".read": "auth != null",
-        ".write": "auth != null && (auth.uid === $uid || root.child('clans').child(data.val()).child('owner').val() === auth.uid || root.child('clans').child(newData.val()).child('owner').val() === auth.uid)"
-      }
-    },
-    "friends": {
-      ".read": "auth != null",
-      "$uid": {
-        "$f": {
-          ".write": "auth != null && ((auth.uid === $uid && (!newData.exists() || root.child('friendReq').child($uid).child($f).exists())) || (auth.uid === $f && (!newData.exists() || root.child('friendReq').child($f).child($uid).exists())))"
-        }
-      }
-    },
-    "friendReq": {
-      "$to": {
-        ".read": "auth != null && auth.uid === $to",
-        "$from": {
-          ".write": "auth != null && $from !== $to && ((auth.uid === $from && (!newData.exists() || !data.exists())) || (auth.uid === $to && !newData.exists()))"
-        }
-      }
-    },
-    "friendSent": {
-      "$from": {
-        ".read": "auth != null && auth.uid === $from",
-        "$to": {
-          ".write": "auth != null && $from !== $to && (auth.uid === $from || (auth.uid === $to && !newData.exists()))"
-        }
-      }
-    },
-    "dm": {
-      "$chat": {
-        ".read": "auth != null && ($chat.beginsWith(auth.uid + '_') || $chat.endsWith('_' + auth.uid))",
-        "$mid": {
-          ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid && root.child('friends').child(auth.uid).child($chat.replace(auth.uid, '').replace('_', '')).exists() && root.child('friends').child($chat.replace(auth.uid, '').replace('_', '')).child(auth.uid).exists()",
-          ".validate": "newData.hasChildren(['uid', 'teks', 'waktu']) && newData.child('teks').isString() && newData.child('teks').val().length <= 255 && (!newData.child('teks').val().matches(/.*([hH][tT][tT][pP][sS]?:|[wW][wW][wW]\\.|[a-zA-Z0-9]\\.([cC][oO][mM]|[nN][eE][tT]|[oO][rR][gG]|[iI][dD]|[iI][oO]|[aA][pP][pP]|[cC][oO]|[mM][eE]|[xX][yY][zZ]|[lL][iI][nN][kK]|[sS][iI][tT][eE]|[oO][nN][lL][iI][nN][eE]|[iI][nN][fF][oO]|[bB][iI][zZ]|[gG][lL]|[lL][yY]|[gG][gG]|[tT][vV]|[cC][cC]|[wW][sS]|[tT][oO][pP]|[vV][iI][pP]|[sS][hH][oO][pP]|[sS][tT][oO][rR][eE]|[cC][lL][uU][bB]|[lL][iI][vV][eE]|[dD][eE][vV]|[pP][aA][gG][eE])([^a-zA-Z0-9]|$)).*/) || root.child('users').child(auth.uid).child('role').val() === 'Developer')"
-        }
-      }
-    },
-    "dmList": {
-      "$uid": {
-        ".read": "auth != null && auth.uid === $uid",
-        "$o": {
-          ".write": "auth != null && (auth.uid === $uid || (auth.uid === $o && root.child('friends').child($uid).child($o).exists() && root.child('friends').child($o).child($uid).exists()))"
-        }
+        ".write": "auth != null && (auth.uid === $uid || (newData.exists() && newData.isString() && root.child('clans').child(newData.val()).child('owner').val() === auth.uid) || (data.exists() && data.isString() && root.child('clans').child(data.val()).child('owner').val() === auth.uid))"
       }
     },
     "presence": {
       ".read": "root.child('users').child(auth.uid).child('role').val() === 'Developer'",
       "$uid": {
         ".write": "auth != null && auth.uid === $uid"
-      }
-    },
-    "rumahku": {
-      "$owner": {
-        "guests": {
-          ".read": "auth != null",
-          "$uid": {
-            ".write": "auth != null && auth.uid === $uid",
-            ".validate": "newData.hasChildren(['x', 'y']) && newData.child('x').isNumber() && newData.child('y').isNumber()"
-          }
-        },
-        "likes": {
-          ".read": "auth != null",
-          "$uid": {
-            ".write": "auth != null && auth.uid === $uid"
-          }
-        },
-        "visits": {
-          ".read": "auth != null",
-          "$uid": {
-            ".write": "auth != null && auth.uid === $uid"
-          }
-        }
       }
     }
   }
