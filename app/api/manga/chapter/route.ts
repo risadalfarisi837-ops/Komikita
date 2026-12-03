@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getChapter } from '@/lib/komikIndo';
+import { getChapter, chapterDebug } from '@/lib/komikIndo';
 
 export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
@@ -10,6 +10,9 @@ export async function GET(request: Request) {
     }
 
     try {
+        if (searchParams.get('debug') === '1') {
+            return NextResponse.json(await chapterDebug(url), { headers: { 'Cache-Control': 'no-store' } });
+        }
         const data = await getChapter(url, { lite: searchParams.get('lite') === '1' });
         // Alamat gambar MangaDex@Home bersifat sementara, jadi jangan di-cache lama
         return NextResponse.json({ success: true, data }, {

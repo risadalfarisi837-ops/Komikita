@@ -498,3 +498,23 @@ export async function getChapter(url: string, _opts?: any) {
 
 // Fungsi ini dipakai route /api/manga/latest — tidak relevan untuk scraper, return kosong saja
 export async function latestInfo(_ids: string[]) { return {}; }
+
+// Diagnosa: buka /api/manga/chapter?url=...&debug=1 untuk melihat apa saja yang ada di HTML halaman baca.
+export async function chapterDebug(url: string) {
+    const html = await get(url);
+    const $ = cheerio.load(html);
+    const uniq = (a: string[]) => Array.from(new Set(a));
+    const flat = html.replace(/\\"/g, '"').replace(/\\\//g, '/');
+    return {
+        htmlLength: html.length,
+        title: clean($('title').text()),
+        cloudflare: /Just a moment|cf-chl|challenge-platform/i.test(html),
+        extracted: extractChapterImages($, html),
+        imgTags: $('img').toArray().slice(0, 15).map((el) => ({ src: $(el).attr('src') || '', dataSrc: $(el).attr('data-src') || '', alt: ($(el).attr('alt') || '').slice(0, 40) })),
+        imageUrlsInHtml: uniq(Array.from(flat.matchAll(/https?:\/\/[^"'\s\\<>)]+?\.(?:webp|jpe?g|png|avif)[^"'\s\\<>)]*/gi)).map((m) => m[0])).slice(0, 30),
+        apiHints: uniq(Array.from(flat.matchAll(/(?:https?:\/\/[^"'\s<>]+)?\/api\/[^"'\s<>]*/gi)).map((m) => m[0])).slice(0, 20),
+        scriptSrc: $('script[src]').toArray().slice(0, 15).map((el) => $(el).attr('src') || ''),
+        hasNextData: !!$('#__NEXT_DATA__').length || html.includes('self.__next_f'),
+        bodyTextStart: clean($('body').text()).slice(0, 300),
+    };
+}
