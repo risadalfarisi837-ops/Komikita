@@ -13,11 +13,22 @@ import PerfInit from '@/components/PerfInit';
 import ScrollPause from '@/components/ScrollPause';
 import { LevelSheetHost } from '@/components/LevelPill';
 import { DialogHost } from '@/components/Dialog';
+import { SITE_URL } from '@/lib/site';
 
 
 export const metadata: Metadata = {
-  title: 'Komikita',
+  metadataBase: new URL(SITE_URL),
+  title: { default: 'Komikita', template: '%s' },
   description: 'Baca komik manga, manhwa, manhua gratis dan lengkap',
+  openGraph: {
+    title: 'Komikita',
+    description: 'Baca komik manga, manhwa, manhua gratis dan lengkap',
+    siteName: 'Komikita',
+    locale: 'id_ID',
+    type: 'website',
+    images: [{ url: '/icon-512.png', width: 512, height: 512, alt: 'Komikita' }],
+  },
+  twitter: { card: 'summary', title: 'Komikita', description: 'Baca komik manga, manhwa, manhua gratis dan lengkap', images: ['/icon-512.png'] },
   manifest: '/manifest.json',
   themeColor: '#1B1A20',
   icons: {
