@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import LegalPage from '@/components/LegalPage';
+import { OWNER_NAME } from '@/lib/site';
 
 export const metadata: Metadata = { title: 'Kebijakan Privasi · Komikita' };
 
@@ -7,7 +8,7 @@ export default function Page() {
   return (
     <LegalPage
       title="Kebijakan Privasi"
-      intro="Halaman ini menjelaskan data apa yang dikumpulkan Komikita, untuk apa dipakai, dan bagaimana kamu bisa mengontrolnya."
+      intro={`Halaman ini menjelaskan data apa yang dikumpulkan Komikita (dikelola oleh ${OWNER_NAME}), untuk apa dipakai, dan bagaimana kamu bisa mengontrolnya.`}
       sections={[
         { h: 'Data yang kami kumpulkan', p: [
           'Saat masuk dengan Google: nama, alamat email, dan foto profil dari akun Google kamu.',

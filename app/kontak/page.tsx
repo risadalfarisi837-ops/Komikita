@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import LegalPage from '@/components/LegalPage';
-import { CONTACT_EMAIL } from '@/lib/site';
+import { CONTACT_EMAIL, CONTACT_PHONE, CONTACT_WA, OWNER_NAME } from '@/lib/site';
 
 export const metadata: Metadata = { title: 'Kontak & Lapor · Komikita' };
 
@@ -11,7 +11,10 @@ export default function Page() {
       intro="Butuh bantuan, mau melapor, atau ada pertanyaan tentang akunmu? Hubungi kami lewat jalur di bawah."
       sections={[
         { h: 'Hubungi kami', p: [
-          CONTACT_EMAIL ? <>Email: <a href={`mailto:${CONTACT_EMAIL}`} style={{ color: '#3B9BFF' }}>{CONTACT_EMAIL}</a></> : 'Kirim pesan lewat fitur Chat di dalam aplikasi Komikita.',
+          `Pengelola: ${OWNER_NAME}`,
+          <>Email: <a href={`mailto:${CONTACT_EMAIL}`} style={{ color: '#3B9BFF' }}>{CONTACT_EMAIL}</a></>,
+          <>WhatsApp: <a href={CONTACT_WA} style={{ color: '#3B9BFF' }}>{CONTACT_PHONE}</a></>,
+          'Kamu juga bisa kirim pesan lewat fitur Chat di dalam aplikasi Komikita.',
           'Untuk masalah pembayaran, sertakan bukti bayar, waktu transaksi, dan akun yang dipakai.',
         ] },
         { h: 'Permintaan data dan penghapusan akun', p: [
