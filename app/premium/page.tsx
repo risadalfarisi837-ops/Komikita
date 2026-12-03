@@ -64,8 +64,10 @@ export default function PremiumPage() {
         const role = v.role;
         const pu = Number(v.premiumUntil) || 0;
         // aktif kalau role Premium dan (tanpa batas waktu atau belum lewat)
-        const aktif = role === 'Developer' || (role === 'Komikita Premium' && (!pu || pu > Date.now()));
-        setPremiumCache(role === 'Komikita Premium' && (!pu || pu > Date.now()), pu);
+        // role lain (Admin, Streamer, Teman, dll) yang punya sisa hari Premium, mis. dari giveaway, juga dihitung aktif
+        const berlaku = pu > Date.now() || (role === 'Komikita Premium' && !pu);
+        const aktif = role === 'Developer' || berlaku;
+        setPremiumCache(berlaku, pu);
         try { localStorage.removeItem(K_ORDER); } catch {}
         if (alive) { setUntil(pu); setIsPremium(aktif); }
       } catch {}
