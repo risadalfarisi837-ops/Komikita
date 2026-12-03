@@ -7,7 +7,7 @@ import { WeatherFx } from './weatherFx';
 import type { Rarity, SizeTier, Species } from '@/lib/fishing';
 import {
   TILE, generateWorld, drawPlayer, drawPalm, drawRock, drawLamp, drawBobber, drawRipple, drawLine,
-  drawBubbleAlert, drawStarPop, drawFish, drawShowFish, showFishLift, rodGeometry, CHAR_SCALE, PAL_PLAYER, npcHeadH, drawFountain, drawBench, drawTable, drawStool, drawSign, drawBush, drawNpc,
+  setCharRes, drawBubbleAlert, drawStarPop, drawFish, drawShowFish, showFishLift, rodGeometry, CHAR_SCALE, PAL_PLAYER, npcHeadH, drawFountain, drawBench, drawTable, drawStool, drawSign, drawBush, drawNpc,
   drawStall, drawFlowers, rodBurst, rodCatchKind, drawDragon, drawDragonPeek, drawTentacles, dragonPoint, drawPine, drawLighthouse, drawBigTree, drawBarrel, drawCrate, drawNet, drawUmbrella, drawBoat, drawGiantFish, drawShop, palForId, mulberry32,
 } from './art';
 import type { Dir, Pal, World } from './art';
@@ -951,6 +951,7 @@ export class FishingEngine {
     const w = this.world;
     const CW = this.canvas.width;
     const CH = this.canvas.height;
+    setCharRes(S); // karakter & joran digambar sesuai resolusi layar (HD), bukan kotak-kotak diperbesar
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = '#2872b4';

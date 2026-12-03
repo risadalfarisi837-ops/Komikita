@@ -772,7 +772,36 @@ export function hairVariant(rows: string[], kind: Kind, hs: number): string[] {
   return g.map((r) => r.join(''));
 }
 
-interface Built { upper: HTMLCanvasElement; lower: HTMLCanvasElement }
+interface Built { upper: HTMLCanvasElement; lower: HTMLCanvasElement; upper4: HTMLCanvasElement; lower4: HTMLCanvasElement }
+
+// Scale2x (EPX): memperbesar pixel-art 2x dengan sudut/diagonal yang dihaluskan (tanpa blur). Dipanggil 2x -> 4x,
+// jadi karakter tampil tajam & halus (HD) di layar beresolusi tinggi, bukan kotak-kotak besar.
+function scale2x(src: HTMLCanvasElement): HTMLCanvasElement {
+  const w = src.width, h = src.height;
+  const id = (src.getContext('2d') as CanvasRenderingContext2D).getImageData(0, 0, w, h);
+  const s = new Uint32Array(id.data.buffer);
+  const out = mk(w * 2, h * 2);
+  const octx = out.getContext('2d') as CanvasRenderingContext2D;
+  const od = octx.createImageData(w * 2, h * 2);
+  const d = new Uint32Array(od.data.buffer);
+  const px = (x: number, y: number) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : s[y * w + x]);
+  const w2 = w * 2;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const P = px(x, y), A = px(x, y - 1), B = px(x + 1, y), C = px(x - 1, y), D = px(x, y + 1);
+      let e0 = P, e1 = P, e2 = P, e3 = P;
+      if (A !== D && C !== B) {
+        e0 = C === A ? C : P; e1 = A === B ? B : P;
+        e2 = C === D ? C : P; e3 = D === B ? B : P;
+      }
+      const o = y * 2 * w2 + x * 2;
+      d[o] = e0; d[o + 1] = e1; d[o + w2] = e2; d[o + w2 + 1] = e3;
+    }
+  }
+  octx.putImageData(od, 0, 0);
+  return out;
+}
+const hd4 = (c: HTMLCanvasElement) => scale2x(scale2x(c));
 const cache = new Map<string, Built>();
 
 function build(pal: Pal, kind: Kind, mirror: boolean, frame: number, armsUp: boolean): Built {
@@ -814,7 +843,7 @@ function build(pal: Pal, kind: Kind, mirror: boolean, frame: number, armsUp: boo
     }
   }
   drawHat(cu, pal, kind, flip);
-  return { upper: up, lower: lo };
+  return { upper: up, lower: lo, upper4: hd4(up), lower4: hd4(lo) };
 }
 
 export function drawHmBody(ctx: CanvasRenderingContext2D, ox: number, oy: number, dir: Dir, moving: boolean, step: number, pal: Pal, armsUp: boolean, ub: number, _act = false) {
@@ -830,9 +859,11 @@ export function drawHmBody(ctx: CanvasRenderingContext2D, ox: number, oy: number
   dyPx = Math.max(-2, Math.min(1, dyPx));
   const sx = ox + 10 - CX * U;
   const sy = oy + 29 - SH * U;
-  const was = ctx.imageSmoothingEnabled;
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(b.lower, sx, sy + (CUT - OVL) * U, SW * U, (SH - (CUT - OVL)) * U);
-  ctx.drawImage(b.upper, sx, sy - TOP * U + dyPx * U, SW * U, (TOP + CUT) * U);
+  const was = ctx.imageSmoothingEnabled, wasQ = ctx.imageSmoothingQuality;
+  ctx.imageSmoothingEnabled = true; // versi 4x (Scale2x) dihaluskan saat dipasang ke kanvas HD karakter
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(b.lower4, sx, sy + (CUT - OVL) * U, SW * U, (SH - (CUT - OVL)) * U);
+  ctx.drawImage(b.upper4, sx, sy - TOP * U + dyPx * U, SW * U, (TOP + CUT) * U);
   ctx.imageSmoothingEnabled = was;
+  ctx.imageSmoothingQuality = wasQ;
 }

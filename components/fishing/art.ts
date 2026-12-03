@@ -60,9 +60,10 @@ function mk(w: number, h: number): HTMLCanvasElement {
   return c;
 }
 let PSCALE = 1; // skala kanvas karakter (2 = HD, diisi drawPlayer)
+let RSZ = 1; // pengali ukuran kotak R (dipakai joran HD supaya hiasannya tipis sesuai batang)
 function R(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, col: string) {
   ctx.fillStyle = col;
-  ctx.fillRect(Math.round(x * PSCALE) / PSCALE, Math.round(y * PSCALE) / PSCALE, w, h); // PSCALE=1 normal, 2 saat karakter HD
+  ctx.fillRect(Math.round(x * PSCALE) / PSCALE, Math.round(y * PSCALE) / PSCALE, w * RSZ, h * RSZ); // PSCALE=1 normal, 2 saat karakter HD
 }
 
 
@@ -861,7 +862,7 @@ export function drawLamp(ctx: CanvasRenderingContext2D, p: Prop, t: number) {
 // ---------- karakter ----------
 export interface RodGeo { hx: number; hy: number; tx: number; ty: number }
 export const CHAR_SCALE = 1.15;
-const ROD_K = 0.6;
+const ROD_K = 0.95; // panjang joran relatif terhadap geometri dasar (dulu 0.6 = pendek seperti tongkat)
 const shrinkRod = (g: RodGeo): RodGeo => ({ hx: g.hx, hy: g.hy, tx: g.hx + (g.tx - g.hx) * ROD_K, ty: g.hy + (g.ty - g.hy) * ROD_K });
 export function rodGeometry(x: number, y: number, dir: Dir, shake = 0): RodGeo {
   const g = rodGeoRaw(x, y, dir, shake);
@@ -1218,6 +1219,90 @@ function drawFancyRod(ctx: CanvasRenderingContext2D, g: RodGeo, sk: RodSkin, ski
   R(ctx, g.hx - 1, g.hy, 2, 2, skinCol);
 }
 
+// Batang joran HD: digambar sebagai garis halus (meruncing, ada kilau & bayangan), gagang, reel bulat, pemandu tali, ujung bulat.
+// Dipakai saat karakter digambar di kanvas HD (PSCALE > 1); versi kotak-kotak lama tetap dipakai kalau tidak HD.
+function drawRodBodyHD(ctx: CanvasRenderingContext2D, sk: RodSkin, atF: (k: number) => [number, number], nx: number, ny: number, hEnd: number, acc: string) {
+  const N = 28;
+  const P: [number, number][] = [];
+  for (let i = 0; i <= N; i++) P.push(atF(i / N));
+  const ol = darken(sk.shaftD, 0.55);
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const seg = (k0: number, k1: number, col: string, w0: number, w1: number, off = 0) => {
+    const i0 = Math.round(k0 * N), i1 = Math.max(i0 + 1, Math.round(k1 * N));
+    ctx.strokeStyle = col;
+    for (let i = i0; i < i1; i++) {
+      const k = (i + 0.5) / N;
+      ctx.lineWidth = Math.max(0.12, w0 + (w1 - w0) * ((k - k0) / Math.max(1e-6, k1 - k0)));
+      ctx.beginPath();
+      ctx.moveTo(P[i][0] + nx * off, P[i][1] + ny * off);
+      ctx.lineTo(P[i + 1][0] + nx * off, P[i + 1][1] + ny * off);
+      ctx.stroke();
+    }
+  };
+  const handleCork = sk.handle === 'cork';
+  const gripCol = handleCork ? '#c49a5c' : sk.grip;
+  // batang: garis tepi gelap -> badan -> bayangan bawah -> kilau atas (meruncing ke ujung)
+  seg(hEnd, 1, ol, 1.25, 0.62);
+  seg(hEnd, 1, sk.shaft, 0.8, 0.26);
+  seg(hEnd, 1, sk.shaftD, 0.32, 0.1, 0.2);
+  seg(hEnd, 1, lighten(sk.shaft, 0.55), 0.2, 0.07, -0.2);
+  // gagang
+  seg(0, hEnd + 0.02, darken(gripCol, 0.6), 1.55, 1.25);
+  seg(0, hEnd + 0.02, gripCol, 1.1, 0.85);
+  seg(0, hEnd, lighten(gripCol, 0.35), 0.22, 0.18, -0.26);
+  if (handleCork) {
+    ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 0.14;
+    for (let i = 1; i < 6; i++) { const k = 0.03 + i * 0.058; const q = atF(k); ctx.beginPath(); ctx.moveTo(q[0] - nx * 0.45, q[1] - ny * 0.45); ctx.lineTo(q[0] + nx * 0.45, q[1] + ny * 0.45); ctx.stroke(); }
+  }
+  if (sk.handle === 'bulb') {
+    ctx.fillStyle = darken(sk.grip, 0.6); ctx.beginPath(); ctx.arc(P[0][0], P[0][1], 0.95, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = sk.grip; ctx.beginPath(); ctx.arc(P[0][0], P[0][1], 0.72, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = sk.ring; ctx.beginPath(); ctx.arc(P[0][0] - 0.2, P[0][1] - 0.2, 0.2, 0, Math.PI * 2); ctx.fill();
+  }
+  // cincin sambungan gagang -> batang
+  { const q = atF(hEnd); ctx.strokeStyle = sk.ring; ctx.lineWidth = 0.38; ctx.lineCap = 'butt'; ctx.beginPath(); ctx.moveTo(q[0] - nx * 0.7, q[1] - ny * 0.7); ctx.lineTo(q[0] + nx * 0.7, q[1] + ny * 0.7); ctx.stroke(); ctx.lineCap = 'round'; }
+  // reel
+  {
+    const a = atF(0.17);
+    const cx = a[0] + nx * 1.7, cy = a[1] + ny * 1.7;
+    const body = sk.reel || sk.ring;
+    ctx.strokeStyle = ol; ctx.lineWidth = 0.75; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(cx, cy); ctx.stroke();
+    ctx.strokeStyle = sk.shaftD; ctx.lineWidth = 0.4; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(cx, cy); ctx.stroke();
+    const rt = sk.reelT || 'tiny';
+    if (rt === 'cast') {
+      const rr = (x: number, y: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.beginPath(); (ctx as any).roundRect ? (ctx as any).roundRect(x, y, w, h, 0.5) : ctx.rect(x, y, w, h); ctx.fill(); };
+      rr(cx - 1.4, cy - 0.95, 2.8, 2.0, ol);
+      rr(cx - 1.15, cy - 0.75, 2.3, 1.6, sk.shaftD);
+      rr(cx - 0.95, cy - 0.62, 1.9, 1.1, body);
+      ctx.fillStyle = acc; ctx.fillRect(cx - 0.95, cy - 0.62, 1.9, 0.3);
+      ctx.strokeStyle = ol; ctx.lineWidth = 0.34; ctx.beginPath(); ctx.moveTo(cx + 1.6, cy); ctx.lineTo(cx + 2.4, cy + 0.7); ctx.stroke();
+      ctx.fillStyle = acc; ctx.beginPath(); ctx.arc(cx + 2.4, cy + 0.7, 0.34, 0, Math.PI * 2); ctx.fill();
+    } else {
+      const r = rt === 'tiny' ? 0.7 : 1.0;
+      ctx.fillStyle = ol; ctx.beginPath(); ctx.arc(cx, cy, r + 0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = rt === 'gem' ? '#ffd24a' : rt === 'moon' ? '#fff7c2' : sk.shaftD; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = rt === 'gem' ? '#ffd24a' : rt === 'moon' ? '#fff7c2' : body; ctx.beginPath(); ctx.arc(cx, cy, r * 0.74, 0, Math.PI * 2); ctx.fill();
+      if (rt === 'moon') { ctx.fillStyle = '#8f86d6'; ctx.beginPath(); ctx.arc(cx + 0.35, cy, r * 0.62, 0, Math.PI * 2); ctx.fill(); }
+      if (rt === 'gem') { ctx.fillStyle = '#ff4a6a'; ctx.beginPath(); ctx.arc(cx, cy, 0.46, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(cx - r * 0.35, cy - r * 0.35, 0.26, 0, Math.PI * 2); ctx.fill();
+      if (rt === 'spin' || rt === 'tiny') { ctx.strokeStyle = ol; ctx.lineWidth = 0.32; ctx.beginPath(); ctx.moveTo(cx + r * 0.6, cy + r * 0.6); ctx.lineTo(cx + r + 0.9, cy + r + 0.5); ctx.stroke(); ctx.fillStyle = acc; ctx.beginPath(); ctx.arc(cx + r + 0.9, cy + r + 0.5, 0.34, 0, Math.PI * 2); ctx.fill(); }
+    }
+  }
+  if (sk.bump === 'node') { ctx.strokeStyle = sk.shaftD; ctx.lineWidth = 0.13; ctx.lineCap = 'butt'; for (const k of [0.36, 0.52, 0.67, 0.82]) { const q = atF(k); ctx.beginPath(); ctx.moveTo(q[0] - nx * 0.42, q[1] - ny * 0.42); ctx.lineTo(q[0] + nx * 0.42, q[1] + ny * 0.42); ctx.stroke(); } ctx.lineCap = 'round'; }
+  // pemandu tali (cincin kecil)
+  for (const k of [0.5, 0.72, 0.9]) {
+    const q = atF(k);
+    ctx.strokeStyle = sk.ring; ctx.lineWidth = 0.17;
+    ctx.beginPath(); ctx.arc(q[0] + nx * 0.4, q[1] + ny * 0.4, 0.34, 0, Math.PI * 2); ctx.stroke();
+  }
+  // ujung joran
+  ctx.fillStyle = ol; ctx.beginPath(); ctx.arc(P[N][0], P[N][1], 0.62, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = sk.tip; ctx.beginPath(); ctx.arc(P[N][0], P[N][1], 0.4, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
 export function drawRodSkin(ctx: CanvasRenderingContext2D, g: RodGeo, rodId: string, skinCol: string) {
   const sk = ROD_SKINS[rodId] || ROD_SKINS.default;
   if (sk.fancy) { drawFancyRod(ctx, g, sk, skinCol); return; }
@@ -1232,7 +1317,10 @@ export function drawRodSkin(ctx: CanvasRenderingContext2D, g: RodGeo, rodId: str
   const bendA = sk.bend || 0;
   const waveA = sk.wave || 0;
   const off = (k: number) => bendA * 6.75 * k * k * (1 - k) + waveA * Math.sin(k * Math.PI * 3) * k * (1 - k) * 4;
-  const at = (k: number): [number, number] => [Math.round(g.hx + dx * k + nx * off(k)), Math.round(g.hy + dy * k + ny * off(k))];
+  const hd = PSCALE > 1;
+  const qz = (v: number) => (hd ? Math.round(v * PSCALE) / PSCALE : Math.round(v));
+  const atF = (k: number): [number, number] => [g.hx + dx * k + nx * off(k), g.hy + dy * k + ny * off(k)];
+  const at = (k: number): [number, number] => [qz(g.hx + dx * k + nx * off(k)), qz(g.hy + dy * k + ny * off(k))];
   const curve = (k0: number, k1: number, col: string, size: number) => {
     const n = Math.max(8, Math.round(len * 1.8));
     ctx.fillStyle = col;
@@ -1252,17 +1340,22 @@ export function drawRodSkin(ctx: CanvasRenderingContext2D, g: RodGeo, rodId: str
     ctx.restore();
   }
 
-  // batang: garis tepi gelap + badan + genggaman
-  curve(0, 1, sk.shaftD, 2);
-  curve(0.12, 1, sk.shaft, 1);
   const hEnd = sk.handle === 'cork' ? 0.4 : sk.handle === 'long' ? 0.37 : 0.28;
-  curve(0, hEnd, sk.handle === 'cork' ? '#6e4f2c' : sk.grip, 2);
   const acc = sk.accent || sk.ring;
-  // gagang: gabus bergaris, ujung bawah berbonggol
-  if (sk.handle === 'cork') { for (let i = 1; i < 6; i++) { const [cx, cy] = at(0.03 + i * 0.058); R(ctx, cx, cy, 1, 1, i % 2 ? '#e2bf88' : '#c49a5c'); } }
-  if (sk.handle === 'long') { for (let i = 1; i < 4; i++) { const [cx, cy] = at(0.06 + i * 0.09); R(ctx, cx, cy, 1, 1, sk.tip); } }
-  if (sk.handle === 'bulb') { const [cx, cy] = at(0.01); R(ctx, cx - 1, cy - 1, 3, 3, sk.grip); R(ctx, cx - 1, cy - 1, 1, 1, sk.ring); }
-  if (sk.handle === 'long' || sk.handle === 'cork') { const [cx, cy] = at(hEnd); R(ctx, cx, cy, 2, 2, sk.ring); }
+  if (hd) {
+    drawRodBodyHD(ctx, sk, atF, nx, ny, hEnd, acc);
+  } else {
+    // batang: garis tepi gelap + badan + genggaman
+    curve(0, 1, sk.shaftD, 2);
+    curve(0.12, 1, sk.shaft, 1);
+    curve(0, hEnd, sk.handle === 'cork' ? '#6e4f2c' : sk.grip, 2);
+    // gagang: gabus bergaris, ujung bawah berbonggol
+    if (sk.handle === 'cork') { for (let i = 1; i < 6; i++) { const [cx, cy] = at(0.03 + i * 0.058); R(ctx, cx, cy, 1, 1, i % 2 ? '#e2bf88' : '#c49a5c'); } }
+    if (sk.handle === 'long') { for (let i = 1; i < 4; i++) { const [cx, cy] = at(0.06 + i * 0.09); R(ctx, cx, cy, 1, 1, sk.tip); } }
+    if (sk.handle === 'bulb') { const [cx, cy] = at(0.01); R(ctx, cx - 1, cy - 1, 3, 3, sk.grip); R(ctx, cx - 1, cy - 1, 1, 1, sk.ring); }
+    if (sk.handle === 'long' || sk.handle === 'cork') { const [cx, cy] = at(hEnd); R(ctx, cx, cy, 2, 2, sk.ring); }
+  }
+  RSZ = hd ? 0.5 : 1; // hiasan khusus di bawah memakai kotak setengah ukuran di mode HD supaya sepadan dengan batang tipis
 
   // pola khas tiap joran
   for (let i = 0; i <= len; i++) {
@@ -1288,8 +1381,8 @@ export function drawRodSkin(ctx: CanvasRenderingContext2D, g: RodGeo, rodId: str
     }
   }
 
-  // kumparan (reel): bentuknya beda tiap joran
-  {
+  // kumparan (reel): bentuknya beda tiap joran (mode HD sudah digambar di drawRodBodyHD)
+  if (!hd) {
     const [rx, ry] = at(0.17);
     const ox = Math.round(rx + nx * 3);
     const oy = Math.round(ry + ny * 3);
@@ -1330,18 +1423,18 @@ export function drawRodSkin(ctx: CanvasRenderingContext2D, g: RodGeo, rodId: str
   }
 
   // pemandu tali
-  for (const k of [0.5, 0.72, 0.9]) {
+  if (!hd) for (const k of [0.5, 0.72, 0.9]) {
     const [qx, qy] = at(k);
     R(ctx, qx, qy, 2, 2, sk.ring);
   }
 
   // hiasan menurut bentuk batang
   const sd = (q: [number, number], m: number, col: string) => R(ctx, Math.round(q[0] + nx * m), Math.round(q[1] + ny * m), 1, 1, col);
-  if (sk.bump === 'node') { for (const k of [0.34, 0.5, 0.65, 0.8, 0.93]) { const q = at(k); sd(q, 1, sk.shaftD); sd(q, -1, sk.shaftD); R(ctx, q[0], q[1], 1, 1, sk.tip); } } // ruas bambu
-  if (sk.bump === 'scale') { [0.34, 0.44, 0.54, 0.64, 0.74, 0.84].forEach((k, i) => { const q = at(k); sd(q, i % 2 ? 1.4 : -1.4, acc); }); } // sisik
-  if (sk.bump === 'facet') { [0.34, 0.46, 0.58, 0.7, 0.82].forEach((k, i) => { const q = at(k); sd(q, 1.4, '#ffffff'); sd(q, -1.4, i % 2 ? '#a8ecff' : '#2b8fc9'); }); } // sisi kristal
-  if (sk.bump === 'sucker') { [0.34, 0.44, 0.54, 0.64, 0.74, 0.84].forEach((k) => { const q = at(k); sd(q, 1.5, '#f6d6ff'); }); } // pengisap tentakel
-  if (sk.seg) { for (const k of [0.32, 0.52, 0.72, 0.9]) { const q = at(k); for (let j = -1; j <= 1; j++) sd(q, j * 1.2, sk.ring); } } // sambungan teleskopik
+  if (!hd) if (sk.bump === 'node') { for (const k of [0.34, 0.5, 0.65, 0.8, 0.93]) { const q = at(k); sd(q, 1, sk.shaftD); sd(q, -1, sk.shaftD); R(ctx, q[0], q[1], 1, 1, sk.tip); } } // ruas bambu
+  if (!hd) if (sk.bump === 'scale') { [0.34, 0.44, 0.54, 0.64, 0.74, 0.84].forEach((k, i) => { const q = at(k); sd(q, i % 2 ? 1.4 : -1.4, acc); }); } // sisik
+  if (!hd) if (sk.bump === 'facet') { [0.34, 0.46, 0.58, 0.7, 0.82].forEach((k, i) => { const q = at(k); sd(q, 1.4, '#ffffff'); sd(q, -1.4, i % 2 ? '#a8ecff' : '#2b8fc9'); }); } // sisi kristal
+  if (!hd) if (sk.bump === 'sucker') { [0.34, 0.44, 0.54, 0.64, 0.74, 0.84].forEach((k) => { const q = at(k); sd(q, 1.5, '#f6d6ff'); }); } // pengisap tentakel
+  if (!hd) if (sk.seg) { for (const k of [0.32, 0.52, 0.72, 0.9]) { const q = at(k); for (let j = -1; j <= 1; j++) sd(q, j * 1.2, sk.ring); } } // sambungan teleskopik
 
   // hiasan khusus
   const [tx, ty] = [g.tx, g.ty];
@@ -1486,9 +1579,13 @@ export function drawRodSkin(ctx: CanvasRenderingContext2D, g: RodGeo, rodId: str
   if (sk.glow) {
     ctx.save();
     ctx.globalAlpha = 0.25 + 0.15 * Math.sin(t * 4);
-    ctx.fillStyle = sk.glow;
+    if (hd) { // HD: cahaya ujung memudar lembut, bukan cakram berbatas tegas
+      const gg = ctx.createRadialGradient(tx, ty, 0.3, tx, ty, 5);
+      gg.addColorStop(0, sk.glow); gg.addColorStop(1, sk.glow + '00');
+      ctx.fillStyle = gg;
+    } else ctx.fillStyle = sk.glow;
     ctx.beginPath();
-    ctx.arc(tx + 1, ty + 1, 5, 0, Math.PI * 2);
+    ctx.arc(tx + (hd ? 0 : 1), ty + (hd ? 0 : 1), 5, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
@@ -1504,16 +1601,39 @@ export function drawRodSkin(ctx: CanvasRenderingContext2D, g: RodGeo, rodId: str
     }
     ctx.globalAlpha = 1;
   }
-  R(ctx, g.hx - 1, g.hy, 2, 2, skinCol);
+  RSZ = 1;
+  if (hd) {
+    ctx.fillStyle = darken(skinCol, 0.5); ctx.beginPath(); ctx.arc(g.hx, g.hy + 0.1, 0.95, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = skinCol; ctx.beginPath(); ctx.arc(g.hx, g.hy + 0.1, 0.7, 0, Math.PI * 2); ctx.fill();
+  } else R(ctx, g.hx - 1, g.hy, 2, 2, skinCol);
 }
 
 // Gambar joran sendirian (untuk ikon di Toko / Gacha): sama persis dengan yang dipegang karakter, plus tali & pelampung.
 export const ROD_PREVIEW = 44;
+// Versi HD ikon joran: kanvas k kali lebih besar, digambar dengan renderer joran halus yang sama seperti di tangan karakter.
+export function drawRodPreviewHD(ctx: CanvasRenderingContext2D, rodId: string, k: number) {
+  const prev = PSCALE;
+  ctx.save();
+  ctx.scale(k, k);
+  PSCALE = k;
+  try { drawRodPreview(ctx, rodId); } finally { PSCALE = prev; ctx.restore(); }
+}
 export function drawRodPreview(ctx: CanvasRenderingContext2D, rodId: string) {
   const g: RodGeo = { hx: 10, hy: 35, tx: 35, ty: 15 };
   const t = performance.now() / 1000;
   drawRodSkin(ctx, g, rodId, '#f6d4b8');
   const by = 30 + Math.round(Math.sin(t * 2.2));
+  if (PSCALE > 1) { // HD: tali melengkung halus + pelampung bulat
+    ctx.save();
+    ctx.strokeStyle = 'rgba(235,240,255,0.9)'; ctx.lineWidth = 0.2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(g.tx, g.ty); ctx.quadraticCurveTo(g.tx + 4.2, (g.ty + by) / 2, g.tx + 3.6, by - 0.6); ctx.stroke();
+    const bx = g.tx + 3.6, bb = by + 0.6;
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(bx, bb, 1.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ff5a4d'; ctx.beginPath(); ctx.arc(bx, bb, 1.5, Math.PI, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(40,20,20,0.55)'; ctx.lineWidth = 0.18; ctx.beginPath(); ctx.arc(bx, bb, 1.5, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+    return;
+  }
   line(ctx, g.tx + 1, g.ty + 1, g.tx + 3, by - 1, 'rgba(235,240,255,0.9)', 1);
   R(ctx, g.tx + 2, by, 3, 2, '#ff5a4d');
   R(ctx, g.tx + 2, by + 2, 3, 1, '#ffffff');
@@ -3189,9 +3309,12 @@ export function drawBigTree(ctx: CanvasRenderingContext2D, p: Prop) { drawBaked(
 // Digambar dulu ke kanvas sementara, lalu ditempel 4x bergeser (bayangan gelap) dan sekali lagi normal = garis tepi 1 piksel.
 let pScratch: HTMLCanvasElement | null = null;
 let pOutline: HTMLCanvasElement | null = null;
+let pK = 0;
 const PS_W = 80, PS_H = 80, PS_AX = 40, PS_AY = 60;
-const PS_K = 2; // karakter digambar 2x lebih rapat (HD), lalu diperkecil lagi saat ditempel ke dunia
-const OUT_DIRS: [number, number][] = [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [1, -1], [-1, 1], [1, 1]];
+// Resolusi karakter ikut layar: engine mengirim skala dunia->layar (piksel layar per satuan dunia). Karakter digambar
+// sebesar itu (x CHAR_SCALE) lalu ditempel hampir 1:1 -> tajam/HD di HP beresolusi tinggi, bukan kotak yang diperbesar.
+let CHAR_RES = 1.75;
+export function setCharRes(screenPxPerUnit: number) { if (Number.isFinite(screenPxPerUnit) && screenPxPerUnit > 0) CHAR_RES = screenPxPerUnit; }
 export function drawPlayer(ctx: CanvasRenderingContext2D, x: number, y: number, dir: Dir, moving: boolean, step: number, rod: boolean, rodShake = 0, pal: Pal = PAL_PLAYER, rodId = 'default', hold = false, armsUp = false) {
   if (!ART_FX.outline) {
     ctx.save(); ctx.translate(x, y); ctx.scale(CHAR_SCALE, CHAR_SCALE); ctx.translate(-x, -y);
@@ -3199,14 +3322,19 @@ export function drawPlayer(ctx: CanvasRenderingContext2D, x: number, y: number, 
     ctx.restore();
     return;
   }
-  if (!pScratch) { pScratch = mk(PS_W * PS_K, PS_H * PS_K); pOutline = mk(PS_W * PS_K, PS_H * PS_K); }
+  const PS_K = Math.max(2, Math.min(8, Math.round(CHAR_RES * CHAR_SCALE)));
+  if (!pScratch || pK !== PS_K) { pScratch = mk(PS_W * PS_K, PS_H * PS_K); pOutline = mk(PS_W * PS_K, PS_H * PS_K); pK = PS_K; }
   const SWK = PS_W * PS_K, SHK = PS_H * PS_K;
   const sc = pScratch.getContext('2d') as CanvasRenderingContext2D;
   const oc = (pOutline as HTMLCanvasElement).getContext('2d') as CanvasRenderingContext2D;
+  // garis tepi ~0.6 satuan dunia, sudut dibulatkan (diagonal setengah)
+  const oo = Math.max(1, Math.round(PS_K * 0.6)), od = Math.max(1, Math.round(oo / 2));
+  const OUT_DIRS: [number, number][] = [[-oo, 0], [oo, 0], [0, -oo], [0, oo], [-od, -od], [od, -od], [-od, od], [od, od]];
   sc.setTransform(1, 0, 0, 1, 0, 0);
   sc.clearRect(0, 0, SWK, SHK);
   sc.setTransform(PS_K, 0, 0, PS_K, 0, 0);
-  sc.imageSmoothingEnabled = false;
+  sc.imageSmoothingEnabled = true;
+  sc.imageSmoothingQuality = 'high';
   const rx = Math.round(x), ry = Math.round(y);
   PSCALE = PS_K; setHiRes(PS_K);
   try { drawPlayerRaw(sc, PS_AX + (x - rx), PS_AY + (y - ry), dir, moving, step, rod, rodShake, pal, rodId, hold, armsUp); }
@@ -3222,6 +3350,10 @@ export function drawPlayer(ctx: CanvasRenderingContext2D, x: number, y: number, 
   oc.globalCompositeOperation = 'source-over';
   const cs = CHAR_SCALE;
   const dx = rx - PS_AX * cs, dy = ry - PS_AY * cs, dw = PS_W * cs, dh = PS_H * cs;
+  const smOld = ctx.imageSmoothingEnabled;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(pOutline as HTMLCanvasElement, dx, dy, dw, dh);
   ctx.drawImage(pScratch, dx, dy, dw, dh);
+  ctx.imageSmoothingEnabled = smOld;
 }
