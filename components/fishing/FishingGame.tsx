@@ -1500,8 +1500,10 @@ export default function FishingGame(props: Props) {
       {/* Joran (semua joran, level, pakai) */}
       {rodOpen && (
         <RodScreen
-          px={(n: number) => px(n * 0.64)} font={HUD} crystal={crystal} rods={rods} rodLv={props.rodLv ?? {}} equippedRod={equippedRod}
+          px={(n: number) => px(n * 0.64)} font={HUD} crystal={crystal} gems={props.gems ?? 0} rodLuck={rod.luck} baitLuck={activeBait?.luck ?? 0}
+          rods={rods} rodLv={props.rodLv ?? {}} equippedRod={equippedRod}
           buying={buying} upgrading={upgrading}
+          onOpenBait={() => { setRodOpen(false); setBaitOpen(true); }}
           onClose={() => setRodOpen(false)} onBuy={buyRod} onEquip={props.onEquipRod} onUpgrade={upgradeRod}
         />
       )}
