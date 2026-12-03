@@ -96,7 +96,7 @@ export async function komikcastDetail(url: string) {
     const type    = $('.imptdt:contains("Type") i, .tsinfo .imptdt:nth-child(2) i').first().text().trim() || 'Manga';
     const author  = $('.imptdt:contains("Author") i, .tsinfo .imptdt:nth-child(3) i').first().text().trim();
     const genres: string[] = [];
-    $('.mgen a, .genre-info a').each((_, el) => genres.push($(el).text().trim()));
+    $('.mgen a, .genre-info a').each((_, el) => { genres.push($(el).text().trim()); });
 
     const chapters: any[] = [];
     $('#chapterlist li, .chapterlist li').each((_, el) => {
@@ -196,7 +196,7 @@ export async function kiryuuDetail(url: string) {
     const type    = $('.imptdt:contains("Type") i').first().text().trim() || 'Manhwa';
     const author  = $('.imptdt:contains("Author") i').first().text().trim();
     const genres: string[] = [];
-    $('.mgen a').each((_, el) => genres.push($(el).text().trim()));
+    $('.mgen a').each((_, el) => { genres.push($(el).text().trim()); });
 
     const chapters: any[] = [];
     $('#chapterlist li, .chapterlist li').each((_, el) => {
