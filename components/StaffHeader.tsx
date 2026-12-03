@@ -39,7 +39,7 @@ const outline = {
 
 /**
  * Header profil untuk pesan dari Developer / Admin (Info & Hadiah di Notifikasi).
- * Avatar bermahkota, nama + ID, centang, lalu baris pil: ADM · Lvl. ? · ♥ ? · peran.
+ * Avatar bermahkota, nama + ID, centang, lalu baris pil: ADM · Lvl. ? · peran.
  */
 export default function StaffHeader({ nama, foto, role = 'Developer', idText, waktu, compact = false, menu }: { nama: string; foto?: string; role?: StaffRole; idText?: string; waktu?: string; compact?: boolean; menu?: React.ReactNode }) {
   const dev = role === 'Developer';

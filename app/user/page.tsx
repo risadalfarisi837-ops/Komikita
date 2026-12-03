@@ -236,7 +236,7 @@ function UserContent() {
             {isMe ? <Link href="/settings" style={{ color: '#fff', fontSize: 15, fontWeight: 800, letterSpacing: -0.2, textShadow: '0 1px 4px rgba(0,0,0,.5)' }}>Setting</Link> : <span />}
           </div>
 
-          {/* Avatar + tombol kamera + hati */}
+          {/* Avatar + tombol kamera */}
           <div style={{ display: 'flex', justifyContent: 'center', marginTop: 10 }}>
             <div style={{ position: 'relative', borderRadius: '50%', boxShadow: '0 4px 18px rgba(0,0,0,.4)' }}>
               <Avatar src={prof.photoURL} size={124} borderKey={prof.activeBorder} />

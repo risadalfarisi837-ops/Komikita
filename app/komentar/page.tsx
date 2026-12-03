@@ -23,7 +23,7 @@ const fmtDate = (t: number) => { const d = new Date(t); return `${d.getDate()} $
 
 interface C {
   id: string; uid: string; nama: string; foto: string; role?: string; level?: number;
-  teks: string; waktu: number; parentId?: string; lencana?: string; activeWallpaper?: string; likes?: Record<string, boolean>;
+  teks: string; waktu: number; parentId?: string; lencana?: string; activeWallpaper?: string;
 }
 
 const Back = () => (
@@ -123,16 +123,6 @@ function KomentarContent() {
     finally { setBusy(false); }
   };
 
-  const toggleLike = async (c: C) => {
-    if (!me) { login(); return; }
-    const ref = dbRef.current.ref(`chapterComments/${key}/${c.id}/likes/${me.uid}`);
-    try {
-      const liked = !!c.likes?.[me.uid];
-      if (liked) await ref.remove(); else await ref.set(true);
-    }
-    catch (e: any) { say('Gagal menyukai: ' + (e?.message || 'izin database ditolak')); }
-  };
-
   const hapus = async (c: C) => {
     setMenu(null);
     try {
@@ -150,8 +140,6 @@ function KomentarContent() {
 
   const Row = ({ c, small }: { c: C; small?: boolean }) => {
     const gold = c.role === 'Developer' || c.role === 'Wibu Premium' || c.role === 'Komikita Premium';
-    const likes = Object.keys(c.likes || {}).length;
-    const liked = !!(me && c.likes?.[me.uid]);
     const hasWp = !!(c.activeWallpaper && WALLPAPER_CATALOG[c.activeWallpaper]);
     return (
       <WallpaperBg
@@ -174,9 +162,6 @@ function KomentarContent() {
           <ClanTag uid={c.uid} height={small ? 24 : 28} style={{ display: 'flex', marginTop: 4 }} />
           <div style={{ fontSize: small ? 17 : 19, fontWeight: 800, letterSpacing: -0.5, lineHeight: 1.3, marginTop: 4, wordBreak: 'break-word', whiteSpace: 'pre-wrap' }}><Linkify text={c.teks} /></div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 26, marginTop: 8, color: MUTED }}>
-            <button onClick={() => toggleLike(c)} style={{ background: 'none', border: 0, color: liked ? CORAL : MUTED, display: 'flex', alignItems: 'center', gap: 8, fontSize: 18, fontWeight: 800, padding: '6px 0' }}>
-              <svg width={22} height={22} viewBox="0 0 24 24" fill={liked ? CORAL : 'none'} stroke={liked ? CORAL : MUTED} strokeWidth={2} strokeLinejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.600-7 10-7 10z" /></svg>{likes}
-            </button>
             <button onClick={() => { setReplyTo(c); inputRef.current?.focus(); }} style={{ background: 'none', border: 0, color: MUTED, display: 'flex', alignItems: 'center', gap: 8, fontSize: 18, fontWeight: 800, padding: '6px 0' }}>
               <svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={MUTED} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M9 14L4 9l5-5" /><path d="M4 9h9a7 7 0 017 7v2" /></svg>Balas
             </button>

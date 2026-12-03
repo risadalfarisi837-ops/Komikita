@@ -15,7 +15,7 @@ import ClanTag from '@/components/clan/ClanTag';
 import { isPremiumRole, isStaffRole } from '@/lib/premium';
 import Image from 'next/image';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { Loader2, ChevronLeft, Heart, Send, ArrowLeft, Share2, MoreVertical, Bookmark, MessageSquare, Download, BookOpen, Search, ArrowUpDown, Star, X, Check } from 'lucide-react';
+import { Loader2, ChevronLeft, Send, ArrowLeft, Share2, MoreVertical, Bookmark, MessageSquare, Download, BookOpen, Search, ArrowUpDown, Star, X, Check } from 'lucide-react';
 import { listDlLinks, deleteDl, downloadChapter, isCellular } from '@/lib/downloads';
 import { useSettings } from '@/lib/settings';
 import Link from 'next/link';

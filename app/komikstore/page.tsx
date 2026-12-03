@@ -77,12 +77,6 @@ const GachaArt = memo(function GachaArt() {
   );
 });
 
-const Heart = ({ x, y, w, c, d, hx }: { x: number; y: number; w: number; c: string; d: number; hx: number }) => (
-  <div className="k-heart" style={{ position: 'absolute', left: x - w / 2 + '%', top: y - w / 2 + '%', width: w + '%', aspectRatio: '1', animationDelay: d + 's', ['--hx' as string]: U(hx) } as CSSProperties}>
-    <svg viewBox="-13 -11 26 22"><path d="M0 -3C-6 -10 -13 0 0 9 13 0 6 -10 0 -3Z" fill={c} /></svg>
-  </div>
-);
-
 const ClanArt = memo(function ClanArt() {
   return (
     <div className="k-art">
@@ -201,7 +195,6 @@ const CSS = `
 @keyframes ktw2{0%,100%{opacity:.15;transform:scale(.5) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(25deg)}}
 @keyframes kbob{0%,100%{transform:translate3d(0,0,0) scale(1,1)}50%{transform:translate3d(0,-4%,0) scale(1.02,.97)}}
 @keyframes kshadow{0%,100%{transform:scaleX(1);opacity:1}50%{transform:scaleX(.88);opacity:.75}}
-@keyframes kheart{0%{transform:translate3d(0,calc(var(--u)*2),0) scale(.4);opacity:0}20%{opacity:1}100%{transform:translate3d(var(--hx),calc(var(--u)*-7),0) scale(1.1);opacity:0}}
 @keyframes kblink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
 @keyframes kswim{0%,100%{transform:translate3d(-3%,1%,0) rotate(-2deg)}50%{transform:translate3d(4%,-3%,0) rotate(2deg)}}
 @keyframes ktail{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(14deg)}}
@@ -218,7 +211,7 @@ const CSS = `
 @keyframes kdr2{from{transform:translate3d(0,0,0)}to{transform:translate3d(calc(var(--u)*6),calc(var(--u)*-8),0)}}
 .k-art{position:relative;width:100%;height:100%}
 .k-l{position:absolute;inset:0;will-change:transform,opacity}
-.k-l svg,.k-tw svg,.k-heart svg,.k-bubble svg{display:block;width:100%;height:100%;overflow:visible}
+.k-l svg,.k-tw svg,.k-bubble svg{display:block;width:100%;height:100%;overflow:visible}
 .k-spin{animation:kspin 14s linear infinite}
 .k-pulse{animation:kpulse 2.6s ease-in-out infinite}
 .k-glow{animation:kglow 2.6s ease-in-out infinite}
@@ -226,7 +219,6 @@ const CSS = `
 .k-bob{animation:kbob 1.6s ease-in-out infinite;transform-origin:50% 100%}
 .k-shadow{animation:kshadow 1.6s ease-in-out infinite}
 .k-blink{animation:kblink 4s infinite;transform-origin:50% 57%}
-.k-heart{animation:kheart 2.8s ease-out infinite;will-change:transform,opacity}
 .k-swim{animation:kswim 3.2s ease-in-out infinite}
 .k-tail{animation:ktail .9s ease-in-out infinite;transform-origin:25% 51%}
 .k-line{animation:kline 3s ease-in-out infinite;transform-origin:87% 8%}
