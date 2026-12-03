@@ -173,7 +173,7 @@ export default function RumahkuRoom(p: RumahkuProps) {
         if (dead) return;
         const f = fx.val() || {};
         setOwner({ name: dn.val() || 'Pemain', photo: ph.val() || '', xp: typeof f.xp === 'number' ? f.xp : 0, outfit: sanitizeOutfit(f.outfit), tank: sane(f.tank) });
-      } catch { p.say('Gagal membuka rumah'); p.onClose(); }
+      } catch { p.say('Gagal membuka akuarium'); p.onClose(); }
     })();
     return () => { dead = true; };
   }, [p.ownerUid, me]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -200,7 +200,7 @@ export default function RumahkuRoom(p: RumahkuProps) {
 
   // batas pengunjung
   useEffect(() => {
-    if (!mine && guests.length + 1 >= ROOM_CAP && ownerUid) { p.say('Rumah penuh (' + ROOM_CAP + ' orang)'); p.onClose(); }
+    if (!mine && guests.length + 1 >= ROOM_CAP && ownerUid) { p.say('Akuarium penuh (' + ROOM_CAP + ' orang)'); p.onClose(); }
   }, [guests.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------- karakter + joystick ----------
@@ -538,8 +538,8 @@ export default function RumahkuRoom(p: RumahkuProps) {
       <div style={{ ...raised({ cursor: 'default' }), position: 'absolute', left: L(33), top, height: L(95), display: 'flex', alignItems: 'center', gap: L(16), padding: `0 ${L(16)}px 0 ${L(10)}px`, borderRadius: L(48) }}>
         {photo(owner?.photo ?? '', 76)}
         <div style={{ lineHeight: 1.12, minWidth: L(210) }}>
-          <div style={{ fontSize: L(35), fontWeight: 800, color: INK, whiteSpace: 'nowrap' }}>{mine ? 'Rumahku' : 'Rumah ' + (owner?.name ?? '')}</div>
-          <div style={{ fontSize: L(28), fontWeight: 700, color: SUB, whiteSpace: 'nowrap' }}>Rumah Panggung</div>
+          <div style={{ fontSize: L(35), fontWeight: 800, color: INK, whiteSpace: 'nowrap' }}>{mine ? 'Akuarium' : 'Akuarium ' + (owner?.name ?? '')}</div>
+          <div style={{ fontSize: L(28), fontWeight: 700, color: SUB, whiteSpace: 'nowrap' }}>Rumah Panggung · Akuarium</div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: L(12), height: L(76), padding: `0 ${L(20)}px`, borderRadius: 99, background: '#f3e8cc', fontSize: L(33), fontWeight: 800, color: '#1d4f91', boxSizing: 'border-box' }}><Px k="people" w={L(38)} />{guests.length + 1}/{ROOM_CAP}</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: L(12), height: L(76), padding: `0 ${L(22)}px 0 ${L(18)}px`, borderRadius: 99, background: '#f3e8cc', fontSize: L(33), fontWeight: 800, color: '#6a35c9', whiteSpace: 'nowrap', boxSizing: 'border-box' }}><Px k="clover" w={L(42)} />Aura +{(tankN * 0.5 + 0.5).toFixed(1).replace('.', ',')}%</div>
@@ -599,7 +599,7 @@ export default function RumahkuRoom(p: RumahkuProps) {
         <div onClick={() => setPanel(null)} style={{ position: 'absolute', inset: 0, zIndex: 5, background: 'rgba(0,0,0,.5)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(92%, ' + L(1500) + 'px)', maxHeight: '88%', overflowY: 'auto', background: CREAM, borderRadius: L(40), border: `${L(4)}px solid ${EDGE}`, padding: L(34), color: INK, boxSizing: 'border-box' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: L(20) }}>
-              <div style={{ fontSize: L(48), fontWeight: 800 }}>{panel === 'ikan' ? 'Akuarium ' + tankN + '/' + TANK_MAX : 'Kunjungi rumah'}</div>
+              <div style={{ fontSize: L(48), fontWeight: 800 }}>{panel === 'ikan' ? 'Akuarium ' + tankN + '/' + TANK_MAX : 'Kunjungi akuarium'}</div>
               <button onClick={() => setPanel(null)} style={{ border: 0, background: '#e9d9b0', color: INK, fontFamily: FONT, fontWeight: 800, fontSize: L(34), borderRadius: L(24), padding: `${L(8)}px ${L(28)}px`, cursor: 'pointer' }}>Tutup</button>
             </div>
             {panel === 'ikan' ? (
@@ -614,9 +614,9 @@ export default function RumahkuRoom(p: RumahkuProps) {
                 {p.islandPlayers.length === 0 && <div style={{ fontSize: L(34), color: '#9a7a4e' }}>Belum ada pemain lain di pulau ini</div>}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: L(12) }}>
                   {p.islandPlayers.map((o) => (
-                    <button key={o.id} onClick={() => { setPanel(null); p.onVisit(o.id); }} style={{ textAlign: 'left', border: `${L(3)}px solid ${EDGE}`, background: '#fff8e4', color: INK, fontFamily: FONT, fontWeight: 700, fontSize: L(38), borderRadius: L(24), padding: `${L(16)}px ${L(26)}px`, cursor: 'pointer' }}>🏠 Rumah {o.name || 'Pemain'}</button>
+                    <button key={o.id} onClick={() => { setPanel(null); p.onVisit(o.id); }} style={{ textAlign: 'left', border: `${L(3)}px solid ${EDGE}`, background: '#fff8e4', color: INK, fontFamily: FONT, fontWeight: 700, fontSize: L(38), borderRadius: L(24), padding: `${L(16)}px ${L(26)}px`, cursor: 'pointer' }}>🐠 Akuarium {o.name || 'Pemain'}</button>
                   ))}
-                  {!mine && <button onClick={() => { setPanel(null); p.onVisit('me'); }} style={{ textAlign: 'left', border: `${L(3)}px solid ${EDGE}`, background: '#fff8e4', color: INK, fontFamily: FONT, fontWeight: 700, fontSize: L(38), borderRadius: L(24), padding: `${L(16)}px ${L(26)}px`, cursor: 'pointer' }}>🏠 Pulang ke Rumahku</button>}
+                  {!mine && <button onClick={() => { setPanel(null); p.onVisit('me'); }} style={{ textAlign: 'left', border: `${L(3)}px solid ${EDGE}`, background: '#fff8e4', color: INK, fontFamily: FONT, fontWeight: 700, fontSize: L(38), borderRadius: L(24), padding: `${L(16)}px ${L(26)}px`, cursor: 'pointer' }}>🐠 Kembali ke Akuariumku</button>}
                 </div>
               </>
             )}
