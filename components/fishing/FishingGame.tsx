@@ -1051,7 +1051,7 @@ export default function FishingGame(props: Props) {
       {menu2 && !fishing && (() => {
         const soon = () => say('Fitur ini segera hadir');
         const items: { k: string; icon: string; label: string; act: () => void }[] = [
-          { k: 'rumahku', icon: 'rumahku', label: 'Rumahku', act: () => setRumahku({ owner: null }) },
+          { k: 'rumahku', icon: 'rumahku', label: 'Akuarium', act: () => setRumahku({ owner: null }) },
           { k: 'hadiah', icon: 'hadiah', label: 'Hadiah', act: () => say('Belum ada hadiah hari ini 🎁') },
           { k: 'buku', icon: 'buku', label: 'Buku', act: () => setBookOpen(true) },
           { k: 'peringkat', icon: 'peringkat', label: 'Peringkat', act: () => setRankOpen(true) },
