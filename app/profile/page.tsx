@@ -264,6 +264,14 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
       const cur = (await db.ref('users/' + target.uid).get()).val() || {};
       const patch = fn(cur);
       await db.ref('users/' + target.uid).update(patch);
+      // Papan Top Premium (beranda + ranking) membaca kolom "prem" di leaderboard, bukan users/<uid>/premiumUntil.
+      // Tanpa ini angkanya baru berubah setelah user itu sendiri membuka aplikasi, jadi di papan tampak "tidak berubah".
+      if (patch && Object.prototype.hasOwnProperty.call(patch, 'premiumUntil')) {
+        try {
+          const lb = db.ref(`leaderboard/s${currentSeason().id}/${target.uid}`);
+          if ((await lb.child('points').get()).exists()) await lb.update({ prem: Number(patch.premiumUntil) || 0 });
+        } catch {}
+      }
       const fresh = (await db.ref('users/' + target.uid).get()).val() || {};
       setTData(fresh);
       if (target.uid === uid) onUpdate(fresh);
