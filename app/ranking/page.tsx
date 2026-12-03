@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useUserStats } from '@/lib/store';
 import { currentSeason, rankFor, fmt, fmtC, targetsFor, POINTS_PER_CHAPTER, NIGHT_BONUS, DAILY_BONUS } from '@/lib/season';
 import { fetchTop, pushSeasonScore, getUser, getFirebase } from '@/lib/leaderboard';
+import { addCharisma } from '@/lib/charisma';
 import PremiumName from '@/components/PremiumName';
 import VerifiedBadge from '@/components/VerifiedBadge';
 import DevBadge from '@/components/DevBadge';
@@ -76,6 +77,19 @@ async function fetchExtras(uids: string[], put: (o: Record<string, Extra>) => vo
     }));
     put(out);
   }
+}
+
+// Hati di peringkat = like untuk orang itu: tersimpan di rankHearts/<aku>/<dia> (satu akun hanya bisa sekali per orang),
+// dan Charisma-nya naik/turun mengikuti. Aman dipanggil berulang: hanya bertindak kalau statusnya memang berubah.
+async function pushHeart(myUid: string, uid: string, add: boolean): Promise<void> {
+  if (!myUid || !uid || uid === myUid) return;
+  try {
+    const { db } = await getFirebase();
+    const ref = db.ref(`rankHearts/${myUid}/${uid}`);
+    const had = !!(await ref.get()).val();
+    if (add && !had) { await ref.set(true); await addCharisma(uid, 1); }
+    else if (!add && had) { await ref.remove(); await addCharisma(uid, -1); }
+  } catch { /* gagal (mis. belum login / aturan database belum diperbarui): hati tetap tersimpan di HP */ }
 }
 
 async function loadRows(b: BoardId, tab: string, seasonId: number): Promise<BRow[]> {
@@ -339,16 +353,34 @@ function RankingInner() {
   }, [sentinel, vis]);
 
   const putEx = (o: Record<string, Extra>) => { exRef.current = { ...exRef.current, ...o }; setEx(exRef.current); };
-  const toggleFav = (uid: string) => setFavs((prev) => {
-    const n = prev.includes(uid) ? prev.filter((x) => x !== uid) : [...prev, uid];
+  const toggleFav = (uid: string) => {
+    const on = favs.includes(uid);
+    const n = on ? favs.filter((x) => x !== uid) : [...favs, uid];
+    setFavs(n);
     try { localStorage.setItem('komikita_rk_fav', JSON.stringify(n)); } catch {}
-    return n;
-  });
+    if (me?.uid) pushHeart(me.uid, uid, !on);
+  };
 
   useEffect(() => {
     setMounted(true);
     try { const f = JSON.parse(localStorage.getItem('komikita_rk_fav') || '[]'); if (Array.isArray(f)) setFavs(f); } catch {}
-    getUser().then((u) => { setMe(u || null); if (u) fetchExtras([u.uid], putEx, exRef.current); }).catch(() => {});
+    getUser().then(async (u) => {
+      setMe(u || null);
+      if (!u) return;
+      fetchExtras([u.uid], putEx, exRef.current);
+      // Samakan hati di HP dengan di database: hati lama (yang dulu cuma tersimpan di HP) ikut dihitung ke Charisma,
+      // dan hati dari perangkat lain ikut muncul.
+      try {
+        const { db } = await getFirebase();
+        const remote = Object.keys((await db.ref('rankHearts/' + u.uid).get()).val() || {});
+        let local: string[] = [];
+        try { const f = JSON.parse(localStorage.getItem('komikita_rk_fav') || '[]'); if (Array.isArray(f)) local = f; } catch {}
+        for (const id of local) if (!remote.includes(id)) await pushHeart(u.uid, id, true);
+        const merged = Array.from(new Set([...local, ...remote]));
+        setFavs(merged);
+        try { localStorage.setItem('komikita_rk_fav', JSON.stringify(merged)); } catch {}
+      } catch { /* abaikan, hati lokal tetap jalan */ }
+    }).catch(() => {});
   }, []);
 
   // papan mengikuti alamat (?board=reader|premium|charisma), jadi banner langsung buka papan yang sesuai

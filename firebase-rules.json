@@ -91,6 +91,15 @@
         }
       }
     },
+    "rankHearts": {
+      "$liker": {
+        ".read": "auth != null && auth.uid === $liker",
+        "$target": {
+          ".write": "auth != null && auth.uid === $liker && $target !== auth.uid",
+          ".validate": "newData.val() === true"
+        }
+      }
+    },
     "chapterComments": {
       ".read": true,
       "$key": {
