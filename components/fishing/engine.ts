@@ -943,7 +943,16 @@ export class FishingEngine {
     const vw = CW / S;
     const vh = CH / S;
 
-    ctx.drawImage(w.terrain, 0, 0);
+    // terrain bisa beresolusi lebih tinggi dari TILE (versi HD): gambar ke ukuran dunia, dihaluskan
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(w.terrain, 0, 0, w.w * TILE, w.h * TILE);
+    if (w.wash) {
+      ctx.globalAlpha = 0.4 + 0.3 * Math.sin(this.time * 1.6);
+      ctx.drawImage(w.wash, 0, 0, w.w * TILE, w.h * TILE);
+      ctx.globalAlpha = 1;
+    }
+    ctx.imageSmoothingEnabled = false;
 
     // kilau air
     const tx0 = Math.max(0, Math.floor(vx0 / TILE) - 1);
@@ -972,7 +981,7 @@ export class FishingEngine {
         const Y0 = ty * TILE;
         // busa ombak di tepi pantai (putus-putus, bergelombang)
         const sides: [number, number, number, number][] = [[0, -1, 0, 0], [0, 1, 0, TILE - 1], [-1, 0, 1, 0], [1, 0, 1, TILE - 1]];
-        for (const [dx, dy, vert, off] of sides) {
+        if (!w.wash) for (const [dx, dy, vert, off] of sides) {
           if (isWat(tx + dx, ty + dy)) continue;
           const nb = tx + dx >= 0 && ty + dy >= 0 && tx + dx < w.w && ty + dy < w.h;
           if (!nb) continue;
