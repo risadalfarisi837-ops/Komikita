@@ -108,7 +108,9 @@ export default function BaitScreen(p: Props) {
                 <span style={{ background: '#2fae4f', color: '#fff', fontWeight: 800, fontSize: px(15), borderRadius: 99, padding: `${px(2)}px ${px(10)}px` }}>✓ Dipakai</span>
               ) : have > 0 ? (
                 <button onClick={() => p.onEquip(cur.id)} style={{ border: 0, cursor: 'pointer', fontFamily: font, background: 'linear-gradient(180deg,#3b8cf0,#1f64cc)', boxShadow: `0 ${px(3)}px 0 #164b9c`, color: '#fff', fontWeight: 800, fontSize: px(15), borderRadius: 99, padding: `${px(3)}px ${px(14)}px` }}>Pakai</button>
-              ) : null}
+              ) : (
+                <span style={{ background: '#d9cdb4', color: '#7a6a4a', fontWeight: 800, fontSize: px(14), borderRadius: 99, padding: `${px(2)}px ${px(10)}px` }}>Stok kosong · beli dulu</span>
+              )}
             </div>
             <div style={{ display: 'flex', gap: px(6), flexWrap: 'wrap', justifyContent: 'center' }}>
               <span style={pill}><BobberI s={px(18)} />{pct(cur.speed)}</span>
@@ -141,7 +143,7 @@ export default function BaitScreen(p: Props) {
                 return (
                   <button
                     key={b.id}
-                    onClick={() => setSel(b.id)}
+                    onClick={() => { setSel(b.id); if ((baits[b.id] ?? 0) > 0 && equipped !== b.id) p.onEquip(b.id); }}
                     style={{
                       position: 'relative', aspectRatio: '1 / 1', borderRadius: px(16), cursor: 'pointer', padding: 0, fontFamily: font,
                       border: `${px(on ? 4 : 3)}px solid ${col}`, background: on ? '#e8f2ff' : n > 0 ? '#fff' : '#ece4d3',

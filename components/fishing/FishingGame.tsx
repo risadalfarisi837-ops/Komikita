@@ -493,7 +493,8 @@ export default function FishingGame(props: Props) {
   const [chat, setChat] = useState<{ who: string; msg: string; t: number; rl?: string }[]>([]);
   const [chatOpen, setChatOpen] = useState(false);
   const [buffOpen, setBuffOpen] = useState(true);
-  const [baitSel, setBaitSel] = useState('');
+  const [baitSel, setBaitSelRaw] = useState<string>(() => { try { return typeof window !== 'undefined' ? window.localStorage.getItem('komikita_bait_sel') || '' : ''; } catch { return ''; } });
+  const setBaitSel = (id: string) => { setBaitSelRaw(id); try { window.localStorage.setItem('komikita_bait_sel', id); } catch { /* abaikan */ } }; // pilihan umpan tersimpan di perangkat
   const [baitOpen, setBaitOpen] = useState(false);
   const baitIdRef = useRef('');
   const [seenChat, setSeenChat] = useState(0);

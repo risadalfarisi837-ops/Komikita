@@ -170,7 +170,9 @@ export default function RodScreen(p: Props) {
                 <span style={{ background: '#2fae4f', color: '#fff', fontWeight: 800, fontSize: px(15), borderRadius: 99, padding: `${px(2)}px ${px(10)}px` }}>✓ Dipakai</span>
               ) : owned ? (
                 <button onClick={() => p.onEquip(cur.id)} style={{ border: 0, cursor: 'pointer', fontFamily: font, background: 'linear-gradient(180deg,#3b8cf0,#1f64cc)', boxShadow: `0 ${px(3)}px 0 #164b9c`, color: '#fff', fontWeight: 800, fontSize: px(15), borderRadius: 99, padding: `${px(3)}px ${px(14)}px` }}>Pakai</button>
-              ) : null}
+              ) : (
+                <span style={{ background: '#d9cdb4', color: '#7a6a4a', fontWeight: 800, fontSize: px(14), borderRadius: 99, padding: `${px(2)}px ${px(10)}px` }}>Belum punya</span>
+              )}
             </div>
             <div style={{ fontSize: px(15), letterSpacing: px(1), color: '#f2a516', lineHeight: 1 }} aria-label={`${stars} bintang`}>{'★'.repeat(stars)}</div>
             <div style={{ fontSize: px(14), fontWeight: 700, opacity: 0.75, textAlign: 'center', lineHeight: 1.2 }}>{FX_LABEL[cur.id] || 'Biasa'}</div>
@@ -214,7 +216,7 @@ export default function RodScreen(p: Props) {
                   <button
                     key={r.id}
                     data-sel={on ? '1' : '0'}
-                    onClick={() => setSel(r.id)}
+                    onClick={() => { setSel(r.id); if (rods.includes(r.id) && equippedRod !== r.id) p.onEquip(r.id); }}
                     style={{
                       position: 'relative', aspectRatio: '1 / 1', borderRadius: px(16), cursor: 'pointer', padding: 0, fontFamily: font, overflow: 'visible',
                       border: `${px(on ? 4 : 3)}px solid ${col}`, background: on ? '#e8f2ff' : o ? '#fff' : '#ece4d3',
