@@ -6,7 +6,7 @@ SETUP TOP UP VIA MIDTRANS (QRIS tampil di dalam game, berwaktu 15 menit)
    (sandbox diawali SB-Mid-server-, produksi tanpa SB-). JANGAN dikirim ke chat atau di-commit ke GitHub.
 3. Env di Vercel:
    MIDTRANS_SERVER_KEY = Server Key tadi
-   PAYMENT_PROVIDER    = midtrans     (ganti dari "saweria")
+   PAYMENT_PROVIDER    = (tidak dipakai lagi, boleh dihapus)
    MIDTRANS_QRIS_ACQUIRER = gopay     (opsional)
    FIREBASE_SERVICE_ACCOUNT, FIREBASE_DATABASE_URL = sudah ada
 4. Midtrans > Settings > Configuration > Payment Notification URL:

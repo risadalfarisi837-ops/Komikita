@@ -1,4 +1,4 @@
-// Menandai order top up lunas dan menambah saldo SEKALI saja. Dipakai callback Duitku dan cek status dari game.
+// Menandai order top up lunas dan menambah saldo SEKALI saja. Dipakai notifikasi Midtrans dan cek status dari game.
 import { WALLET_FIELD } from '@/lib/topupPacks';
 import { PROMO_PACKS, rewardText } from '@/lib/promoPacks';
 import { getPremiumPlan } from '@/lib/premiumPlans';
@@ -49,10 +49,10 @@ async function grant(db: any, orderId: string, order: any) {
 }
 
 export type SettleStatus = 'paid' | 'failed' | 'pending';
-export interface DuitkuResult { state: SettleStatus; amount?: number }
+export interface GatewayResult { state: SettleStatus; amount?: number }
 
-// Menandai order lunas dan memberi hadiah SEKALI saja. Dipakai callback Duitku dan cek status dari game.
-export async function settleOrder(db: any, orderId: string, n: DuitkuResult): Promise<{ status: SettleStatus; http?: number; error?: string }> {
+// Menandai order lunas dan memberi hadiah SEKALI saja. Dipakai notifikasi Midtrans dan cek status dari game.
+export async function settleOrder(db: any, orderId: string, n: GatewayResult): Promise<{ status: SettleStatus; http?: number; error?: string }> {
   const ref = db.ref('topups/' + orderId);
   const snap = await ref.get();
   if (!snap.exists()) return { status: 'pending' };
@@ -60,7 +60,8 @@ export async function settleOrder(db: any, orderId: string, n: DuitkuResult): Pr
   if (order.status === 'paid') return { status: 'paid' };
   if (order.status === 'failed') return { status: 'failed' };
 
-  // nominal harus sama dengan yang kita simpan
+  // nominal harus ada dan sama dengan yang kita simpan (harga dari server)
+  if (n.state === 'paid' && (n.amount == null || Number(n.amount) !== Number(order.rupiah))) return { status: 'pending', http: 400, error: 'amount mismatch' };
   if (n.amount != null && Number(n.amount) !== Number(order.rupiah)) return { status: 'pending', http: 400, error: 'amount mismatch' };
 
   if (n.state === 'failed') {

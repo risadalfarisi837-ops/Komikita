@@ -11,7 +11,7 @@ export type { TopUpCurrency };
 
 type BuyResult = string | QrOrder | void | Promise<string | QrOrder | void>;
 
-// Pesanan via payment gateway (Duitku): QRIS dibuat server lewat /api/topup/create, status dicek lewat /api/topup/status.
+// Pesanan via payment gateway (Midtrans): QRIS dibuat server lewat /api/topup/create, status dicek lewat /api/topup/status.
 type GwOrder = { orderId: string; qrUrl: string; rupiah: number; total: number; cur: TopUpCurrency; expiresAt?: string; ttlSec?: number; redirectUrl?: string; qrError?: string };
 
 interface Props {
@@ -159,12 +159,11 @@ export default function ShopTopUp({ px, font, initial = 'gems', gems, crystal, g
               ) : (
                 <>
                   <div style={{ background: '#20202e', borderRadius: px(18), padding: px(14), fontWeight: 700, fontSize: px(15), textAlign: 'center', lineHeight: 1.5 }}>
-                    QRIS otomatis belum bisa dibuat. Buka halaman Saweria, isi nominal PERSIS {rupiah(qr.rupiah)} (jangan dibulatkan), lalu bayar. Saldo masuk otomatis dan layar ini berubah sendiri.
-                    {qr.redirectUrl && <button onClick={() => window.open(qr.redirectUrl, '_blank')} style={{ display: 'block', width: '100%', marginTop: px(10), border: 0, cursor: 'pointer', fontFamily: font, fontWeight: 800, fontSize: px(17), color: '#4a2f00', padding: `${px(9)}px 0`, borderRadius: px(14), background: 'linear-gradient(180deg,#ffd45a,#f5a623)' }}>Buka Saweria</button>}
+                    QR belum bisa dimuat. Tekan Kembali lalu buat pesanan baru.
                   </div>
                   <div style={{ background: '#20202e', borderRadius: px(18), padding: px(14), fontWeight: 600, fontSize: px(14), lineHeight: 1.55, color: '#cfd2dc' }}>
-                    1. Buka Saweria lewat tombol di atas<br />
-                    2. Isi nominal sama persis, lalu bayar<br />
+                    1. Scan QRIS dengan e-wallet atau m-banking apa saja<br />
+                    2. Bayar sesuai nominal<br />
                     3. Saldo masuk otomatis, tidak perlu kirim bukti
                   </div>
                   <button onClick={() => { setQr(null); setMsg(''); }} style={{ width: '100%', border: 0, cursor: 'pointer', fontFamily: font, fontWeight: 700, fontSize: px(16), color: '#42a5f5', padding: `${px(10)}px 0`, borderRadius: px(16), background: '#20202e' }}>Kembali</button>

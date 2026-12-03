@@ -1298,7 +1298,7 @@ export default function ProfilePage() {
           if (snap.exists()) {
             setUserData(snap.val());
           } else {
-            const nd = { displayName: fu.displayName || 'User', photoURL: fu.photoURL || '', email: fu.email || '', role: 'Member', level: 1, exp: 0, koin: 0, menitMenonton: 0, joinedAt: Date.now(), activeBorder: '', ownedBorders: [] };
+            const nd = { displayName: fu.displayName || 'User', photoURL: fu.photoURL || '', role: 'Member', level: 1, exp: 0, koin: 0, menitMenonton: 0, joinedAt: Date.now(), activeBorder: '', ownedBorders: [] };
             await db.ref(`users/${fu.uid}`).set(nd);
             setUserData(nd);
           }

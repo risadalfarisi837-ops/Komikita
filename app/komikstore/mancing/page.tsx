@@ -673,13 +673,12 @@ export default function MancingPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.qrUrl) return { orderId: data.orderId, qrUrl: data.qrUrl, rupiah: Number(data.rupiah) || 0, expiresAt: data.expiresAt };
-      if (res.ok && data.redirectUrl) { window.location.href = data.redirectUrl; return; }
-      if (res.status === 503) return isDevRef.current ? (data.error || 'Server belum diatur (lihat TOPUP_SETUP.txt)') : 'Top up belum aktif, coba lagi nanti';
+      if (res.status === 503) return isDevRef.current ? (data.error || 'Server belum diatur (lihat SETUP-MIDTRANS.txt)') : 'Top up belum aktif, coba lagi nanti';
       return data.error || 'Gagal membuat pembayaran';
     } catch { return 'Gagal membuat pembayaran, cek koneksi'; }
   }, []);
 
-  // cek status QRIS (server menanyakan ke Duitku dan menambah saldo kalau lunas)
+  // cek status QRIS (server menanyakan ke Midtrans dan menambah saldo kalau lunas)
   const onTopUpPoll = useCallback(async (orderId: string): Promise<TopUpPoll> => {
     try {
       const user = fb.current?.auth?.currentUser;

@@ -1,4 +1,4 @@
-import type {Metadata} from 'next';
+import type {Metadata, Viewport} from 'next';
 import './globals.css';
 import Link from 'next/link';
 import { Home, Compass, Search, User } from 'lucide-react';
@@ -30,7 +30,6 @@ export const metadata: Metadata = {
   },
   twitter: { card: 'summary', title: 'Komikita', description: 'Baca komik manga, manhwa, manhua gratis dan lengkap', images: ['/icon-512.png'] },
   manifest: '/manifest.json',
-  themeColor: '#1B1A20',
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },
@@ -40,6 +39,8 @@ export const metadata: Metadata = {
     shortcut: '/favicon.ico',
   },
 };
+
+export const viewport: Viewport = { themeColor: '#1B1A20' };
 
 export default function RootLayout({children}: {children: React.ReactNode}) {
   return (

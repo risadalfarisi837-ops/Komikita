@@ -222,19 +222,14 @@ export default function PremiumPage() {
                   {pay.qrUrl && !qrMissing
                     // eslint-disable-next-line @next/next/no-img-element
                     ? <img src={pay.qrUrl} alt="QRIS" onError={() => setQrMissing(true)} style={{ width: '100%', objectFit: 'contain' }} />
-                    : <span style={{ color: '#333', fontWeight: 700, fontSize: 14 }}>{pay.redirectUrl ? (/saweria\.co/.test(pay.redirectUrl || '') ? 'QRIS otomatis belum bisa dibuat. Buka Saweria, isi nominal PERSIS Rp ' + pay.amount.toLocaleString('id-ID') : 'Selesaikan pembayaran di halaman Duitku yang terbuka.') : 'QR gagal dimuat.'}</span>}
+                    : <span style={{ color: '#333', fontWeight: 700, fontSize: 14 }}>QR gagal dimuat.</span>}
                 </div>
-                {pay.redirectUrl && <button onClick={() => window.open(pay.redirectUrl, '_blank')} style={{ marginTop: 12, width: '100%', height: 46, borderRadius: 23, border: 0, background: GOLD, color: '#2A2208', fontSize: 16, fontWeight: 800 }}>{/saweria\.co/.test(pay.redirectUrl || '') ? 'Buka Saweria' : 'Buka halaman bayar Duitku'}</button>}
                 <div style={{ color: '#D6D4DE', fontSize: 14.5, fontWeight: 700, lineHeight: 1.5, marginTop: 12, textAlign: 'left' }}>
-                  {/saweria\.co/.test(pay.redirectUrl || '') ? (<>
-                    1. Buka Saweria, lalu isi nominal PERSIS seperti di atas (jangan dibulatkan)<br />
-                    2. Bayar pakai e-wallet/m-banking apa saja<br />
-                    Pembayaran terdeteksi otomatis, Premium langsung aktif dan layar ini berubah sendiri.
-                  </>) : (<>
+                  <>
                     1. Scan QRIS dengan DANA, GoPay, OVO atau e-wallet/m-banking apa saja<br />
                     2. Bayar sesuai nominal di atas<br />
                     Pembayaran terdeteksi otomatis, Premium langsung aktif dan layar ini berubah sendiri.
-                  </>)}
+                  </>
                 </div>
                 <div style={{ marginTop: 14, color: '#6FD6B2', fontWeight: 800, fontSize: 16 }}>Menunggu pembayaran…</div>
                 <button onClick={() => setPay(null)} style={{ marginTop: 10, width: '100%', height: 46, borderRadius: 23, border: 0, background: '#2A2931', color: '#fff', fontSize: 16, fontWeight: 800 }}>Tutup</button>

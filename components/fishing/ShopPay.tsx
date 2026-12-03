@@ -34,7 +34,7 @@ export default function ShopPay({ px, font, packId, onClose, onPaid }: Props) {
     return u ? String(await u.getIdToken()) : '';
   };
 
-  // buat transaksi Duitku di server (harga dicek ulang di server), lalu tampilkan QRIS
+  // buat transaksi Midtrans di server (harga dicek ulang di server), lalu tampilkan QRIS
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -116,7 +116,7 @@ export default function ShopPay({ px, font, packId, onClose, onPaid }: Props) {
             <div style={{ display: 'flex', gap: px(18), alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
               <div style={{ flex: 'none', textAlign: 'center' }}>
                 <div style={{ background: '#fff', borderRadius: px(14), padding: px(8), border: '3px solid #eadfc7', width: px(250), height: px(250), display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'content-box' }}>
-                  <span style={{ color: '#333', fontWeight: 700, fontSize: px(14), textAlign: 'center' }}>QRIS otomatis belum bisa dibuat. Buka Saweria dan isi nominal PERSIS Rp {idn(order.amount)}</span>
+                  <span style={{ color: '#333', fontWeight: 700, fontSize: px(14), textAlign: 'center' }}>QR gagal dimuat. Tutup lalu buat pesanan baru.</span>
                 </div>
                 <div style={{ fontWeight: 800, fontSize: px(14), color: '#8a6d4a', marginTop: px(6) }}>QRIS</div>
               </div>
@@ -126,11 +126,10 @@ export default function ShopPay({ px, font, packId, onClose, onPaid }: Props) {
                 <div style={{ color: '#c47f10', fontWeight: 800, fontSize: px(40), lineHeight: 1.05 }}>Rp {idn(order.amount)}</div>
                 <div style={{ fontWeight: 800, fontSize: px(15), marginTop: px(2) }}>Hadiah: <span style={{ color: '#1f7a30' }}>{rewardText(pack)}</span></div>
                 <div style={{ fontWeight: 700, fontSize: px(14), lineHeight: 1.5, color: '#6a5a48', marginTop: px(2) }}>
-                  1. Buka Saweria lewat tombol di bawah<br />
-                  2. Isi nominal sama persis seperti di atas, lalu bayar<br />
+                  1. Scan QRIS dengan e-wallet atau m-banking apa saja<br />
+                  2. Bayar sesuai nominal di atas<br />
                   Pembayaran terdeteksi otomatis, hadiah langsung masuk dan layar ini berubah sendiri.
                 </div>
-                {order.redirectUrl && <button onClick={() => window.open(order.redirectUrl, '_blank')} style={GOLD}>Buka Saweria</button>}
                 <div style={{ fontWeight: 800, fontSize: px(16), color: '#1f7a30', marginTop: px(4) }}>Menunggu pembayaran…</div>
                 <button onClick={onClose} style={SAND}>Tutup</button>
               </div>
