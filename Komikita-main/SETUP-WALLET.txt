@@ -1,0 +1,15 @@
+KUNCI GEMS (dompet server) - urutan wajib
+
+1) Push kode dulu (git push), tunggu Vercel selesai deploy.
+2) Tes di game dengan akun biasa (bukan Developer):
+   - Hadiah Harian: klaim, saldo Gems naik, tombol jadi "Diklaim".
+   - Gacha Baju Limited / Rod Legenda / Natal: tarik 1x, hasil muncul, Gems berkurang.
+   - Buku Koleksi: klaim hadiah Kolam (kalau sudah lengkap).
+   Kalau semuanya jalan, lanjut ke 3.
+3) Firebase Console > Realtime Database > Rules: tempel isi firebase-rules.json (sudah berdasarkan rules aslimu, cuma ditambah kunci gems), lalu Publish.
+   (Sebelum Publish, salin dulu rules lama ke catatan sebagai cadangan.)
+4) Cek di Rules Playground (tab Rules > Rules Playground):
+   - Type: set, Location: /users/UID_AKUN_BIASA/gems, Data: 999999, Authenticated: ya (Provider: Google, UID: UID_AKUN_BIASA)
+     Hasil yang benar: DITOLAK (Simulated set denied).
+   - Location: /users/UID_AKUN_BIASA/fishing/xp, Data: 5 -> harus DIIZINKAN (supaya game tetap jalan).
+   Kalau tes pertama malah DIIZINKAN, kembalikan rules lama dan kabari saya.
