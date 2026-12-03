@@ -7,6 +7,7 @@ import type { NextRequest } from 'next/server';
 const WINDOW_MS = 60_000;
 const LIMIT_API = 120; // request per menit per IP untuk /api/manga/*
 const LIMIT_IMG = 300; // request per menit per IP untuk /api/img (satu chapter bisa puluhan gambar)
+const LIMIT_WALLET = 40; // klaim dan gacha per menit per IP (/api/wallet, /api/gacha)
 const LIMIT_TOPUP = 15; // pembuatan order pembayaran per menit per IP (/api/topup/create)
 
 const hits = new Map<string, { n: number; t: number }>();
@@ -23,9 +24,9 @@ export function middleware(req: NextRequest) {
   }
 
   const path = req.nextUrl.pathname;
-  const kind = path.startsWith('/api/img') ? 'i' : path.startsWith('/api/topup') ? 't' : 'a';
+  const kind = path.startsWith('/api/img') ? 'i' : path.startsWith('/api/topup') ? 't' : path.startsWith('/api/wallet') || path.startsWith('/api/gacha') ? 'w' : 'a';
   const key = kind + ':' + clientIp(req);
-  const limit = kind === 'i' ? LIMIT_IMG : kind === 't' ? LIMIT_TOPUP : LIMIT_API;
+  const limit = kind === 'i' ? LIMIT_IMG : kind === 't' ? LIMIT_TOPUP : kind === 'w' ? LIMIT_WALLET : LIMIT_API;
   const now = Date.now();
 
   if (hits.size > 5000) {
@@ -49,4 +50,4 @@ export function middleware(req: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ['/api/manga/:path*', '/api/img', '/api/topup/create'] };
+export const config = { matcher: ['/api/manga/:path*', '/api/img', '/api/topup/create', '/api/wallet', '/api/gacha'] };

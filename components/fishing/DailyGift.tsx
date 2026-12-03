@@ -5,23 +5,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { PermataIcon } from './Shop';
+import { DAILY_GEMS, dailyInfo, secondsToWibReset } from '@/lib/dailyGift';
+import type { DailyState } from '@/lib/dailyGift';
 
-export const DAILY_GEMS = [5, 5, 5, 5, 10, 10, 20] as const;
-export interface DailyState { day: string; streak: number }
+export { DAILY_GEMS, dailyInfo };
+export type { DailyState };
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
-const keyOf = (ts: number) => { const d = new Date(ts); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
-
-/** Status streak untuk hari ini: sudah diklaim? streak yang masih hidup? posisi kartu hari ini (0..6) */
-export function dailyInfo(d: DailyState, now = Date.now()) {
-  const today = keyOf(now);
-  const yest = keyOf(now - 86400000);
-  const claimed = d.day === today;
-  const alive = claimed || d.day === yest;
-  const streak = alive ? Math.max(0, d.streak) : 0;
-  const idx = claimed ? Math.max(0, streak - 1) % 7 : streak % 7; // kartu hari ini (yang sudah / akan diklaim)
-  return { claimed, streak, idx, reward: DAILY_GEMS[idx] };
-}
 
 function FlameIcon({ size }: { size: number }) {
   return (
@@ -111,8 +101,7 @@ export default function DailyGift({ font, daily, gemPassDays, onClaim, onClose }
   const u = (n: number) => n * s;
   const F = `"Nunito", ${font}`;
   const info = dailyInfo(daily, now);
-  const mid = new Date(now); mid.setHours(24, 0, 0, 0);
-  const left = Math.max(0, Math.floor((mid.getTime() - now) / 1000));
+  const left = secondsToWibReset(now);
   const reset = `${pad2(Math.floor(left / 3600))}:${pad2(Math.floor((left % 3600) / 60))}:${pad2(left % 60)}`;
 
   const claim = async () => {

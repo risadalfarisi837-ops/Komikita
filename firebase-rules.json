@@ -5,7 +5,7 @@
       ".write": "root.child('users').child(auth.uid).child('role').val() === 'Developer'",
       "$uid": {
         ".write": "auth != null && auth.uid === $uid && !data.exists()",
-        ".validate": "data.exists() || ((!newData.hasChild('role') || newData.child('role').val() === 'Member') && !newData.hasChild('premiumUntil') && !newData.hasChild('premiumPlan') && !newData.hasChild('gifts') && !newData.hasChild('inbox'))",
+        ".validate": "data.exists() || ((!newData.hasChild('role') || newData.child('role').val() === 'Member') && !newData.hasChild('premiumUntil') && !newData.hasChild('gems') && !newData.hasChild('premiumPlan') && !newData.hasChild('gifts') && !newData.hasChild('inbox'))",
         "role": {
           ".read": true,
           ".write": "root.child('users').child(auth.uid).child('role').val() === 'Developer'"
@@ -15,6 +15,9 @@
           ".write": "root.child('users').child(auth.uid).child('role').val() === 'Developer'"
         },
         "premiumPlan": {
+          ".write": "root.child('users').child(auth.uid).child('role').val() === 'Developer'"
+        },
+        "gems": {
           ".write": "root.child('users').child(auth.uid).child('role').val() === 'Developer'"
         },
         "inbox": {

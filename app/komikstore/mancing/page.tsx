@@ -14,16 +14,15 @@ import {
 import type { BagItem, Rarity, Rod } from '@/lib/fishing';
 import { DEFAULT_OUTFIT, sanitizeOutfit } from '@/components/fishing/outfit';
 import type { Outfit } from '@/components/fishing/outfit';
-import { DUP_REFUND, LIMITED_PRICE, MYTHIC_PITY, rollLimited, sanitizeLimited } from '@/lib/limitedGacha';
+import { MYTHIC_PITY, sanitizeLimited } from '@/lib/limitedGacha';
 import type { LimitedDrop, LimitedRarity } from '@/lib/limitedGacha';
-import { ROD_BANNER_PRICE, ROD_DUP_REFUND, ROD_MYTHIC_PITY, rollRodBanner, sanitizeRodBanner } from '@/lib/rodGacha';
-import { NATAL_DUP_REFUND, NATAL_PRICE, isNatalUnique, rollNatal, sanitizeNatal } from '@/lib/natalGacha';
+import { ROD_MYTHIC_PITY, sanitizeRodBanner } from '@/lib/rodGacha';
+import { sanitizeNatal } from '@/lib/natalGacha';
 import type { NatalDrop } from '@/lib/natalGacha';
 import { GAYA_DUP_REFUND, GAYA_PRICE, rollGaya, sanitizeGaya } from '@/lib/gayaGacha';
 import type { GayaDrop } from '@/lib/gayaGacha';
 import type { QrOrder, TopUpPoll } from '@/lib/topupPacks';
 import { FREE_BAIT, dayKey, sanitizePromoBought } from '@/lib/promoPacks';
-import { DAILY_GEMS } from '@/components/fishing/DailyGift';
 import { nameRoleOf } from '@/lib/premium';
 import { canUpgradeSkill, sanitizeSkills, skillBonus } from '@/lib/fishingSkills';
 import type { SkillLv } from '@/lib/fishingSkills';
@@ -165,7 +164,8 @@ export default function MancingPage() {
           for (const [k, n] of Object.entries(rb)) if (SPECIES_BY_ID[k] && typeof n === 'number' && n > 0) bs[k] = n;
           for (const it of sanitizeBag(v.fishing?.bag)) { cg[it.s] = Math.max(cg[it.s] || 0, 1); bs[it.s] = Math.max(bs[it.s] || 0, it.w); }
           setCaught(cg); setBest(bs);
-          { const dd = v.fishing?.daily; setDaily({ day: typeof dd?.day === 'string' ? dd.day : '', streak: typeof dd?.streak === 'number' && dd.streak > 0 ? Math.min(9999, Math.floor(dd.streak)) : 0 }); }
+          // Hadiah Harian dan status klaim Buku dibaca dari server (aman dari pengubahan di HP)
+          callApi('/api/wallet', { op: 'state' }).then((st: any) => { if (stop) return; if (st?.daily) setDaily(st.daily); if (st?.bookClaimed) { bookRef.current = true; setBookClaimed(true); } }).catch(() => {});
           bookRef.current = !!v.fishing?.bookClaimed?.kolam;
           setBookClaimed(bookRef.current);
         } catch { /* tetap bisa main tanpa data tersimpan */ }
@@ -210,45 +210,53 @@ export default function MancingPage() {
     ref.child('caught/' + item.s).transaction((c: any) => (typeof c === 'number' ? c : 0) + 1).catch(() => {});
   }, [warn]);
 
-  // Buku Koleksi: hadiah melengkapi daerah Kolam (sekali per akun, flag dicatat dulu baru hadiah masuk)
+  // Panggil API server (dompet dan gacha) dengan token login
+  const callApi = useCallback(async (path: string, body: unknown): Promise<any> => {
+    const user = fb.current?.auth?.currentUser;
+    if (!user) throw new Error('login');
+    const token = await user.getIdToken();
+    const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(body) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok && !data.status) throw new Error(data.error || 'gagal');
+    return data;
+  }, []);
+
+  // Terapkan hasil gacha dari server (saldo, isi koleksi, pity)
+  const applyGacha = useCallback((r: any) => {
+    if (typeof r.gems === 'number') setGems(r.gems);
+    if (typeof r.crystal === 'number') setCrystal(r.crystal);
+    if (r.limited) { limitedRef.current = r.limited; setLimited({ owned: r.limited.owned, pity: r.limited.pity }); }
+    if (Array.isArray(r.rods)) setRods(r.rods);
+    if (typeof r.rodBanner === 'number') { rodBannerRef.current = r.rodBanner; setRodBannerPity(r.rodBanner); }
+    if (r.natal) { natalRef.current = r.natal; setNatal(r.natal); }
+  }, []);
+
+  // Buku Koleksi: hadiah melengkapi daerah Kolam (sekali per akun). Server yang memeriksa dan memberi hadiah.
   const onClaimBook = useCallback(async (): Promise<boolean> => {
     if (!uid.current || !fb.current || bookRef.current) return false;
-    const u = fb.current.db.ref('users/' + uid.current);
     try {
-      const flag = await u.child('fishing/bookClaimed/kolam').transaction((c: any) => (c ? undefined : true));
-      if (!flag?.committed) return false;
+      const r = await callApi('/api/wallet', { op: 'book' });
+      if (r.status === 'sudah') { bookRef.current = true; setBookClaimed(true); return false; }
+      if (r.status !== 'ok') return false;
       bookRef.current = true;
       setBookClaimed(true);
-      const rc = await u.child('koin').transaction((c: any) => (typeof c === 'number' ? c : 0) + 15);
-      if (typeof rc?.snapshot?.val() === 'number') setCrystal(rc.snapshot.val());
-      const rg = await u.child('gems').transaction((c: any) => (typeof c === 'number' ? c : 0) + 40);
-      if (typeof rg?.snapshot?.val() === 'number') setGems(rg.snapshot.val());
+      if (typeof r.crystal === 'number') setCrystal(r.crystal);
+      if (typeof r.gems === 'number') setGems(r.gems);
       return true;
     } catch { warn('Hadiah koleksi belum tersimpan'); return false; }
-  }, [warn]);
+  }, [warn, callApi]);
 
   // Hadiah Harian: klaim sekali per hari (catatan hari dicatat dulu lewat transaksi, baru Gems masuk). Hari terlewat = streak mulai lagi dari 1.
+  // Hadiah Harian: klaim sekali per hari (hari dihitung WIB). Hadiah dan hari beruntun dihitung server.
   const onClaimDaily = useCallback(async (): Promise<boolean> => {
     if (!uid.current || !fb.current) return false;
-    const u = fb.current.db.ref('users/' + uid.current);
-    const today = dayKey();
-    const yest = dayKey(Date.now() - 86400000);
     try {
-      const res = await u.child('fishing/daily').transaction((c: any) => {
-        const d = c && typeof c === 'object' ? c : {};
-        if (d.day === today) return undefined;
-        const st = d.day === yest && typeof d.streak === 'number' && d.streak > 0 ? Math.min(9998, Math.floor(d.streak)) + 1 : 1;
-        return { day: today, streak: st };
-      });
-      if (!res?.committed) return false;
-      const nv = res.snapshot.val();
-      const st = typeof nv?.streak === 'number' ? nv.streak : 1;
-      setDaily({ day: today, streak: st });
-      const rg = await u.child('gems').transaction((c: any) => (typeof c === 'number' ? c : 0) + DAILY_GEMS[(st - 1) % 7]);
-      if (typeof rg?.snapshot?.val() === 'number') setGems(rg.snapshot.val());
-      return true;
+      const r = await callApi('/api/wallet', { op: 'daily' });
+      if (r.daily) setDaily(r.daily);
+      if (typeof r.gems === 'number') setGems(r.gems);
+      return r.status === 'ok';
     } catch { warn('Hadiah harian belum tersimpan'); return false; }
-  }, [warn]);
+  }, [warn, callApi]);
 
   // Lemari: simpan gaya karakter ke akun
   const onSaveOutfit = useCallback((o: Outfit) => {
@@ -461,107 +469,30 @@ export default function MancingPage() {
   // Gacha Baju Limited (bayar Gems). free hanya dihormati untuk role Developer.
   const onOpenLimited = useCallback(async (n: 1 | 5, free?: boolean, min?: LimitedRarity | ''): Promise<LimitedDrop[] | 'kurang' | 'gagal'> => {
     if (!uid.current || !fb.current) return 'gagal';
-    const u = fb.current.db.ref('users/' + uid.current);
-    const cost = n === 5 ? LIMITED_PRICE.five : LIMITED_PRICE.one;
     try {
-      if (!(free && isDevRef.current)) {
-        const res = await u.child('gems').transaction((c: any) => (typeof c !== 'number' ? c : c >= cost ? c - cost : undefined));
-        const val = res?.snapshot?.val();
-        if (!res?.committed || typeof val !== 'number') return 'kurang';
-        setGems(val);
-      }
-      const st = limitedRef.current;
-      const owned = [...st.owned];
-      const items = { ...st.items };
-      let pity = st.pity;
-      let refund = 0;
-      let crystalGain = 0;
-      const drops: LimitedDrop[] = [];
-      for (let i = 0; i < n; i++) {
-        const r = rollLimited(pity, Math.random, isDevRef.current && min ? min : '');
-        pity = r.pity;
-        const d: LimitedDrop = { ...r.item };
-        if (d.outfit) {
-          if (owned.includes(d.key)) { d.duplicate = true; d.refund = d.rarity === 'Mythic' ? DUP_REFUND.mythic : DUP_REFUND.legendary; refund += d.refund; }
-          else owned.push(d.key);
-        } else if (d.crystal) {
-          crystalGain += d.crystal;
-        } else {
-          items[d.key] = (items[d.key] || 0) + d.qty;
-        }
-        drops.push(d);
-      }
-      limitedRef.current = { owned, pity, items };
-      setLimited({ owned, pity });
-      await u.child('fishing').update({ limited: { owned, pity, items } });
-      if (refund > 0) {
-        const res = await u.child('gems').transaction((c: any) => (typeof c === 'number' ? c : 0) + refund);
-        const val = res?.snapshot?.val();
-        if (typeof val === 'number') setGems(val);
-      }
-      if (crystalGain > 0) {
-        const res = await u.child('koin').transaction((c: any) => (typeof c === 'number' ? c : 0) + crystalGain);
-        const val = res?.snapshot?.val();
-        if (typeof val === 'number') setCrystal(val);
-      }
-      return drops;
+      const r = await callApi('/api/gacha', { kind: 'limited', n, free: !!free, min: min || '' });
+      if (r.status === 'kurang') return 'kurang';
+      if (r.status !== 'ok') return 'gagal';
+      applyGacha(r);
+      return r.drops as LimitedDrop[];
     } catch {
       return 'gagal';
     }
-  }, []);
+  }, [callApi, applyGacha]);
 
   // Gacha Rod Legenda (bayar Gems): rod + hadiah umpan/item. free hanya dihormati untuk role Developer.
   const onOpenRodBanner = useCallback(async (n: 1 | 5, free?: boolean, min?: LimitedRarity | ''): Promise<LimitedDrop[] | 'kurang' | 'gagal'> => {
     if (!uid.current || !fb.current) return 'gagal';
-    const u = fb.current.db.ref('users/' + uid.current);
-    const cost = n === 5 ? ROD_BANNER_PRICE.five : ROD_BANNER_PRICE.one;
     try {
-      if (!(free && isDevRef.current)) {
-        const res = await u.child('gems').transaction((c: any) => (typeof c !== 'number' ? c : c >= cost ? c - cost : undefined));
-        const val = res?.snapshot?.val();
-        if (!res?.committed || typeof val !== 'number') return 'kurang';
-        setGems(val);
-      }
-      const owned = [...rodsRef.current];
-      const items = { ...limitedRef.current.items };
-      let pity = rodBannerRef.current;
-      let refund = 0;
-      let crystalGain = 0;
-      const drops: LimitedDrop[] = [];
-      for (let i = 0; i < n; i++) {
-        const r = rollRodBanner(pity, Math.random, isDevRef.current && min ? min : '');
-        pity = r.pity;
-        const d: LimitedDrop = { ...r.item };
-        if (d.rod) {
-          if (owned.includes(d.key)) { d.duplicate = true; d.refund = ROD_DUP_REFUND; refund += ROD_DUP_REFUND; }
-          else owned.push(d.key);
-        } else if (d.crystal) {
-          crystalGain += d.crystal;
-        } else {
-          items[d.key] = (items[d.key] || 0) + d.qty;
-        }
-        drops.push(d);
-      }
-      rodBannerRef.current = pity;
-      setRodBannerPity(pity);
-      setRods(owned);
-      limitedRef.current = { ...limitedRef.current, items };
-      await u.child('fishing').update({ rods: owned, rodBanner: { pity }, 'limited/items': items });
-      if (refund > 0) {
-        const res = await u.child('gems').transaction((c: any) => (typeof c === 'number' ? c : 0) + refund);
-        const val = res?.snapshot?.val();
-        if (typeof val === 'number') setGems(val);
-      }
-      if (crystalGain > 0) {
-        const res = await u.child('koin').transaction((c: any) => (typeof c === 'number' ? c : 0) + crystalGain);
-        const val = res?.snapshot?.val();
-        if (typeof val === 'number') setCrystal(val);
-      }
-      return drops;
+      const r = await callApi('/api/gacha', { kind: 'rod', n, free: !!free, min: min || '' });
+      if (r.status === 'kurang') return 'kurang';
+      if (r.status !== 'ok') return 'gagal';
+      applyGacha(r);
+      return r.drops as LimitedDrop[];
     } catch {
       return 'gagal';
     }
-  }, []);
+  }, [callApi, applyGacha]);
 
   // Dev Tools: gift ke akun sendiri (Crystal, Gems, joran). Hanya jalan kalau role di database = Developer.
   const onDevGive = useCallback(async (kind: 'crystal' | 'gems' | 'rod', v: number | string): Promise<boolean> => {
@@ -573,9 +504,15 @@ export default function MancingPage() {
       if (kind === 'crystal' || kind === 'gems') {
         const n = Math.min(1e9, Math.floor(Number(v)));
         if (!Number.isFinite(n) || n <= 0) return false;
-        const res = await u.child(kind === 'crystal' ? 'koin' : 'gems').transaction((c: any) => (typeof c === 'number' ? c : 0) + n);
+        if (kind === 'gems') { // Gems hanya bertambah lewat server
+          const r = await callApi('/api/wallet', { op: 'give', n });
+          if (r.status !== 'ok') return false;
+          if (typeof r.gems === 'number') setGems(r.gems);
+          return true;
+        }
+        const res = await u.child('koin').transaction((c: any) => (typeof c === 'number' ? c : 0) + n);
         const val = res?.snapshot?.val();
-        if (typeof val === 'number') { if (kind === 'crystal') setCrystal(val); else setGems(val); }
+        if (typeof val === 'number') setCrystal(val);
         return true;
       }
       const id = String(v);
@@ -585,7 +522,7 @@ export default function MancingPage() {
       await u.child('fishing').update({ rods: nr });
       return true;
     } catch { warn('Gift Dev gagal'); return false; }
-  }, [warn]);
+  }, [warn, callApi]);
 
   // Gacha Gaya (bayar Crystal): satu tarikan = satu gaya + satu warna. Yang didapat terbuka di Lemari. free hanya dihormati untuk role Developer.
   const onOpenGaya = useCallback(async (n: 1 | 5, free?: boolean, min?: LimitedRarity | ''): Promise<GayaDrop[] | 'kurang' | 'gagal'> => {
@@ -629,62 +566,16 @@ export default function MancingPage() {
   // Gacha Natal "Natal Bagi Kado" (bayar Gems): rod, baju, aksesoris, akuarium, umpan. free hanya dihormati untuk role Developer.
   const onOpenNatal = useCallback(async (n: 1 | 10, free?: boolean, min?: LimitedRarity | ''): Promise<NatalDrop[] | 'kurang' | 'gagal'> => {
     if (!uid.current || !fb.current) return 'gagal';
-    const u = fb.current.db.ref('users/' + uid.current);
-    const cost = n === 10 ? NATAL_PRICE.ten : NATAL_PRICE.one;
     try {
-      if (!(free && isDevRef.current)) {
-        const res = await u.child('gems').transaction((c: any) => (typeof c !== 'number' ? c : c >= cost ? c - cost : undefined));
-        const val = res?.snapshot?.val();
-        if (!res?.committed || typeof val !== 'number') return 'kurang';
-        setGems(val);
-      }
-      const rodsOwned = [...rodsRef.current];
-      const outfits = [...limitedRef.current.owned];
-      const items = { ...limitedRef.current.items };
-      const natalOwned = [...natalRef.current.owned];
-      let pity = natalRef.current.pity;
-      let refund = 0;
-      let crystalGain = 0;
-      const drops: NatalDrop[] = [];
-      for (let i = 0; i < n; i++) {
-        const r = rollNatal(pity, Math.random, isDevRef.current && min ? min : '');
-        pity = r.pity;
-        const d: NatalDrop = { ...r.item, unique: isNatalUnique(r.item) };
-        if (d.rod) {
-          if (rodsOwned.includes(d.key)) d.duplicate = true; else rodsOwned.push(d.key);
-        } else if (d.outfit) {
-          if (outfits.includes(d.key)) d.duplicate = true; else outfits.push(d.key);
-        } else if (d.unique) {
-          if (natalOwned.includes(d.key)) d.duplicate = true; else natalOwned.push(d.key);
-        } else if (d.crystal) {
-          crystalGain += d.crystal;
-        } else {
-          items[d.key] = (items[d.key] || 0) + d.qty;
-        }
-        if (d.duplicate) { d.refund = NATAL_DUP_REFUND[d.rarity as 'Mythic' | 'Epic' | 'Rare'] ?? 50; refund += d.refund; }
-        drops.push(d);
-      }
-      natalRef.current = { owned: natalOwned, pity };
-      setNatal(natalRef.current);
-      setRods(rodsOwned);
-      limitedRef.current = { ...limitedRef.current, owned: outfits, items };
-      setLimited({ owned: outfits, pity: limitedRef.current.pity });
-      await u.child('fishing').update({ rods: rodsOwned, natal: { owned: natalOwned, pity }, 'limited/owned': outfits, 'limited/items': items });
-      if (refund > 0) {
-        const res = await u.child('gems').transaction((c: any) => (typeof c === 'number' ? c : 0) + refund);
-        const val = res?.snapshot?.val();
-        if (typeof val === 'number') setGems(val);
-      }
-      if (crystalGain > 0) {
-        const res = await u.child('koin').transaction((c: any) => (typeof c === 'number' ? c : 0) + crystalGain);
-        const val = res?.snapshot?.val();
-        if (typeof val === 'number') setCrystal(val);
-      }
-      return drops;
+      const r = await callApi('/api/gacha', { kind: 'natal', n, free: !!free, min: min || '' });
+      if (r.status === 'kurang') return 'kurang';
+      if (r.status !== 'ok') return 'gagal';
+      applyGacha(r);
+      return r.drops as NatalDrop[];
     } catch {
       return 'gagal';
     }
-  }, []);
+  }, [callApi, applyGacha]);
 
   // Dev Tools: atur pity gacha (joran: 0..21, baju limited: 0..999)
   const onDevPity = useCallback(async (kind: 'rod' | 'limited' | 'banner', n: number): Promise<void> => {
