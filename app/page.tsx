@@ -350,14 +350,6 @@ function BoardAvatar({ row, size, ring, rank, crown }: { row: BoardRow; size: nu
     );
   }
   return (
-      <div style={{ position: 'relative', width: size, height: size, flex: `0 0 ${size}px` }}>
-        <div style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%,-50%)' }}>
-          <ClanMedal emblem={row.clan.emblem} color={row.clan.color} level={row.clan.level} size={m} forceTier noWings crownScale={1.35} crownY={-5.7} />
-        </div>
-      </div>
-    );
-  }
-  return (
     <div style={{ position: 'relative', width: size, height: size, flex: `0 0 ${size}px` }}>
       {crown && <svg aria-hidden width={size * 0.42} height={size * 0.3} viewBox="0 0 24 18" style={{ position: 'absolute', left: '50%', top: -size * 0.2, transform: 'translateX(-50%)', zIndex: 2 }}><path d="M1 5l5 4 6-8 6 8 5-4-2 12H3z" fill="#FFC53D" /></svg>}
       <div style={{ width: '100%', height: '100%', borderRadius: '50%', border: `${Math.max(2, size * 0.07)}px solid ${ring}`, boxShadow: rank === 1 ? `0 0 14px ${ring}66` : 'none', overflow: 'hidden', background: '#2A2931', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: size * 0.36 }}>
@@ -373,8 +365,9 @@ function BoardAvatar({ row, size, ring, rank, crown }: { row: BoardRow; size: nu
 
 function BoardSlide({ theme, rows, onOpen }: { theme: BoardTheme; rows: BoardRow[]; onOpen: () => void }) {
   const [r1, r2, r3, r4, r5] = rows;
+  const cl = !!r1?.clan; // banner Clan lebih ringkas supaya 5 baris muat
   const val = (r: BoardRow, color = '#fff') => (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color, fontWeight: 800, letterSpacing: -0.3 }}>
+    <span style={{ display: 'inline-flex', whiteSpace: 'nowrap', alignItems: 'center', gap: 4, color, fontWeight: 800, letterSpacing: -0.3 }}>
       {r.lvl ?? theme.fmt(r.value)}
     </span>
   );
@@ -400,11 +393,11 @@ function BoardSlide({ theme, rows, onOpen }: { theme: BoardTheme; rows: BoardRow
         {r1 ? (
           <div className="bs-in" style={{ animationDelay: '0s', borderRadius: 17, border: '2.5px solid transparent', background: 'linear-gradient(160deg, rgba(112,88,36,.62), rgba(28,26,22,.78)) padding-box, linear-gradient(160deg, #F6D879 0%, #B98B2B 55%, #E3B94F 100%) border-box', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.12), 0 4px 14px rgba(0,0,0,.28)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, padding: '6px 4px', minWidth: 0 }}>
             {r1.clan
-              ? <div style={{ height: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', paddingLeft: 4 }}><ClanRibbon emblem={r1.clan.emblem} color={r1.clan.color} tag={r1.clan.tag} level={r1.clan.level} height={32} animate /></div>
+              ? <div style={{ height: 34, display: 'flex', alignItems: 'center', justifyContent: 'center', paddingLeft: 4 }}><ClanRibbon emblem={r1.clan.emblem} color={r1.clan.color} tag={r1.clan.tag} level={r1.clan.level} height={28} animate /></div>
               : <BoardAvatar row={r1} size={58} ring="#F2C14E" rank={1} crown />}
-            <div style={{ fontSize: 14.5, fontWeight: 800, letterSpacing: -0.2, textShadow: '0 1px 3px rgba(0,0,0,.45)', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: 4 }}>{r1.name}</div>
-            <div style={{ fontSize: 19, lineHeight: 1.05, textShadow: '0 0 12px rgba(242,193,78,.45)' }}>{val(r1, '#F7CB5B')}</div>
-            <div style={{ fontSize: 11.5, color: '#B4BEC8', fontWeight: 600 }}>{r1.sub ?? (r1.lvl ? 'level' : theme.unit)}</div>
+            <div style={{ fontSize: cl ? 13 : 14.5, fontWeight: 800, letterSpacing: -0.2, textShadow: '0 1px 3px rgba(0,0,0,.45)', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: cl ? 0 : 4 }}>{r1.name}</div>
+            <div style={{ fontSize: cl ? 17 : 19, lineHeight: 1.05, textShadow: '0 0 12px rgba(242,193,78,.45)' }}>{val(r1, '#F7CB5B')}</div>
+            <div style={{ fontSize: cl ? 10.5 : 11.5, color: '#B4BEC8', fontWeight: 600 }}>{r1.sub ?? (r1.lvl ? 'level' : theme.unit)}</div>
           </div>
         ) : <div />}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '4%', minWidth: 0 }}>
@@ -412,17 +405,17 @@ function BoardSlide({ theme, rows, onOpen }: { theme: BoardTheme; rows: BoardRow
             {[r2, r3].map((r, i) => r ? (
               <div key={i} className="bs-in" style={{ animationDelay: `${0.12 + i * 0.1}s`, borderRadius: 15, border: '2.5px solid transparent', background: (i === 0 ? 'linear-gradient(160deg, rgba(255,255,255,.17), rgba(255,255,255,.05))' : 'linear-gradient(160deg, rgba(196,146,52,.30), rgba(58,38,14,.38))') + ' padding-box, ' + (i === 0 ? 'linear-gradient(160deg, #F1F4F7, #9FA8B3 55%, #D9DEE4)' : 'linear-gradient(160deg, #F0C56A, #A8762A 55%, #D9A64B)') + ' border-box', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.1)', padding: '6px 8px', minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
-                  <BoardAvatar row={r} size={30} ring={i === 0 ? '#C9D1DA' : '#C99A3A'} rank={i + 2} />
-                  <span style={{ fontSize: 14.5 }}>{val(r)}</span>
+                  <BoardAvatar row={r} size={cl ? 26 : 30} ring={i === 0 ? '#C9D1DA' : '#C99A3A'} rank={i + 2} />
+                  <span style={{ fontSize: cl ? 12.5 : 14.5 }}>{val(r)}</span>
                 </div>
-                <div style={{ fontSize: 13, fontWeight: 800, letterSpacing: -0.2, textShadow: '0 1px 3px rgba(0,0,0,.4)', marginTop: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</div>
+                <div style={{ fontSize: cl ? 12 : 13, fontWeight: 800, letterSpacing: -0.2, textShadow: '0 1px 3px rgba(0,0,0,.4)', marginTop: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</div>
               </div>
             ) : <div key={i} />)}
           </div>
           {[r4, r5].map((r, i) => r ? (
-            <div key={i} className="bs-in" style={{ animationDelay: `${0.34 + i * 0.1}s`, display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 700, borderTop: i === 1 ? '1px solid rgba(255,255,255,.16)' : 0, paddingTop: i === 1 ? 4 : 0, textShadow: '0 1px 2px rgba(0,0,0,.35)' }}>
+            <div key={i} className="bs-in" style={{ animationDelay: `${0.34 + i * 0.1}s`, display: 'flex', alignItems: 'center', gap: 8, fontSize: cl ? 12 : 13, fontWeight: 700, borderTop: i === 1 ? '1px solid rgba(255,255,255,.16)' : 0, paddingTop: i === 1 ? 4 : 0, textShadow: '0 1px 2px rgba(0,0,0,.35)' }}>
               <span style={{ width: 14, color: '#9AA6B2', fontWeight: 800 }}>{i + 4}</span>
-              {r.clan ? <EmblemDot k={r.clan.emblem} ring={CLAN_COLORS[((r.clan.color % CLAN_COLORS.length) + CLAN_COLORS.length) % CLAN_COLORS.length].light} size={24} /> : <div style={{ width: 22, height: 22, flex: '0 0 22px', borderRadius: '50%', overflow: 'hidden', background: '#2A2931', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 9, fontWeight: 800 }}>
+              {r.clan ? <EmblemDot k={r.clan.emblem} ring={CLAN_COLORS[((r.clan.color % CLAN_COLORS.length) + CLAN_COLORS.length) % CLAN_COLORS.length].light} size={20} /> : <div style={{ width: 22, height: 22, flex: '0 0 22px', borderRadius: '50%', overflow: 'hidden', background: '#2A2931', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 9, fontWeight: 800 }}>
                 {r.photo
                   // eslint-disable-next-line @next/next/no-img-element
                   ? <img decoding="async" src={r.photo} alt="" referrerPolicy="no-referrer" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
