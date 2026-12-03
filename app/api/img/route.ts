@@ -1,14 +1,24 @@
 import { NextResponse } from 'next/server';
 
 // Proxy gambar cadangan. Dipakai chapter/page.tsx kalau gambar gagal dimuat langsung.
-// Hanya host MangaDex yang diizinkan.
+// Host yang diizinkan: MangaDex (lama) + CDN/situs Komikcast & Kiryuu (pakai Referer situs asal supaya lolos anti-hotlink).
 export const dynamic = 'force-dynamic';
 
 const MAX_BYTES = 15 * 1024 * 1024;
 
 function isAllowedHost(host: string) {
     const h = host.toLowerCase();
-    return h === 'mangadex.org' || h.endsWith('.mangadex.org') || h.endsWith('.mangadex.network');
+    return h === 'mangadex.org' || h.endsWith('.mangadex.org') || h.endsWith('.mangadex.network')
+        || h === 'berkasdrive.com' || h.endsWith('.berkasdrive.com')
+        || /(^|\.)komikcast\./.test(h) || /(^|\.)kiryuu\./.test(h);
+}
+
+// Referer yang cocok dengan sumber gambar (CDN komikcast menolak request tanpa/dengan Referer asing)
+function refererFor(host: string) {
+    const h = host.toLowerCase();
+    if (h.includes('kiryuu')) return 'https://kiryuu.net/';
+    if (h.includes('mangadex')) return '';
+    return 'https://komikcast.info/';
 }
 
 export async function GET(request: Request) {
@@ -23,8 +33,12 @@ export async function GET(request: Request) {
 
     try {
         const res = await fetch(target.toString(), {
-            headers: { 'User-Agent': 'komiku-app/1.0', Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8' },
-            redirect: 'error',
+            headers: {
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36',
+                Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+                ...(refererFor(target.hostname) ? { Referer: refererFor(target.hostname) } : {}),
+            },
+            redirect: 'follow',
             signal: AbortSignal.timeout(15000),
         });
         const type = res.headers.get('content-type') || '';
