@@ -20,6 +20,7 @@ import { pushSeasonScore, addProfileExp } from '@/lib/leaderboard';
 import { useMissions } from '@/lib/missions';
 import { KomoFace, REACTIONS, ReactionKey } from '@/components/KomoReaction';
 import { getFirebase } from '@/lib/firebase-client';
+import { useSettings } from '@/lib/settings';
 
 function IconBack() {
     return (
@@ -484,9 +485,25 @@ function CommentPanel({ onClose, chapterUrl, chapterTitle }: { onClose: () => vo
     );
 }
 
-// ── Auto-scroll speed panel ────────────────────────────────────────────────
-function SpeedPanel({ speed, onSpeedChange, onClose }: { speed: number; onSpeedChange: (s: number) => void; onClose: () => void }) {
+// ── Panel pengaturan baca (mode, arah, lebar, kecerahan, kecepatan gulir) ──
+function Seg<T extends string>({ value, options, onChange }: { value: T; options: { v: T; label: string }[]; onChange: (v: T) => void }) {
+    return (
+        <div style={{ display: 'flex', gap: 6 }}>
+            {options.map(o => (
+                <button key={o.v} onClick={() => onChange(o.v)} style={{
+                    flex: 1, padding: '7px 8px', borderRadius: 10, border: 'none', cursor: 'pointer', fontSize: 13,
+                    background: value === o.v ? '#dc2626' : 'rgba(255,255,255,0.08)',
+                    color: value === o.v ? 'white' : 'rgba(255,255,255,0.7)', fontWeight: value === o.v ? 700 : 500,
+                }}>{o.label}</button>
+            ))}
+        </div>
+    );
+}
+
+function ReaderPanel({ speed, onSpeedChange, onClose }: { speed: number; onSpeedChange: (s: number) => void; onClose: () => void }) {
+    const st = useSettings();
     const speeds = [0.5, 1, 1.5, 2, 3, 5];
+    const lbl: import('react').CSSProperties = { color: 'rgba(255,255,255,0.6)', fontSize: 12, fontWeight: 700, margin: '12px 0 6px' };
     return (
         <div
             onClick={e => e.stopPropagation()}
@@ -494,35 +511,58 @@ function SpeedPanel({ speed, onSpeedChange, onClose }: { speed: number; onSpeedC
                 position: 'fixed', bottom: 128, left: '50%', transform: 'translateX(-50%)', zIndex: 200,
                 background: 'rgba(20,20,26,0.97)', backdropFilter: 'blur(20px)',
                 border: '1px solid rgba(255,255,255,0.1)', borderRadius: 16,
-                padding: '14px 18px', minWidth: 220,
+                padding: '14px 18px', width: 'min(92vw, 340px)', maxHeight: '60vh', overflowY: 'auto',
                 animation: 'fadeInUp 0.2s ease',
             }}
         >
             <style>{`@keyframes fadeInUp { from { opacity:0; transform: translateX(-50%) translateY(10px); } to { opacity:1; transform: translateX(-50%) translateY(0); } }`}</style>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-                <span style={{ color: '#e5e7eb', fontWeight: 700, fontSize: 14 }}>Kecepatan Scroll</span>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <span style={{ color: '#e5e7eb', fontWeight: 700, fontSize: 14 }}>Pengaturan Baca</span>
                 <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.5)', cursor: 'pointer', display: 'flex' }}><IconClose /></button>
             </div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {speeds.map(s => (
-                    <button key={s} onClick={() => { onSpeedChange(s); onClose(); }}
-                        style={{
-                            padding: '6px 14px', borderRadius: 10, border: 'none', cursor: 'pointer',
-                            background: speed === s ? '#dc2626' : 'rgba(255,255,255,0.08)',
-                            color: speed === s ? 'white' : 'rgba(255,255,255,0.7)',
-                            fontWeight: speed === s ? 700 : 400, fontSize: 13,
-                            transition: 'all 0.15s',
-                        }}
-                    >{s}x</button>
-                ))}
-            </div>
-            <div style={{ marginTop: 12 }}>
+
+            <div style={lbl}>Mode baca</div>
+            <Seg value={st.readMode} onChange={v => st.setSetting('readMode', v)}
+                options={[{ v: 'scroll', label: 'Gulir vertikal' }, { v: 'paged', label: 'Per halaman' }]} />
+
+            {st.readMode === 'paged' && (<>
+                <div style={lbl}>Arah baca</div>
+                <Seg value={st.readDir} onChange={v => st.setSetting('readDir', v)}
+                    options={[{ v: 'ltr', label: 'Kiri ke kanan' }, { v: 'rtl', label: 'Kanan ke kiri (manga)' }]} />
+                <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: 11, marginTop: 6 }}>Ketuk sisi layar atau pakai tombol panah untuk pindah halaman. Ketuk dua kali di tengah untuk zoom.</div>
+            </>)}
+
+            {st.readMode === 'scroll' && (<>
+                <div style={lbl}>Lebar gambar: {st.imgWidth}%</div>
+                <input type="range" min={50} max={100} step={5} value={st.imgWidth}
+                    onChange={e => st.setSetting('imgWidth', parseInt(e.target.value))}
+                    style={{ width: '100%', accentColor: '#dc2626' }} />
+            </>)}
+
+            <div style={lbl}>Kecerahan: {st.brightness}%</div>
+            <input type="range" min={30} max={100} step={5} value={st.brightness}
+                onChange={e => st.setSetting('brightness', parseInt(e.target.value))}
+                style={{ width: '100%', accentColor: '#dc2626' }} />
+
+            {st.readMode === 'scroll' && (<>
+                <div style={lbl}>Kecepatan gulir otomatis</div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    {speeds.map(s => (
+                        <button key={s} onClick={() => onSpeedChange(s)}
+                            style={{
+                                padding: '6px 14px', borderRadius: 10, border: 'none', cursor: 'pointer',
+                                background: speed === s ? '#dc2626' : 'rgba(255,255,255,0.08)',
+                                color: speed === s ? 'white' : 'rgba(255,255,255,0.7)',
+                                fontWeight: speed === s ? 700 : 400, fontSize: 13,
+                            }}
+                        >{s}x</button>
+                    ))}
+                </div>
                 <input type="range" min={0.2} max={6} step={0.1} value={speed}
                     onChange={e => onSpeedChange(parseFloat(e.target.value))}
-                    style={{ width: '100%', accentColor: '#dc2626' }}
-                />
-                <div style={{ textAlign: 'center', color: 'rgba(255,255,255,0.5)', fontSize: 12, marginTop: 4 }}>Custom: {speed}x</div>
-            </div>
+                    style={{ width: '100%', accentColor: '#dc2626', marginTop: 10 }} />
+                <div style={{ textAlign: 'center', color: 'rgba(255,255,255,0.5)', fontSize: 12, marginTop: 2 }}>Custom: {speed}x</div>
+            </>)}
         </div>
     );
 }
@@ -684,6 +724,15 @@ function ChapterContent() {
     const [currentPage, setCurrentPage] = useState(0);
     const hideTimer = useRef<any>(null);
 
+    // Mode baca
+    const readMode = useSettings((x) => x.readMode);
+    const readDir = useSettings((x) => x.readDir);
+    const imgWidth = useSettings((x) => x.imgWidth);
+    const brightness = useSettings((x) => x.brightness);
+    const paged = readMode === 'paged';
+    const [zoomed, setZoomed] = useState(false);
+    const lastTap = useRef(0);
+
     // Auto-scroll state
     const [isScrolling, setIsScrolling] = useState(false);
     const [scrollSpeed, setScrollSpeed] = useState(1); // multiplier
@@ -786,7 +835,7 @@ function ChapterContent() {
     // Stop scroll when chapter changes
     useEffect(() => {
         setIsScrolling(false);
-    }, [url]);
+    }, [url, paged]);
 
     const resetHideTimer = useCallback(() => {
         clearTimeout(hideTimer.current);
@@ -803,7 +852,7 @@ function ChapterContent() {
     }, [resetHideTimer]);
 
     useEffect(() => {
-        if (!chapter) return;
+        if (!chapter || paged) return;
         const imgs = document.querySelectorAll('.comic-page-img');
         if (!imgs.length) return;
         const observer = new IntersectionObserver((entries) => {
@@ -815,7 +864,7 @@ function ChapterContent() {
         }, { threshold: 0.3 });
         imgs.forEach(img => observer.observe(img));
         return () => observer.disconnect();
-    }, [chapter]);
+    }, [chapter, paged]);
 
     const navigateTo = useCallback((targetUrl: string) => {
         setNavigating(true);
@@ -834,6 +883,55 @@ function ChapterContent() {
         const imgs = document.querySelectorAll('.comic-page-img');
         if (imgs[pageIdx]) imgs[pageIdx].scrollIntoView({ behavior: 'smooth' });
     }, []);
+
+    // Pindah halaman (dipakai ketukan sisi layar dan tombol keyboard)
+    const goPage = useCallback((d: number) => {
+        const total = chapter?.images?.length ?? 0;
+        if (!total) return;
+        const n = currentPage + d;
+        if (paged) {
+            if (n < 0) { if (chapter?.prev) navigateTo(chapter.prev); return; }
+            if (n >= total) { document.getElementById('akhir-chapter')?.scrollIntoView({ behavior: 'smooth' }); return; }
+            setCurrentPage(n); setZoomed(false);
+        } else {
+            const c = Math.min(Math.max(n, 0), total - 1);
+            setCurrentPage(c); scrollToPage(c);
+        }
+    }, [chapter, currentPage, paged, navigateTo, scrollToPage]);
+
+    // Reset halaman saat ganti chapter atau mode
+    useEffect(() => { setCurrentPage(0); setZoomed(false); }, [url, paged]);
+
+    // Shortcut keyboard: panah kiri/kanan, atas/bawah (mode halaman), spasi, Esc
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => {
+            const t = e.target as HTMLElement | null;
+            if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            const rtl = paged && readDir === 'rtl';
+            if (e.key === 'ArrowRight') { e.preventDefault(); goPage(rtl ? -1 : 1); }
+            else if (e.key === 'ArrowLeft') { e.preventDefault(); goPage(rtl ? 1 : -1); }
+            else if (paged && (e.key === 'ArrowDown' || e.key === ' ' || e.key === 'PageDown')) { e.preventDefault(); goPage(1); }
+            else if (paged && (e.key === 'ArrowUp' || e.key === 'PageUp')) { e.preventDefault(); goPage(-1); }
+            else if (e.key === 'Escape') { setShowSpeedPanel(false); setShowComments(false); }
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [goPage, paged, readDir]);
+
+    // Ketukan di mode halaman: sisi kiri/kanan = pindah halaman, tengah = tampil/sembunyi menu, dua kali = zoom
+    const onPagedTap = (e: import('react').MouseEvent<HTMLDivElement>) => {
+        const now = Date.now();
+        const dbl = now - lastTap.current < 280;
+        lastTap.current = now;
+        if (zoomed) { if (dbl) setZoomed(false); return; }
+        const r = e.currentTarget.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width;
+        if (x < 0.3) goPage(readDir === 'rtl' ? 1 : -1);
+        else if (x > 0.7) goPage(readDir === 'rtl' ? -1 : 1);
+        else if (dbl) setZoomed(true);
+        else toggleUI();
+    };
 
     if (loading || navigating) {
         return (
@@ -935,13 +1033,41 @@ function ChapterContent() {
             </div>
 
             {/* COMIC PAGES */}
-            <div onClick={toggleUI} style={{ background: '#000', paddingTop: 0, paddingBottom: 0, minHeight: '60vh', cursor: 'pointer' }}>
+            {paged ? (
+                <div onClick={onPagedTap} style={{
+                    background: '#000', height: '100dvh', display: 'flex', alignItems: zoomed ? 'flex-start' : 'center', justifyContent: 'center',
+                    overflow: zoomed ? 'auto' : 'hidden', cursor: 'pointer', filter: `brightness(${brightness / 100})`,
+                }}>
+                    {totalPages > 0 ? (<>
+                        <img
+                            key={currentPage}
+                            src={chapter.images[currentPage] || ''}
+                            alt={`${chapter.title} - Halaman ${currentPage + 1}`}
+                            style={zoomed
+                                ? { width: '220%', maxWidth: 'none', height: 'auto', flexShrink: 0 }
+                                : { maxWidth: '100%', maxHeight: '100dvh', width: 'auto', height: 'auto', objectFit: 'contain' }}
+                            decoding="async"
+                            referrerPolicy="no-referrer"
+                            onError={(e) => {
+                                const t = e.currentTarget; const img = chapter.images[currentPage];
+                                if (!t.dataset.retried) { t.dataset.retried = '1'; t.src = `/api/img?url=${encodeURIComponent(img)}`; }
+                            }}
+                        />
+                        {chapter.images[currentPage + 1] && (
+                            <img src={chapter.images[currentPage + 1]} alt="" referrerPolicy="no-referrer" style={{ display: 'none' }} />
+                        )}
+                    </>) : (
+                        <div style={{ padding: '80px 24px', textAlign: 'center', color: '#6b7280' }}>Tidak ada gambar yang dimuat.</div>
+                    )}
+                </div>
+            ) : (
+            <div onClick={toggleUI} style={{ background: '#000', paddingTop: 0, paddingBottom: 0, minHeight: '60vh', cursor: 'pointer', filter: `brightness(${brightness / 100})` }}>
                 {totalPages > 0 ? chapter.images.map((img: string, i: number) => (
                     <div key={i} className="comic-page-img" data-idx={i} style={{ width: '100%', lineHeight: 0 }}>
                         <img
                             src={img || ''}
                             alt={`${chapter.title} - Halaman ${i + 1}`}
-                            style={{ width: '100%', height: 'auto', display: 'block' }}
+                            style={{ width: `${imgWidth}%`, height: 'auto', display: 'block', margin: '0 auto' }}
                             loading={i < 3 ? 'eager' : 'lazy'}
                             decoding="async"
                             referrerPolicy="no-referrer"
@@ -955,6 +1081,7 @@ function ChapterContent() {
                     <div style={{ padding: '80px 24px', textAlign: 'center', color: '#6b7280' }}>Tidak ada gambar yang dimuat.</div>
                 )}
             </div>
+            )}
 
             {/* AKHIR CHAPTER */}
             <ChapterEnd
@@ -981,7 +1108,8 @@ function ChapterContent() {
                         {scrollSpeed !== 1 && <span style={{ position: 'absolute', top: 8, right: 8, width: 9, height: 9, background: '#dc2626', borderRadius: '50%' }} />}
                     </button>
                     <button className={`icon-btn float-btn${isScrolling ? ' play-active' : ''}`}
-                        onClick={(e) => { e.stopPropagation(); setIsScrolling(v => !v); setShowComments(false); setShowSpeedPanel(false); }}
+                        onClick={(e) => { e.stopPropagation(); if (paged) return; setIsScrolling(v => !v); setShowComments(false); setShowSpeedPanel(false); }}
+                        style={{ opacity: paged ? 0.35 : 1 }}
                         aria-label="Gulir otomatis">
                         {isScrolling ? <IconPause /> : <IconPlay />}
                     </button>
@@ -1013,7 +1141,7 @@ function ChapterContent() {
                             <div style={{ position: 'absolute', left: `calc(${progress * 100}% - ${progress * 22}px)`, width: 22, height: 22, borderRadius: '50%', background: '#D8D3E8', pointerEvents: 'none', transition: 'left 0.1s' }} />
                             <input
                                 type="range" min={0} max={Math.max(totalPages - 1, 0)} value={currentPage}
-                                onChange={(e) => { const pg = parseInt(e.target.value); setCurrentPage(pg); scrollToPage(pg); }}
+                                onChange={(e) => { const pg = parseInt(e.target.value); setCurrentPage(pg); setZoomed(false); if (!paged) scrollToPage(pg); }}
                                 onClick={e => e.stopPropagation()}
                                 style={{ WebkitAppearance: 'none', appearance: 'none', position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer', margin: 0 }}
                             />
@@ -1032,7 +1160,7 @@ function ChapterContent() {
             {/* Overlays */}
             {(showComments || showSpeedPanel) && <Backdrop onClick={() => { setShowComments(false); setShowSpeedPanel(false); }} />}
             {showSpeedPanel && (
-                <SpeedPanel
+                <ReaderPanel
                     speed={scrollSpeed}
                     onSpeedChange={setScrollSpeed}
                     onClose={() => setShowSpeedPanel(false)}

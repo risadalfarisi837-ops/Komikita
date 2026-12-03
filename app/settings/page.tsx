@@ -7,6 +7,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useFavorites, useHistory } from '@/lib/store';
 import type { FavoriteItem, HistoryItem } from '@/lib/store';
 import { useSettings } from '@/lib/settings';
+import { enablePush, pushSupported } from '@/lib/push';
 import { PERF_LABEL, getPerfMode, setPerfMode } from '@/lib/perf';
 import type { PerfMode } from '@/lib/perf';
 import { formatShortId } from '@/lib/utils';
@@ -233,6 +234,18 @@ export default function SettingsPage() {
     } catch (e: any) { if (e?.name !== 'AbortError') say('Tidak bisa membagikan.'); }
   };
 
+  // Toggle notifikasi: saat dinyalakan, minta izin dan daftarkan perangkat untuk push
+  const setNotif = async (key: 'notifChapter' | 'notifReply' | 'notifNews', v: boolean) => {
+    settings.setSetting(key, v);
+    if (!v) return;
+    if (!pushSupported()) { say('Browser ini belum mendukung notifikasi push.'); return; }
+    const next = { chapter: settings.notifChapter, reply: settings.notifReply, news: settings.notifNews };
+    next[key === 'notifChapter' ? 'chapter' : key === 'notifReply' ? 'reply' : 'news'] = true;
+    const r = await enablePush(next, favorites.slice(0, 50).map((f) => f.link));
+    if (r === 'denied') say('Izin notifikasi ditolak. Aktifkan lewat pengaturan browser atau aplikasi.');
+    else if (r === 'error') say('Gagal mengaktifkan notifikasi. Coba lagi nanti.');
+  };
+
   const favCount = mounted ? favorites.length : 0;
   const p = (n: number) => Math.round(n * unit * 100) / 100;
   const headFont = `${p(20)}px`;
@@ -295,7 +308,10 @@ export default function SettingsPage() {
             )}
 
             <Section title="Kualitas">
-              <Row title="Mode baca bawaan" value="Webtoon" />
+              <Row title="Mode baca" value={mounted ? (settings.readMode === 'paged' ? 'Per halaman' : 'Webtoon (gulir)') : ''} onClick={() => settings.setSetting('readMode', settings.readMode === 'paged' ? 'scroll' : 'paged')} />
+              {mounted && settings.readMode === 'paged' && (
+                <Row title="Arah baca" value={settings.readDir === 'rtl' ? 'Kanan ke kiri' : 'Kiri ke kanan'} onClick={() => settings.setSetting('readDir', settings.readDir === 'rtl' ? 'ltr' : 'rtl')} />
+              )}
               <Row title="Mode hemat (HP kentang)" value={mounted ? PERF_LABEL[perf] : ''} onClick={cyclePerf} />
               <Row title="Gambar kualitas rendah" toggle={{ on: mounted && settings.lowQuality, onChange: (v) => settings.setSetting('lowQuality', v) }} />
               <Row title="Unduh hanya lewat Wi-Fi" toggle={{ on: mounted && settings.wifiOnly, onChange: (v) => settings.setSetting('wifiOnly', v) }} />
@@ -308,9 +324,9 @@ export default function SettingsPage() {
 
             <Section title="Notifikasi">
               <Row title="Judul yang diikuti" value={String(favCount)} chevron href="/history" />
-              <Row title="Chapter baru" toggle={{ on: mounted && settings.notifChapter, onChange: (v) => settings.setSetting('notifChapter', v) }} />
-              <Row title="Balasan untuk komentarku" toggle={{ on: mounted && settings.notifReply, onChange: (v) => settings.setSetting('notifReply', v) }} />
-              <Row title="Berita dan info musim" toggle={{ on: mounted && settings.notifNews, onChange: (v) => settings.setSetting('notifNews', v) }} />
+              <Row title="Chapter baru" toggle={{ on: mounted && settings.notifChapter, onChange: (v) => setNotif('notifChapter', v) }} />
+              <Row title="Balasan untuk komentarku" toggle={{ on: mounted && settings.notifReply, onChange: (v) => setNotif('notifReply', v) }} />
+              <Row title="Berita dan info musim" toggle={{ on: mounted && settings.notifNews, onChange: (v) => setNotif('notifNews', v) }} />
             </Section>
 
             <Section title="Data">

@@ -50,4 +50,4 @@ export function middleware(req: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ['/api/manga/:path*', '/api/img', '/api/topup/create', '/api/wallet', '/api/gacha'] };
+export const config = { matcher: ['/api/manga/:path*', '/api/img', '/api/topup/create', '/api/wallet', '/api/gacha', '/api/push/subscribe'] };

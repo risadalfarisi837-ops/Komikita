@@ -1,0 +1,25 @@
+SETUP PUSH NOTIFICATION (FCM)
+
+Tidak ada paket npm baru. Pakai firebase-admin yang sudah ada dan Firebase CDN di klien.
+
+1. Firebase Console > Project settings > Cloud Messaging > Web Push certificates > Generate key pair.
+   Salin "Key pair" lalu isi env:
+     NEXT_PUBLIC_FIREBASE_VAPID_KEY=<key pair>
+2. Pastikan FIREBASE_SERVICE_ACCOUNT sudah ada (dipakai juga oleh topup). Akun servisnya perlu izin FCM
+   (peran bawaan "Firebase Admin SDK Administrator Service Agent" sudah cukup).
+3. Isi env rahasia untuk cron:
+     CRON_SECRET=<string acak panjang>
+4. Jadwalkan pemanggilan tiap 15-30 menit:
+     GET https://<domain>/api/push/cron   dengan header  Authorization: Bearer <CRON_SECRET>
+   - Vercel Pro: tambahkan vercel.json  {"crons":[{"path":"/api/push/cron","schedule":"*/30 * * * *"}]}
+     (Vercel Cron mengirim header Authorization otomatis kalau CRON_SECRET diisi.)
+   - Vercel Hobby hanya boleh cron harian. Pakai cron eksternal (cron-job.org dll) ke
+     https://<domain>/api/push/cron?key=<CRON_SECRET>
+5. Data disimpan lewat Admin SDK (tidak kena rules): pushTokens/<hash>, pushState/manga/<hash>, pushState/newsAt.
+   Rules Realtime Database tidak perlu diubah. Jangan buka baca/tulis publik untuk path itu.
+
+Cara kerja: user menyalakan toggle di Pengaturan > Notifikasi -> izin -> token FCM dikirim ke /api/push/subscribe
+bersama daftar favorit. Cron mengecek jumlah chapter tiap komik favorit; kalau bertambah, kirim notifikasi.
+Pertama kali sebuah komik dicek hanya dicatat (tidak mengirim). Info baru di notifikasi/info dikirim ke yang
+menyalakan "Berita dan info musim".
+Belum ada: notifikasi balasan komentar (butuh trigger saat komentar ditulis, mis. Cloud Function).

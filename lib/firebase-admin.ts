@@ -2,6 +2,7 @@
 import { cert, getApp, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getDatabase } from 'firebase-admin/database';
+import { getMessaging } from 'firebase-admin/messaging';
 
 const DEFAULT_DB_URL = 'https://komikita-11c46-default-rtdb.asia-southeast1.firebasedatabase.app';
 
@@ -17,3 +18,4 @@ function app() {
 
 export const adminAuth = () => getAuth(app());
 export const adminDb = () => getDatabase(app());
+export const adminMessaging = () => getMessaging(app());
