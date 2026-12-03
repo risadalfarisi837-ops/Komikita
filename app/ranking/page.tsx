@@ -15,6 +15,9 @@ import StreamerBadge from '@/components/StreamerBadge';
 import TemanBadge from '@/components/TemanBadge';
 import { BORDER_CATALOG } from '@/components/BorderSheet';
 import { TierPill } from '@/components/LevelPill';
+import { ClanMedal, ClanRibbon } from '@/components/clan/ClanBadge';
+import { fb, levelOf, memberCap, nf as cnf, tierOf, topClans } from '@/lib/clan';
+import type { Clan } from '@/lib/clan';
 import { ADMIN_TIER, tierFor, nf } from '@/lib/levelTiers';
 import { isPremiumRole } from '@/lib/premium';
 import { formatShortId } from '@/lib/utils';
@@ -33,22 +36,24 @@ const LAV = '#B9A8FF';
 const ACCENT_BLUE = '#2E6BE6';
 
 // ───────────────────────── papan & tema ─────────────────────────
-type BoardId = 'reader' | 'premium' | 'giveaway';
-type Chip = 'level' | 'premium' | 'giveaway';
+type BoardId = 'reader' | 'premium' | 'giveaway' | 'clan';
+type Chip = 'level' | 'premium' | 'giveaway' | 'clan';
 type Theme = { id: BoardId; title: string; accent: string; accentText: string; cardBg: string; cardBorder: string; rowRing: string; rowGlow: string };
 const THEMES: Record<BoardId, Theme> = {
+  clan: { id: 'clan', title: 'Top Clan', accent: '#2F6FE4', accentText: '#FFFFFF', cardBg: 'linear-gradient(180deg,#7B7B7D 0%,#58585C 30%,#2E2E32 68%,#1C1C1F 100%)', cardBorder: 'rgba(255,255,255,.22)', rowRing: 'linear-gradient(135deg,#FF6B8E,#C13584)', rowGlow: 'rgba(255,92,154,.45)' },
   reader: { id: 'reader', title: 'Top Pembaca', accent: '#35D6EE', accentText: '#062B33', cardBg: 'linear-gradient(180deg,#17566A 0%,#10394A 45%,#0C2531 100%)', cardBorder: '#2A8197', rowRing: 'linear-gradient(135deg,#FF6B8E,#C13584)', rowGlow: 'rgba(255,92,154,.45)' },
   premium: { id: 'premium', title: 'Top Premium', accent: '#F5C451', accentText: '#2A2208', cardBg: 'linear-gradient(180deg,#6B5420 0%,#443515 45%,#261D0C 100%)', cardBorder: '#9A7B2E', rowRing: 'linear-gradient(135deg,#FFD66B,#B8860B)', rowGlow: 'rgba(245,196,81,.4)' },
-  giveaway: { id: 'giveaway', title: 'Top Giveaway', accent: '#FFD23F', accentText: '#2A1A02', cardBg: 'radial-gradient(120% 70% at 88% 0%, rgba(255,79,216,.55) 0%, rgba(255,79,216,0) 60%), radial-gradient(90% 60% at 0% 100%, rgba(70,130,255,.5) 0%, rgba(70,130,255,0) 65%), linear-gradient(180deg,#4B1FA8 0%,#2C1370 48%,#150A3A 100%)', cardBorder: '#B65CFF', rowRing: 'linear-gradient(135deg,#FFE27A,#FF4FD8,#7C5CFF)', rowGlow: 'rgba(214,92,255,.6)' },
+  giveaway: { id: 'giveaway', title: 'Top Giveaway', accent: '#35D6EE', accentText: '#062B33', cardBg: 'linear-gradient(180deg,#17566A 0%,#10394A 45%,#0C2531 100%)', cardBorder: '#2A8197', rowRing: 'linear-gradient(135deg,#FF6B8E,#C13584)', rowGlow: 'rgba(255,92,154,.45)' },
 };
 const CHIPS: { k: Chip; label: string }[] = [
   { k: 'premium', label: 'Premium' },
   { k: 'level', label: 'Level' },
   { k: 'giveaway', label: 'Giveaway' },
+  { k: 'clan', label: 'Clan' },
 ];
-const PILL_TXT: Record<Chip, string> = { level: 'Peringkat Level', premium: 'Peringkat Premium', giveaway: 'Peringkat Giveaway' };
+const PILL_TXT: Record<Chip, string> = { level: 'Peringkat Level', premium: 'Peringkat Premium', giveaway: 'Peringkat Giveaway', clan: 'Peringkat Level' };
 // alamat ?board=... <-> tab (Level memakai papan 'reader' supaya link lama tetap jalan)
-const chipOf = (b: string): Chip => (b === 'premium' ? 'premium' : b === 'giveaway' ? 'giveaway' : 'level');
+const chipOf = (b: string): Chip => (b === 'premium' ? 'premium' : b === 'giveaway' ? 'giveaway' : b === 'clan' ? 'clan' : 'level');
 const boardParam = (k: Chip) => (k === 'level' ? 'reader' : k);
 
 // ───────────────────────── data ─────────────────────────
@@ -288,6 +293,115 @@ const ListRow = memo(function ListRow({ r, rank, e, board, chip, mineRow, theme 
   );
 });
 
+// ───────────────────────── papan Clan ─────────────────────────
+const statusOf = (c: Clan, L: number) =>
+  c.members >= memberCap(L) ? { t: 'Penuh', bg: '#2d2e33', fg: '#c4c4ca' }
+  : c.join === 'open' ? { t: 'Terbuka', bg: '#143a26', fg: '#4ade80' }
+  : c.join === 'invite' ? { t: 'Persetujuan', bg: '#3a2f10', fg: '#f2b420' }
+  : { t: 'Undangan', bg: '#2a2550', fg: '#b9a8ff' };
+
+const CPOD = {
+  1: { medal: 128, tagBg: '#0A0A0C', tagCol: '#fff', nameSz: 4.3, lvSz: 6.4 },
+  2: { medal: 97, tagBg: '#1D2A82', tagCol: '#CFE0FF', nameSz: 3.7, lvSz: 4.5 },
+  3: { medal: 97, tagBg: '#7a1414', tagCol: '#ffd0d0', nameSz: 3.7, lvSz: 4.5 },
+} as const;
+
+function ClanCol({ c, pos, onOpen }: { c?: Clan; pos: 1 | 2 | 3; onOpen: (id: string) => void }) {
+  const p = POD[pos];
+  const k = CPOD[pos];
+  const lv = c ? levelOf(c.xp).level : 0;
+  return (
+    <div style={{ flex: p.flex, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', position: 'relative', zIndex: pos === 1 ? 2 : 1 }}>
+      {c && (
+        <button type="button" onClick={() => onOpen(c.id)} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', background: 'transparent', border: 0, color: '#fff', padding: 0, fontFamily: 'inherit' }}>
+          <ClanMedal emblem={c.emblem} color={c.color} level={lv} size={k.medal} forceTier noWings={pos === 3} wingScale={0.87} crownScale={1.35} crownY={-5.7} />
+          <span style={{ marginTop: U(0.4), background: k.tagBg, color: k.tagCol, fontWeight: 900, fontSize: F(2.9, 11), letterSpacing: 1.5, padding: `${U(0.6)} ${U(2.1)}`, borderRadius: 5 }}>{c.tag}</span>
+          <span style={{ marginTop: U(1.3), width: '100%', fontSize: F(k.nameSz, 12), fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'center' }}>{c.name}</span>
+          <span style={{ marginTop: U(0.6), fontSize: F(k.lvSz, 15), fontWeight: 900, letterSpacing: -0.3, color: pos === 1 ? GOLD_TXT : '#fff', whiteSpace: 'nowrap' }}>Lv {lv}</span>
+          <span style={{ marginTop: U(0.6), fontSize: F(2.9, 11), color: '#C9C9CE', whiteSpace: 'nowrap' }}>{cnf(c.members)}/{cnf(memberCap(lv))}</span>
+        </button>
+      )}
+      <div style={{ position: 'relative', marginTop: U(2.4), width: '100%', height: U(p.blockH), borderRadius: `${U(3.8)} ${U(3.8)} 0 0`, background: p.blockBg, borderTop: `2px solid ${p.edge}`, borderLeft: `1px solid ${p.edge}55`, borderRight: `1px solid ${p.edge}55`, boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: F(p.numSz, 20), fontWeight: 900, color: p.num, textShadow: '0 2px 6px rgba(0,0,0,.35)' }}>{pos}</div>
+    </div>
+  );
+}
+
+function ClanBoard({ theme }: { theme: Theme }) {
+  const router = useRouter();
+  const [rows, setRows] = useState<Clan[] | null>(null);
+  const [err, setErr] = useState(false);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    let stop = false;
+    setErr(false);
+    const timeout = new Promise<never>((_, rej) => setTimeout(() => rej(new Error('timeout')), 15000));
+    Promise.race([fb().then(({ db }) => topClans(db, 'xp', 100)), timeout])
+      .then((r) => { if (!stop) setRows(r); })
+      .catch(() => { if (!stop) setErr(true); });
+    return () => { stop = true; };
+  }, [retry]);
+  const open = (id: string) => router.push('/komikstore/clan/detail?id=' + id);
+
+  if (err) return (
+    <div style={{ padding: '60px 20px', textAlign: 'center', color: MUTED, fontWeight: 600 }}>
+      Peringkat belum bisa dimuat.
+      <div style={{ marginTop: 10 }}><button type="button" onClick={() => setRetry((n) => n + 1)} style={{ color: '#4aa3ff', background: 'transparent', border: 0, fontSize: 16, fontWeight: 800 }}>Coba lagi</button></div>
+    </div>
+  );
+  if (!rows) return <div style={{ padding: '90px 20px', textAlign: 'center', color: MUTED, fontWeight: 600 }}>Memuat peringkat...</div>;
+  if (!rows.length) return <div style={{ padding: '70px 20px', textAlign: 'center', color: MUTED, fontWeight: 600, lineHeight: 1.5 }}>Belum ada clan di peringkat ini.</div>;
+
+  const top = rows.slice(0, 3);
+  const rest = rows.slice(3);
+  return (
+    <>
+      <div style={{ position: 'relative', margin: `${U(3)} ${U(3.9)} 0`, borderRadius: U(5.6), border: `1.5px solid ${theme.cardBorder}`, background: theme.cardBg, overflow: 'hidden', padding: `${U(3.3)} ${U(2.2)} 0`, minHeight: U(89.8), boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}>
+        <div aria-hidden style={{ position: 'absolute', left: '50%', top: 0, width: '34%', height: '54%', transform: 'translateX(-50%)', clipPath: 'polygon(36% 0, 64% 0, 100% 100%, 0 100%)', background: 'linear-gradient(180deg, rgba(224,200,142,.55) 0%, rgba(224,200,142,.2) 62%, rgba(224,200,142,0) 100%)', pointerEvents: 'none' }} />
+        <div aria-hidden style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+          {DOTS.map(([x, y], i) => (
+            <span key={i} style={{ position: 'absolute', left: x + '%', top: y + '%', width: U(0.7), height: U(0.7), borderRadius: '50%', background: 'rgba(214,214,214,.55)' }} />
+          ))}
+        </div>
+        <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: `0 ${U(1.7)} 0 ${U(2.1)}`, height: U(5.5), zIndex: 3 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: U(1.9), fontSize: F(4, 15), fontWeight: 800, color: LAV, whiteSpace: 'nowrap' }}>
+            <Crown w={U(3.2)} />The Big 3
+          </div>
+          <span style={{ fontSize: F(2.8, 10.5), fontWeight: 500, color: '#DADADD', background: 'rgba(92,92,96,.85)', padding: `0 ${U(2.3)}`, height: U(5.1), display: 'flex', alignItems: 'center', borderRadius: 99, whiteSpace: 'nowrap' }}>Peringkat Level</span>
+        </div>
+        <div style={{ position: 'relative', zIndex: 2, flex: 1, display: 'flex', alignItems: 'flex-end', gap: U(1.75), marginTop: U(4) }}>
+          <ClanCol c={top[1]} pos={2} onOpen={open} />
+          <ClanCol c={top[0]} pos={1} onOpen={open} />
+          <ClanCol c={top[2]} pos={3} onOpen={open} />
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', padding: `${U(4.6)} ${U(3.9)} ${U(2.9)}` }}>
+        <div style={{ fontSize: F(4.1, 16), fontWeight: 800, letterSpacing: -0.3 }}>Top Clan</div>
+        <div style={{ fontSize: F(2.9, 11), fontWeight: 700, color: MUTED }}>4–{Math.max(4, rows.length)}</div>
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: U(1.7), padding: `0 ${U(3.1)}` }}>
+        {rest.map((c, i) => {
+          const L = levelOf(c.xp).level;
+          const st = statusOf(c, L);
+          return (
+            <button key={c.id} type="button" onClick={() => open(c.id)} style={{ display: 'flex', alignItems: 'center', gap: 6, textAlign: 'left', background: '#1B1B1F', border: '2px solid #2B2B31', borderRadius: U(4.2), padding: '8px 7px 8px 0', color: '#fff', fontFamily: 'inherit', width: '100%', contentVisibility: 'auto', containIntrinsicSize: 'auto 80px' }}>
+              <span style={{ width: U(8.8), flex: `0 0 ${U(8.8)}`, textAlign: 'center', fontSize: F(3.9, 15), fontWeight: 800, letterSpacing: -0.3 }}>{i + 4}</span>
+              <div style={{ flex: '0 0 auto', marginLeft: -3 }}><ClanRibbon emblem={c.emblem} color={c.color} tag={c.tag} level={L} height={24} /></div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: F(4, 14), fontWeight: 700, lineHeight: '18px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.name}</div>
+                <div style={{ fontSize: 12.5, fontWeight: 600, lineHeight: '15px', marginTop: 3 }}><span style={{ color: GOLD_TXT }}>Lv {L}</span><span style={{ color: MUTED, fontWeight: 500 }}> · {tierOf(L).name}</span></div>
+                <div style={{ fontSize: 11.5, lineHeight: '14px', color: MUTED, marginTop: 3, whiteSpace: 'nowrap' }}>{cnf(c.members)}/{cnf(memberCap(L))} · Min. Lv {cnf(c.minLevel)}</div>
+              </div>
+              <span style={{ flex: '0 0 auto', height: 23, display: 'flex', alignItems: 'center', padding: '0 10px', borderRadius: 999, fontSize: 11, fontWeight: 600, background: st.bg, color: st.fg }}>{st.t}</span>
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
 // ───────────────────────── halaman ─────────────────────────
 function RankingInner() {
   const router = useRouter();
@@ -332,7 +446,7 @@ function RankingInner() {
   const cur = data[key];
 
   useEffect(() => {
-    if (data[key]) return;
+    if (board === 'clan' || data[key]) return;
     let alive = true;
     (async () => {
       let rows: BRow[] = [];
@@ -425,7 +539,9 @@ a{text-decoration:none;color:inherit} button{font-family:inherit;cursor:pointer}
         })}
       </div>
 
-      {loading ? (
+      {chip === 'clan' ? (
+        <ClanBoard theme={theme} />
+      ) : loading ? (
         <div style={{ padding: '90px 20px', textAlign: 'center', color: MUTED, fontWeight: 600 }}>Memuat peringkat...</div>
       ) : cur?.err ? (
         <div style={{ padding: '60px 20px', textAlign: 'center', color: MUTED, fontWeight: 600, lineHeight: 1.4 }}>
@@ -507,6 +623,15 @@ a{text-decoration:none;color:inherit} button{font-family:inherit;cursor:pointer}
                   • Giveaway = hari Premium yang kamu bagikan lewat Chat Global<br />
                   • Dihitung dari durasi x jumlah penerima, sepanjang waktu<br />
                   • Makin banyak hari yang dibagikan, makin tinggi peringkatmu
+                </div>
+              </>
+            )}
+            {board === 'clan' && (
+              <>
+                <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: -1 }}>Top Clan</div>
+                <div style={{ color: '#D6D4DE', fontWeight: 700, fontSize: 14, lineHeight: 1.6, marginTop: 8 }}>
+                  • Urutan berdasarkan level clan tertinggi<br />
+                  • Ketuk clan untuk melihat detailnya
                 </div>
               </>
             )}
