@@ -3,11 +3,13 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { getFirebase } from '@/lib/leaderboard';
+import { useU } from '@/components/useU';
 
 const MUTED = '#8F8D9B';
 
 // Bar "Global" di beranda: pesan terakhir Chat Global + jumlah pesan belum dibaca
 export default function GlobalChatBar() {
+  const u = useU();
   const [last, setLast] = useState<{ uid: string; teks: string } | null>(null);
   const [who, setWho] = useState<{ nama: string; foto: string } | null>(null);
   const [unread, setUnread] = useState(0);
@@ -50,25 +52,25 @@ export default function GlobalChatBar() {
 
   if (!ok) return null;
   return (
-    <Link href="/chat" aria-label="Buka Chat Global" style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '10px 16px 0', padding: '6px 8px', borderRadius: 18, background: '#25242B', border: '1px solid rgba(255,255,255,.1)' }}>
-      <span style={{ flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', gap: 5, height: 26, padding: '0 10px 0 7px', borderRadius: 10, background: 'rgba(29,155,240,.16)', color: '#5BB6F7', fontSize: 13, fontWeight: 800 }}>
-        <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="#5BB6F7" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z" /></svg>Global
+    <Link href="/chat" aria-label="Buka Chat Global" style={{ display: 'flex', alignItems: 'center', gap: u(22), margin: `${u(40)}px ${u(42)}px 0`, padding: `${u(20)}px`, borderRadius: u(34), background: '#262629', border: `${Math.max(1, u(2.5))}px solid rgba(255,255,255,.12)` }}>
+      <span style={{ flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', gap: u(14), height: u(62), padding: `0 ${u(26)}px 0 ${u(20)}px`, borderRadius: u(18), background: 'rgba(33,150,243,.20)', color: '#6DB4FF', fontSize: u(34), fontWeight: 700 }}>
+        <svg width={u(40)} height={u(40)} viewBox="0 0 24 24" fill="none" stroke="#6DB4FF" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z" /></svg>Global
       </span>
-      <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: u(20) }}>
         {last ? (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={who?.foto || 'https://placehold.co/64/2A2931/fff?text=?'} alt="" referrerPolicy="no-referrer" style={{ width: 22, height: 22, borderRadius: '50%', objectFit: 'cover', background: '#2A2931', flex: '0 0 auto' }} />
-            <div style={{ minWidth: 0, fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              <span style={{ fontWeight: 800, color: '#F472B6' }}>{who?.nama || 'User'}</span>: {last.teks}
+            <img src={who?.foto || 'https://placehold.co/64/2A2931/fff?text=?'} alt="" referrerPolicy="no-referrer" style={{ width: u(58), height: u(58), borderRadius: '50%', objectFit: 'cover', background: '#2A2931', flex: '0 0 auto' }} />
+            <div style={{ minWidth: 0, fontSize: u(36), fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              <span style={{ fontWeight: 700, color: '#F472B6' }}>{who?.nama || 'User'}</span>: {last.teks}
             </div>
           </>
         ) : (
           <div style={{ fontSize: 13, fontWeight: 600, color: MUTED }}>Belum ada pesan. Mulai obrolan!</div>
         )}
       </div>
-      {unread > 0 && <span style={{ flex: '0 0 auto', minWidth: 18, height: 18, padding: '0 5px', boxSizing: 'border-box', borderRadius: 99, background: '#E5383B', color: '#fff', fontSize: 11, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{unread > 99 ? '99+' : unread}</span>}
-      <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke={MUTED} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" style={{ flex: '0 0 auto' }}><path d="M9 5l7 7-7 7" /></svg>
+      {unread > 0 && <span style={{ flex: '0 0 auto', minWidth: u(54), height: u(54), padding: '0 5px', boxSizing: 'border-box', borderRadius: 99, background: '#F00000', color: '#fff', fontSize: u(30), fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{unread > 99 ? '99+' : unread}</span>}
+      <svg width={u(36)} height={u(36)} viewBox="0 0 24 24" fill="none" stroke={MUTED} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" style={{ flex: '0 0 auto' }}><path d="M9 5l7 7-7 7" /></svg>
     </Link>
   );
 }

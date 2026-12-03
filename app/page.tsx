@@ -18,6 +18,8 @@ import StreamerBadge from '@/components/StreamerBadge';
 import TemanBadge from '@/components/TemanBadge';
 import { formatShortId } from '@/lib/utils';
 import { ClanRibbon, EmblemDot } from '@/components/clan/ClanBadge';
+import ClanTag from '@/components/clan/ClanTag';
+import { useU } from '@/components/useU';
 import { CLAN_COLORS, levelOf, topClans } from '@/lib/clan';
 import { prefetchBrowse } from '@/lib/browseCache';
 
@@ -66,6 +68,7 @@ const ell: React.CSSProperties = { whiteSpace: 'nowrap', overflow: 'hidden', tex
 // ─── Header: kartu profil (level + EXP) + search + Minigame ─────────────────
 function Header({ onSearch }: { onSearch: () => void }) {
   const router = useRouter();
+  const u = useU();
   const [hasGift, setHasGift] = useState(false);
   const [me, setMe] = useState<{ uid: string; name: string; photo: string; level: number; exp: number; role: string; adminLevel: boolean; border: string; sid: string } | null>(null);
   const [ready, setReady] = useState(false);   // false = masih memuat → tampil kerangka, bukan data default "Komikita / Lvl. 1"
@@ -104,26 +107,26 @@ function Header({ onSearch }: { onSearch: () => void }) {
   const isStreamer = role === 'Streamer';
   const isTeman = role === 'Teman';
   const isPremium = role === 'Komikita Premium';
-  const BOX: React.CSSProperties = { background: '#26252C', border: '1px solid #3A3942', borderRadius: 20 };
+  const BOX: React.CSSProperties = { background: '#27272A', border: `${Math.max(1, u(2.5))}px solid rgba(255,255,255,.12)`, borderRadius: u(40) };
 
   return (
-    <div style={{ padding: '14px 14px 8px' }}>
-      <div style={{ ...BOX, padding: '12px 15px 11px', borderRadius: 22 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <div style={{ flex: '0 0 auto', margin: '0 4px 0 2px' }}>
+    <div style={{ padding: `${u(42)}px ${u(42)}px 0` }}>
+      <div style={{ ...BOX, background: 'linear-gradient(180deg,#303033,#29292C)', padding: `${u(31)}px ${u(32)}px ${u(22)}px`, borderRadius: u(50) }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: u(42) }}>
+        <div style={{ flex: '0 0 auto', margin: 0 }}>
           {!ready ? (
-            <div style={{ width: 54, height: 54, borderRadius: '50%', background: '#3A3942' }} />
+            <div style={{ width: u(126), height: u(126), borderRadius: '50%', background: '#3A3942' }} />
           ) : (
             <div
               role="button" tabIndex={0} aria-label="Lihat profil"
               onClick={() => { if (me?.uid) window.location.assign('/user?uid=' + encodeURIComponent(me.uid)); else router.push('/profile'); }}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (me?.uid) window.location.assign('/user?uid=' + encodeURIComponent(me.uid)); else router.push('/profile'); } }}
-              style={{ position: 'relative', width: 54, height: 54, cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}
+              style={{ position: 'relative', width: u(126), height: u(126), cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}
             >
               {me?.photo ? (
-                <img decoding="async" src={me.photo} alt="" referrerPolicy="no-referrer" style={{ width: 54, height: 54, borderRadius: '50%', objectFit: 'cover', display: 'block' }} />
+                <img decoding="async" src={me.photo} alt="" referrerPolicy="no-referrer" style={{ width: u(126), height: u(126), borderRadius: '50%', objectFit: 'cover', display: 'block' }} />
               ) : (
-                <div style={{ width: 54, height: 54, borderRadius: '50%', background: '#3A3942', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, fontWeight: 800 }}>{(me?.name || 'K').slice(0, 1).toUpperCase()}</div>
+                <div style={{ width: u(126), height: u(126), borderRadius: '50%', background: '#3A3942', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, fontWeight: 800 }}>{(me?.name || 'K').slice(0, 1).toUpperCase()}</div>
               )}
               {me?.border && BORDER_CATALOG[me.border]?.url && (
                 <div style={{ position: 'absolute', top: '50%', left: '50%', width: '130%', height: '130%', transform: 'translate(-50%,-50%)', backgroundImage: `url('${BORDER_CATALOG[me.border].url}')`, backgroundSize: 'contain', backgroundPosition: 'center', backgroundRepeat: 'no-repeat', pointerEvents: 'none', zIndex: 10 }} />
@@ -134,9 +137,9 @@ function Header({ onSearch }: { onSearch: () => void }) {
         <div style={{ flex: 1, minWidth: 0 }}>
           {ready ? (
             <>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: 17, fontWeight: 800, letterSpacing: -0.5, lineHeight: 1.2 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: u(40), fontWeight: 700, letterSpacing: 0, lineHeight: 1.2 }}>
                 <PremiumName premium={isPremium && !isDev} dev={isDev} admin={isAdmin} streamer={isStreamer} teman={isTeman} style={{ wordBreak: 'break-word' }}>{me?.name || 'Komikita'}</PremiumName>
-                {me?.sid && <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: -0.2, color: MUTED }}>{me.sid}</span>}
+                {me?.sid && <span style={{ fontSize: u(30), fontWeight: 700, letterSpacing: 0, color: MUTED }}>{me.sid}</span>}
                 {isPremium && !isDev && <VerifiedBadge size={17} />}
                 {isDev && <DevBadge size={20} />}
                 {isAdmin && <AdminBadge size={20} />}
@@ -144,7 +147,8 @@ function Header({ onSearch }: { onSearch: () => void }) {
                 {isTeman && <TemanBadge size={20} />}
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
-                <LevelPill level={level} admin={!!me?.adminLevel} label="Lvl." fontSize="13px" iconSize={15} style={{ padding: '3px 12px 3px 8px' }} />
+                <ClanTag uid={me?.uid} height={u(46)} />
+                <LevelPill level={level} admin={!!me?.adminLevel} label="Lvl." fontSize={`${u(30)}px`} iconSize={Math.round(u(34))} style={{ padding: '3px 12px 3px 8px' }} />
                 {isDev && (
                   <span className="tier-shine dev-ring" style={{ background: 'linear-gradient(135deg,#0b1026,#1e1b6b 45%,#4338ca)', border: '1.5px solid #7dd3fc', color: '#e0f2fe', padding: '2px 10px', borderRadius: 99, fontSize: 11.5, fontWeight: 800, letterSpacing: 0.6 }}>DEVELOPER</span>
                 )}
@@ -169,22 +173,22 @@ function Header({ onSearch }: { onSearch: () => void }) {
             </>
           )}
         </div>
-        <button onClick={() => { window.location.assign('/notifikasi'); }} aria-label="Notifikasi" style={{ position: 'relative', flex: '0 0 auto', width: 52, height: 52, borderRadius: '50%', background: '#3A3942', border: 0, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 01-3.4 0" /></svg>
+        <button onClick={() => { window.location.assign('/notifikasi'); }} aria-label="Notifikasi" style={{ position: 'relative', flex: '0 0 auto', width: u(126), height: u(126), borderRadius: '50%', background: '#3B3B3E', border: 0, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <svg width={u(56)} height={u(56)} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 01-3.4 0" /></svg>
           {hasGift && <span style={{ position: 'absolute', top: 12, right: 13, width: 9, height: 9, borderRadius: '50%', background: ACCENT }} />}
         </button>
       </div>
-      <div style={{ marginTop: 11 }}>
-        {ready ? <ExpBar level={level} exp={me ? me.exp : 0} max={200} /> : <div style={{ height: 10, borderRadius: 5, background: '#3A3942', margin: '9px 0' }} />}
+      <div style={{ marginTop: u(36) }}>
+        {ready ? <ExpBar level={level} exp={me ? me.exp : 0} max={200} fs={u(28)} bh={u(15)} /> : <div style={{ height: 10, borderRadius: 5, background: '#3A3942', margin: '9px 0' }} />}
       </div>
       </div>
-      <div style={{ display: 'flex', gap: 10, marginTop: 12 }}>
-        <button onClick={onSearch} style={{ ...BOX, flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 12, padding: '0 16px', height: 54, color: MUTED, fontSize: 16, textAlign: 'left' }}>
-          <svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={MUTED} strokeWidth={2} strokeLinecap="round"><circle cx={11} cy={11} r={7.5} /><line x1={21} y1={21} x2={16.5} y2={16.5} /></svg>
+      <div style={{ display: 'flex', gap: u(23), marginTop: u(34) }}>
+        <button onClick={onSearch} style={{ ...BOX, flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: u(30), padding: `0 ${u(34)}px`, height: u(124), color: '#97979C', fontSize: u(38), textAlign: 'left' }}>
+          <svg width={u(50)} height={u(50)} viewBox="0 0 24 24" fill="none" stroke="#97979C" strokeWidth={2} strokeLinecap="round"><circle cx={11} cy={11} r={7.5} /><line x1={21} y1={21} x2={16.5} y2={16.5} /></svg>
           <span style={ell}>Cari komik di sini</span>
         </button>
-        <button onClick={() => router.push('/komikstore')} style={{ ...BOX, flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 10, padding: '0 18px', height: 54, color: '#fff', fontSize: 16, fontWeight: 800 }}>
-          <svg width={26} height={26} viewBox="0 0 24 24" fill="#4ADE80"><path d="M7 7h10a5 5 0 014.9 6l-.9 4.3a2.6 2.6 0 01-4.4 1.3L15 17H9l-1.6 1.6A2.6 2.6 0 013 17.3L2.1 13A5 5 0 017 7zm1 3v1.5H6.5V13H8v1.5h1.5V13H11v-1.5H9.5V10H8zm7.5.5a1 1 0 100 2 1 1 0 000-2zm2 2a1 1 0 100 2 1 1 0 000-2z" /></svg>
+        <button onClick={() => router.push('/komikstore')} style={{ ...BOX, flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: u(24), padding: `0 ${u(36)}px`, height: u(124), color: '#fff', fontSize: u(34), fontWeight: 700 }}>
+          <svg width={u(58)} height={u(58)} viewBox="0 0 24 24" fill="#4ADE80"><path d="M7 7h10a5 5 0 014.9 6l-.9 4.3a2.6 2.6 0 01-4.4 1.3L15 17H9l-1.6 1.6A2.6 2.6 0 013 17.3L2.1 13A5 5 0 017 7zm1 3v1.5H6.5V13H8v1.5h1.5V13H11v-1.5H9.5V10H8zm7.5.5a1 1 0 100 2 1 1 0 000-2zm2 2a1 1 0 100 2 1 1 0 000-2z" /></svg>
           Minigame
         </button>
       </div>
@@ -387,7 +391,6 @@ function Fx({ id, on }: { id: BoardTheme['id']; on: boolean }) {
         <div style={sweep('rgba(190,245,255,.28)', 5.6)} />
       </>)}
       {id === 'clan' && (<>
-        <div style={{ position: 'absolute', left: '33%', top: 0, width: '34%', height: '78%', transformOrigin: '50% 0', clipPath: 'polygon(36% 0, 64% 0, 100% 100%, 0 100%)', background: 'linear-gradient(180deg, rgba(224,200,142,.5) 0%, rgba(224,200,142,.16) 62%, rgba(224,200,142,0) 100%)', animation: 'fxBeam 5.5s ease-in-out infinite', willChange: 'transform, opacity' }} />
         {dot(10, (i) => ({ left: L(i), bottom: -6, width: 3, height: 3, borderRadius: '50%', background: '#E9E9EC', boxShadow: '0 0 5px 1px rgba(255,255,255,.55)', animation: `fxRise ${4 + (i % 4) * 0.7}s linear ${(i * 0.6) % 4.5}s infinite`, ['--dx' as string]: `${((i % 5) - 2) * 6}px` } as React.CSSProperties))}
         <div style={sweep('rgba(255,255,255,.26)', 4.8)} />
       </>)}
@@ -424,7 +427,7 @@ function BoardSlide({ theme, rows, onOpen, on = true }: { theme: BoardTheme; row
 
       <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: '38% 1fr', gap: '2.5%' }}>
         {r1 ? (
-          <div className="bs-r1" style={{ animation: 'bsIn .6s cubic-bezier(.16,1,.3,1) both, fxGold 3s ease-in-out .8s infinite', borderRadius: 17, border: '2.5px solid transparent', background: 'linear-gradient(160deg, rgba(112,88,36,.62), rgba(28,26,22,.78)) padding-box, linear-gradient(160deg, #F6D879 0%, #B98B2B 55%, #E3B94F 100%) border-box', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.12), 0 4px 14px rgba(0,0,0,.28)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, padding: '6px 4px', minWidth: 0 }}>
+          <div className="bs-r1" style={{ animation: 'bsIn .6s cubic-bezier(.16,1,.3,1) both', borderRadius: 19, border: '2px solid transparent', background: 'linear-gradient(160deg, rgba(88,68,32,.78), rgba(30,26,22,.92)) padding-box, linear-gradient(160deg, #C9A24A 0%, #8E6B26 55%, #B98F3A 100%) border-box', boxShadow: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, padding: '6px 4px', minWidth: 0 }}>
             {r1.clan
               ? <div style={{ height: 34, display: 'flex', alignItems: 'center', justifyContent: 'center', paddingLeft: 4 }}><ClanRibbon emblem={r1.clan.emblem} color={r1.clan.color} tag={r1.clan.tag} level={r1.clan.level} height={28} animate /></div>
               : <BoardAvatar row={r1} size={58} ring="#F2C14E" rank={1} crown />}
@@ -436,7 +439,7 @@ function BoardSlide({ theme, rows, onOpen, on = true }: { theme: BoardTheme; row
         <div style={{ display: 'flex', flexDirection: 'column', gap: '4%', minWidth: 0 }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
             {[r2, r3].map((r, i) => r ? (
-              <div key={i} className="bs-in" style={{ animationDelay: `${0.12 + i * 0.1}s`, borderRadius: 15, border: '2.5px solid transparent', background: (i === 0 ? 'linear-gradient(160deg, rgba(255,255,255,.17), rgba(255,255,255,.05))' : 'linear-gradient(160deg, rgba(196,146,52,.30), rgba(58,38,14,.38))') + ' padding-box, ' + (i === 0 ? 'linear-gradient(160deg, #F1F4F7, #9FA8B3 55%, #D9DEE4)' : 'linear-gradient(160deg, #F0C56A, #A8762A 55%, #D9A64B)') + ' border-box', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.1)', padding: '6px 8px', minWidth: 0 }}>
+              <div key={i} className="bs-in" style={{ animationDelay: `${0.12 + i * 0.1}s`, borderRadius: 17, border: '2px solid transparent', background: (i === 0 ? 'linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.04))' : 'linear-gradient(160deg, rgba(150,106,40,.34), rgba(62,42,18,.55))') + ' padding-box, ' + (i === 0 ? 'linear-gradient(160deg, #CDD2D8, #8D9298 55%, #BFC4CA)' : 'linear-gradient(160deg, #C79A47, #8A6528 55%, #B88A3C)') + ' border-box', boxShadow: 'none', padding: '6px 8px', minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
                   <BoardAvatar row={r} size={cl ? 26 : 30} ring={i === 0 ? '#C9D1DA' : '#C99A3A'} rank={i + 2} />
                   <span style={{ fontSize: cl ? 12.5 : 14.5 }}>{val(r)}</span>
@@ -466,6 +469,7 @@ function BoardSlide({ theme, rows, onOpen, on = true }: { theme: BoardTheme; row
 
 function Hero({ onGlow }: { onGlow?: (id: string) => void }) {
   const router = useRouter();
+  const u = useU();
   const ref = useRef<HTMLDivElement>(null);
   const idx = useRef(0);
   const lastTouch = useRef(0);
@@ -519,7 +523,7 @@ function Hero({ onGlow }: { onGlow?: (id: string) => void }) {
   return (
     <>
     {/* Satu kotak banner: slide berikutnya tersembunyi sampai digeser (tidak ada potongan yang mengintip) */}
-    <div style={{ padding: '12px 20px 4px' }}>
+    <div style={{ padding: `${u(47)}px ${u(48)}px 0` }}>
       {!ready && total === 0 && <div style={{ aspectRatio: '984 / 446', borderRadius: 20, background: 'linear-gradient(90deg,#2A2931 25%,#33323B 50%,#2A2931 75%)', backgroundSize: '200% 100%', animation: 'shimmer 1.5s infinite linear' }} />}
       <div ref={ref} onScroll={onScroll} onTouchStart={() => { lastTouch.current = Date.now(); }} className="no-scrollbar" style={{ position: 'relative', display: 'flex', gap: 12, overflowX: 'auto', scrollSnapType: 'x mandatory', borderRadius: 20 }}>
         {boardSlides.map(({ t, rows }, i) => (
@@ -528,8 +532,8 @@ function Hero({ onGlow }: { onGlow?: (id: string) => void }) {
       </div>
     </div>
     {total > 1 && (
-      <div style={{ display: 'flex', justifyContent: 'center', gap: 10, marginTop: 10 }}>
-        {Array.from({ length: total }).map((_, i) => <span key={i} style={{ width: 9, height: 9, borderRadius: 99, background: i === active ? '#2F8CFF' : '#55545C', transition: 'background .25s' }} />)}
+      <div style={{ display: 'flex', justifyContent: 'center', gap: u(22), marginTop: u(40) }}>
+        {Array.from({ length: total }).map((_, i) => <span key={i} style={{ width: u(21), height: u(21), borderRadius: 99, background: i === active ? '#2F8CFF' : '#5E5E62', transition: 'background .25s' }} />)}
       </div>
     )}
     </>
@@ -537,23 +541,22 @@ function Hero({ onGlow }: { onGlow?: (id: string) => void }) {
 }
 
 // ─── Judul section: judul besar + link koral ─────────────────────────────────
-function SectionTitle({ title, sub, action, onAction, href, pill }: { title: string; sub?: string; action: string; onAction?: () => void; href?: string; pill?: boolean }) {
-  const col = pill ? '#B9B7C4' : ACCENT;
+function SectionTitle({ title, sub, action, onAction, href }: { title: string; sub?: string; action: string; onAction?: () => void; href?: string; pill?: boolean }) {
+  const u = useU();
+  const col = '#B9B9BF';
   const inner = (
-    <span style={pill
-      ? { color: col, fontWeight: 800, fontSize: 14, display: 'flex', alignItems: 'center', gap: 4, background: CARD, border: '1px solid rgba(255,255,255,.08)', borderRadius: 99, padding: '9px 16px', whiteSpace: 'nowrap' }
-      : { color: col, fontWeight: 800, fontSize: 14, display: 'flex', alignItems: 'center', gap: 2 }}>
+    <span style={{ color: col, fontWeight: 700, fontSize: u(32), display: 'flex', alignItems: 'center', gap: u(10), height: u(82), padding: `0 ${u(28)}px 0 ${u(34)}px`, background: '#27272A', border: `${Math.max(1, u(2.5))}px solid rgba(255,255,255,.12)`, borderRadius: 99, whiteSpace: 'nowrap', boxSizing: 'border-box' }}>
       {action}
-      <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={col} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"><polyline points="9 6 15 12 9 18" /></svg>
+      <svg width={u(34)} height={u(34)} viewBox="0 0 24 24" fill="none" stroke={col} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"><polyline points="9 6 15 12 9 18" /></svg>
     </span>
   );
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '30px 14px 14px' }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: `${u(34)}px ${u(42)}px ${u(33)}px` }}>
       <div style={{ minWidth: 0, flex: 1, paddingRight: 12 }}>
-        <div style={{ ...ell, fontSize: 22, fontWeight: 800, letterSpacing: -1 }}>{title}</div>
-        {sub && <div style={{ ...ell, fontSize: 14, fontWeight: 800, color: MUTED, letterSpacing: -0.5, marginTop: 2 }}>{sub}</div>}
+        <div style={{ ...ell, fontSize: u(46), fontWeight: 700, letterSpacing: 0 }}>{title}</div>
+        {sub && <div style={{ ...ell, fontSize: u(28), fontWeight: 500, color: MUTED, letterSpacing: 0, marginTop: 2 }}>{sub}</div>}
       </div>
-      {href ? <Link href={href}>{inner}</Link> : <button onClick={onAction} style={{ background: 'none', border: 0 }}>{inner}</button>}
+      {href ? <Link href={href}>{inner}</Link> : <button onClick={onAction} style={{ background: 'none', border: 0, padding: 0 }}>{inner}</button>}
     </div>
   );
 }
@@ -561,6 +564,7 @@ function SectionTitle({ title, sub, action, onAction, href, pill }: { title: str
 // ─── Lanjut baca (dari riwayat) ──────────────────────────────────────────────
 function ContinueReading() {
   const { history } = useHistory();
+  const u = useU();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   if (!mounted) return null;
@@ -572,21 +576,21 @@ function ContinueReading() {
   return (
     <>
       <SectionTitle title="Lanjut baca" action="Riwayat" href="/history" />
-      <div className="no-scrollbar" style={{ display: 'flex', gap: 11, overflowX: 'auto', padding: '0 14px' }}>
+      <div className="no-scrollbar" style={{ display: 'flex', gap: u(26), overflowX: 'auto', padding: `0 ${u(42)}px` }}>
         {list.map((h, i) => {
           const pct = h.totalPages > 0 ? Math.min(100, Math.round((h.pageRead / h.totalPages) * 100)) : 0;
           const ch = (h.chapterNumber || h.chapterTitle || '').toString().replace(/^ch(apter)?\.?\s*/i, '');
           return (
-            <Link key={i} href={`/chapter?url=${encodeURIComponent(h.chapterLink)}&thumb=${encodeURIComponent(h.mangaThumb||'')}&mangaTitle=${encodeURIComponent(h.mangaTitle||'')}`} style={{ flex: '0 0 108px', minWidth: 0 }}>
-              <div style={{ position: 'relative', aspectRatio: '16 / 10', borderRadius: 14, overflow: 'hidden', background: CARD }}>
+            <Link key={i} href={`/chapter?url=${encodeURIComponent(h.chapterLink)}&thumb=${encodeURIComponent(h.mangaThumb||'')}&mangaTitle=${encodeURIComponent(h.mangaTitle||'')}`} style={{ flex: `0 0 ${u(252)}px`, minWidth: 0 }}>
+              <div style={{ position: 'relative', aspectRatio: '252 / 140', borderRadius: u(28), overflow: 'hidden', background: CARD }}>
                 <img decoding="async" src={h.mangaThumb} alt="" referrerPolicy="no-referrer" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top' }} />
                 <div aria-hidden style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '55%', background: 'linear-gradient(to top, rgba(0,0,0,.7), rgba(0,0,0,0))' }} />
-                <span style={{ position: 'absolute', left: 8, bottom: 6, fontSize: 14, fontWeight: 800, letterSpacing: -0.4, color: '#fff', textShadow: '0 1px 4px rgba(0,0,0,.6)' }}>Ch. {ch}</span>
+                <span style={{ position: 'absolute', left: u(18), bottom: u(14), fontSize: u(30), fontWeight: 700, letterSpacing: 0, color: '#fff', textShadow: '0 1px 4px rgba(0,0,0,.6)' }}>Ch. {ch}</span>
               </div>
-              <div style={{ height: 3, borderRadius: 2, background: 'rgba(255,255,255,.12)', marginTop: 4 }}>
-                <div style={{ width: `${pct}%`, height: '100%', borderRadius: 2, background: ACCENT }} />
+              <div style={{ height: u(5), borderRadius: 2, background: '#4A4A4D', marginTop: u(6) }}>
+                <div style={{ width: `${pct}%`, height: '100%', borderRadius: 2, background: '#E5191F' }} />
               </div>
-              <div style={{ fontSize: 13, fontWeight: 800, letterSpacing: -0.4, marginTop: 6, ...ell }}>{h.mangaTitle}</div>
+              <div style={{ fontSize: u(31), fontWeight: 500, letterSpacing: 0, marginTop: u(18), ...ell }}>{h.mangaTitle}</div>
             </Link>
           );
         })}
@@ -636,21 +640,22 @@ const Cover = ({ src, alt = '' }: { src: string; alt?: string }) => (
 
 // ─── Pembaruan terbaru: grid 3 kolom (badge New + rating + chapter di poster) ─
 const LatestList = memo(function LatestList({ items }: { items: any[] }) {
+  const u = useU();
   return (
-    <div style={{ padding: '0 14px', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '18px 10px' }}>
+    <div style={{ padding: `0 ${u(42)}px`, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: `${u(34)}px ${u(21)}px` }}>
       {items.map((m, i) => {
         const views = fmtViews(m.views);
         const ch = chNum(m.chapter);
         const fresh = isFresh(m.time);
         return (
           <Link key={i} href={mangaHref(m)} style={{ minWidth: 0 }}>
-            <div style={{ position: 'relative', paddingTop: '138%', borderRadius: 20, overflow: 'hidden', background: CARD }}>
+            <div style={{ position: 'relative', paddingTop: '138%', borderRadius: u(30), overflow: 'hidden', background: CARD }}>
               <Cover src={m.thumb} alt={m.title} />
               <div aria-hidden style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '38%', background: 'linear-gradient(to top, rgba(0,0,0,.72), rgba(0,0,0,0))' }} />
               {fresh && (
-                <span style={{ position: 'absolute', top: 0, left: 0, background: '#2196F3', color: '#fff', fontSize: 14, fontWeight: 800, padding: '7px 14px', borderRadius: '20px 0 14px 0' }}>New</span>
+                <span style={{ position: 'absolute', top: 0, left: 0, background: '#2196F3', color: '#fff', fontSize: u(38), fontWeight: 700, padding: `${u(17)}px ${u(32)}px`, borderRadius: `${u(30)}px 0 ${u(28)}px 0` }}>New</span>
               )}
-              <span style={{ position: 'absolute', top: 0, right: 0, display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(20,19,24,.78)', color: '#fff', fontSize: 13, fontWeight: 800, padding: '6px 9px', borderRadius: '0 20px 0 14px' }}>
+              <span style={{ position: 'absolute', top: 0, right: 0, display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(20,19,24,.78)', color: '#fff', fontSize: u(34), fontWeight: 600, padding: `${u(16)}px ${u(24)}px`, borderRadius: `0 ${u(30)}px 0 ${u(28)}px` }}>
                 <span style={{ color: '#FBBF24' }}>★</span>{ratingId(m, true)}
               </span>
               {ch && (
@@ -662,7 +667,7 @@ const LatestList = memo(function LatestList({ items }: { items: any[] }) {
                 <Eye /> <span style={ell}>{views}</span>
               </div>
             )}
-            <div style={{ fontSize: 15, fontWeight: 800, letterSpacing: -0.6, lineHeight: 1.2, marginTop: views ? 4 : 8, ...clamp(2) }}>{m.title}</div>
+            <div style={{ fontSize: 14, fontWeight: 700, letterSpacing: 0, lineHeight: 1.25, marginTop: views ? 4 : 8, ...clamp(2) }}>{m.title}</div>
           </Link>
         );
       })}
@@ -672,17 +677,18 @@ const LatestList = memo(function LatestList({ items }: { items: any[] }) {
 
 // ─── Kartu Premium (strip biru: pill Premium + harga + panah) ────────────────
 function PremiumCard() {
+  const u = useU();
   return (
-    <Link href="/premium" style={{ position: 'relative', overflow: 'hidden', margin: '12px 20px 0', padding: '11px 14px', borderRadius: 20, border: '1.5px solid #2B5A9E', background: 'linear-gradient(90deg, #0F2547 0%, #14325E 55%, #0F2547 100%)', display: 'flex', alignItems: 'center', gap: 12 }}>
-      <span aria-hidden style={{ position: 'absolute', right: -18, top: -30, width: 130, height: 130, background: 'rgba(59,155,255,.14)', transform: 'rotate(35deg)' }} />
-      <span style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 6, background: 'linear-gradient(180deg, #3FA2FF, #1E7BEA)', color: '#fff', fontWeight: 800, fontSize: 16, padding: '8px 14px', borderRadius: 13, whiteSpace: 'nowrap' }}>
-        <svg width={22} height={22} viewBox="0 0 24 24" fill="#FFC53D"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z" /></svg>
+    <Link href="/premium" style={{ position: 'relative', overflow: 'hidden', margin: `${u(44)}px ${u(42)}px 0`, padding: `${u(31)}px ${u(33)}px`, borderRadius: u(48), border: `${Math.max(1, u(2.5))}px solid #2C4E78`, background: 'linear-gradient(90deg, #1B3558 0%, #1F4068 60%, #1B3558 100%)', display: 'flex', alignItems: 'center', gap: u(32) }}>
+      <span aria-hidden style={{ position: 'absolute', right: -18, top: -30, width: 130, height: 130, background: 'rgba(16,38,68,.55)', transform: 'rotate(35deg)' }} />
+      <span style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: u(14), background: '#2196F3', color: '#fff', fontWeight: 700, fontSize: u(40), height: u(83), padding: `0 ${u(34)}px`, borderRadius: u(26), whiteSpace: 'nowrap', boxSizing: 'border-box' }}>
+        <svg width={u(56)} height={u(56)} viewBox="0 0 24 24" fill="#FFC53D"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z" /></svg>
         Premium
       </span>
-      <span style={{ position: 'relative', flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, color: '#B9C7DD', lineHeight: 1.25 }}>
-        Mulai <b style={{ color: '#fff', fontWeight: 800 }}>Rp5.000</b>, buka semua fitur
+      <span style={{ position: 'relative', flex: 1, minWidth: 0, fontSize: u(38), fontWeight: 500, color: '#C3CBD6', lineHeight: 1.25 }}>
+        Mulai <b style={{ color: '#fff', fontWeight: 700 }}>Rp5.000</b>, buka semua fitur
       </span>
-      <svg style={{ position: 'relative', flex: '0 0 auto' }} width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="#3B9BFF" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
+      <svg style={{ position: 'relative', flex: '0 0 auto' }} width={u(44)} height={u(44)} viewBox="0 0 24 24" fill="none" stroke="#3B8BFF" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
     </Link>
   );
 }
@@ -896,7 +902,7 @@ export default function Home() {
         @media (prefers-reduced-motion: reduce) { .bs-in, .bs-twk { animation: none !important; } }
       `}</style>
 
-      <div style={{ position: 'relative', isolation: 'isolate', background: '#1B1A20', color: '#fff', minHeight: '100vh', paddingBottom: 24 }}>
+      <div style={{ position: 'relative', isolation: 'isolate', background: '#1A1A1D', color: '#fff', minHeight: '100vh', paddingBottom: 24, fontFamily: '"Montserrat", system-ui, sans-serif', letterSpacing: 0 }}>
         <div aria-hidden style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 760, zIndex: -1, pointerEvents: 'none' }}>
           {Object.entries(GLOW).map(([id, c]) => (
             <div key={id} className="bs-glow" style={{ position: 'absolute', inset: 0, willChange: 'opacity', opacity: glow === id ? 1 : 0, transition: 'opacity .8s ease', background: `radial-gradient(190% 60% at 50% 34%, ${c} 0%, transparent 80%)` }} />
