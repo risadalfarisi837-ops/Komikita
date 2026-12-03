@@ -124,7 +124,7 @@ function SearchContent() {
     // Filter sheet state
     const [showSheet, setShowSheet] = useState(false);
     const [genreOpen, setGenreOpen] = useState(true);
-    const [formatOpen, setFormatOpen] = useState(false);
+    const [formatOpen, setFormatOpen] = useState(true);
     const [statusOpen, setStatusOpen] = useState(false);
     const [pendingGenre, setPendingGenre] = useState<string | null>(initialGenre);
     const [pendingFormat, setPendingFormat] = useState<string | null>(initialFormat);
@@ -295,6 +295,12 @@ function SearchContent() {
         if (c === 'Tamat') { setAppliedFormat(null); setPendingFormat(null); setAppliedStatus('Completed'); setPendingStatus('Completed'); }
         else { setAppliedStatus(null); setPendingStatus(null); setAppliedFormat(c); setPendingFormat(c); }
     };
+    // Bar format di atas: sekali tap langsung menampilkan semua Manhwa / Manhua / Manga
+    const pickFormat = (f: string | null) => {
+        setInputVal(''); setActiveQuery('');
+        setAppliedFormat(f); setPendingFormat(f);
+        router.replace('/search');
+    };
     const goBack = () => {
         if (activeQuery.trim() || hasFilter) {
             setInputVal(''); setActiveQuery('');
@@ -330,6 +336,20 @@ function SearchContent() {
                             </button>
                         )}
                     </div>
+                </div>
+
+                {/* Bar format: tap langsung lihat semua Manhwa / Manhua / Manga */}
+                <div className="flex gap-2 overflow-x-auto no-scrollbar">
+                    {[null, ...FORMATS].map(f => {
+                        const on = appliedFormat === f;
+                        return (
+                            <button
+                                key={f || 'semua'}
+                                onClick={() => pickFormat(f)}
+                                className={`shrink-0 px-4 py-1.5 rounded-full text-sm font-bold border transition-all ${on ? 'bg-white text-black border-white' : 'bg-transparent text-white border-white/20'}`}
+                            >{f === 'Manhwa' ? '🇰🇷 Manhwa' : f === 'Manhua' ? '🇨🇳 Manhua' : f === 'Manga' ? '🇯🇵 Manga' : 'Semua'}</button>
+                        );
+                    })}
                 </div>
 
                 {/* Active filter chips */}
