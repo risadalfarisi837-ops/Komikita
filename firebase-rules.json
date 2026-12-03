@@ -384,6 +384,17 @@
       "$uid": {
         ".write": "auth != null && auth.uid === $uid"
       }
+    },
+    "giveaways": {
+      ".read": "auth != null",
+      ".write": "false"
+    },
+    "giveawayTop": {
+      ".read": true,
+      "all": {
+        ".indexOn": ".value"
+      },
+      ".write": "false"
     }
   }
 }

@@ -192,30 +192,30 @@ function Header({ onSearch }: { onSearch: () => void }) {
 
 // ─── Banner geser: 3 papan peringkat otomatis ────────────────────────────────
 // Semua datanya dihitung sendiri dari aktivitas user (tidak perlu diisi manual):
-//   Top Charisma = pengguna yang komentarnya paling banyak dapat hati (sepanjang waktu)
+//   Top Giveaway = pengguna yang paling banyak membagikan hari Premium lewat giveaway (sepanjang waktu)
 //   Top Premium  = pengguna dengan sisa hari premium terbanyak
 //   Top Pembaca  = poin baca terbanyak musim ini
 // Papan yang belum punya data otomatis disembunyikan.
 type BoardRow = { name: string; photo?: string; value: number; sub?: string; uid?: string; lvl?: string; lvNum?: number };
 type BoardTheme = {
-  id: 'giveaway' | 'charisma' | 'reader'; title: string; href: string;
+  id: 'premium' | 'giveaway' | 'reader'; title: string; href: string;
   border: string; bg: string; titleColor: string; accent: string; accentText: string; glow: string; unit: string; fmt: (n: number) => string;
 };
 const nf = (n: number) => Math.round(n).toLocaleString('id-ID');
 const BOARDS: BoardTheme[] = [
-  { id: 'charisma', title: 'TOP CHARISMA', href: '/ranking?board=charisma', border: '#8F4668', bg: 'radial-gradient(85% 120% at 6% 0%, #A8456F 0%, rgba(168,69,111,0) 62%), radial-gradient(75% 100% at 100% 100%, #2C1622 0%, rgba(44,22,34,0) 70%), linear-gradient(155deg, #6B2D4B 0%, #8A3A60 48%, #3E1B2D 100%)', titleColor: '#F3D3E0', accent: '#FF7BAA', accentText: '#3A0A1E', glow: 'rgba(255,92,154,.3)', unit: 'hati', fmt: nf },
-  { id: 'giveaway', title: 'TOP PREMIUM', href: '/ranking?board=premium', border: '#23899F', bg: 'radial-gradient(85% 120% at 6% 0%, #17758F 0%, rgba(23,117,143,0) 62%), radial-gradient(75% 100% at 100% 100%, #082B3B 0%, rgba(8,43,59,0) 70%), linear-gradient(155deg, #0F4A5E 0%, #12657A 48%, #0A3849 100%)', titleColor: '#D5DEE3', accent: '#2DD4E8', accentText: '#06303A', glow: 'rgba(45,212,232,.25)', unit: 'hari premium', fmt: nf },
+  { id: 'giveaway', title: 'TOP GIVEAWAY', href: '/ranking?board=giveaway', border: '#9A7B2E', bg: 'radial-gradient(85% 120% at 6% 0%, #A87A2A 0%, rgba(168,122,42,0) 62%), radial-gradient(75% 100% at 100% 100%, #2C1E0C 0%, rgba(44,30,12,0) 70%), linear-gradient(155deg, #6B4D1B 0%, #8A6526 48%, #3E2C10 100%)', titleColor: '#F3E3C0', accent: '#FFB93B', accentText: '#2A1A02', glow: 'rgba(255,185,59,.3)', unit: 'hari', fmt: nf },
+  { id: 'premium', title: 'TOP PREMIUM', href: '/ranking?board=premium', border: '#23899F', bg: 'radial-gradient(85% 120% at 6% 0%, #17758F 0%, rgba(23,117,143,0) 62%), radial-gradient(75% 100% at 100% 100%, #082B3B 0%, rgba(8,43,59,0) 70%), linear-gradient(155deg, #0F4A5E 0%, #12657A 48%, #0A3849 100%)', titleColor: '#D5DEE3', accent: '#2DD4E8', accentText: '#06303A', glow: 'rgba(45,212,232,.25)', unit: 'hari premium', fmt: nf },
   { id: 'reader', title: 'TOP PEMBACA', href: '/ranking?board=reader', border: '#6E6D76', bg: 'radial-gradient(85% 120% at 6% 0%, #5E5E67 0%, rgba(94,94,103,0) 62%), radial-gradient(75% 100% at 100% 100%, #1D1D21 0%, rgba(29,29,33,0) 70%), linear-gradient(155deg, #3B3B41 0%, #55555D 48%, #28282D 100%)', titleColor: '#C4C4C9', accent: '#F5C451', accentText: '#2A2208', glow: 'rgba(255,255,255,.14)', unit: 'XP musim ini', fmt: nf },
 ];
 
 // Cahaya latar di balik banner: berubah halus mengikuti slide yang aktif
 const GLOW: Record<string, string> = {
-  giveaway: 'rgba(45,212,232,.36)',
-  charisma: 'rgba(255,92,154,.34)',
+  premium: 'rgba(45,212,232,.36)',
+  giveaway: 'rgba(255,185,59,.34)',
   reader: 'rgba(190,196,210,.24)',
 };
 
-const BOARD_CACHE = 'komikita_boards_v5'; // v5: ada papan charisma
+const BOARD_CACHE = 'komikita_boards_v6'; // v6: papan charisma diganti giveaway
 const BOARD_TTL = 10 * 60 * 1000;
 
 async function loadBoards(): Promise<Record<string, Record<string, BoardRow[]>>> {
@@ -224,11 +224,11 @@ async function loadBoards(): Promise<Record<string, Record<string, BoardRow[]>>>
   const out: Record<string, Record<string, BoardRow[]>> = {};
   const season = db.ref(`leaderboard/s${currentSeason().id}`);
 
-  // Top Charisma: total hati yang diterima komentar (charisma/all/<uid>), nama & foto diambil dari profil
+  // Top Giveaway: total hari Premium yang dibagikan (giveawayTop/all/<uid>), nama & foto diambil dari profil
   try {
     let snap: any;
-    try { snap = await db.ref('charisma/all').orderByValue().limitToLast(5).get(); }
-    catch { snap = await db.ref('charisma/all').get(); }
+    try { snap = await db.ref('giveawayTop/all').orderByValue().limitToLast(5).get(); }
+    catch { snap = await db.ref('giveawayTop/all').get(); }
     const rows: BoardRow[] = [];
     snap.forEach((c: any) => {
       const n = Number(c.val()) || 0;
@@ -241,7 +241,7 @@ async function loadBoards(): Promise<Record<string, Record<string, BoardRow[]>>>
         r.name = nm.val() || 'User'; r.photo = ph.val() || '';
       } catch {}
     }));
-    out.charisma = { all: top5 };
+    out.giveaway = { all: top5 };
   } catch {}
 
   // Top Premium: sisa hari premium terbanyak (kolom prem = premiumUntil, diisi tiap user buka aplikasi)
@@ -253,7 +253,7 @@ async function loadBoards(): Promise<Record<string, Record<string, BoardRow[]>>>
       const left = Math.ceil(((Number(v.prem) || 0) - now) / 86400000);
       if (left > 0) rows.push({ name: v.name || 'User', photo: v.photo || '', value: left });
     });
-    out.giveaway = { all: rows.sort((a, b) => b.value - a.value) };
+    out.premium = { all: rows.sort((a, b) => b.value - a.value) };
   } catch {}
 
   // Top Pembaca: poin musim ini (hanya akun aktif 14 hari terakhir)
@@ -333,19 +333,17 @@ function BoardAvatar({ row, size, ring, rank, crown }: { row: BoardRow; size: nu
   );
 }
 
-const Heart = ({ size = 14, color = '#FF5C9A' }: { size?: number; color?: string }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill={color} aria-hidden><path d="M12 21s-8-5-8-11a4.6 4.6 0 018-3 4.6 4.6 0 018 3c0 6-8 11-8 11z" /></svg>
-);
-
 function BoardSlide({ theme, rows, onOpen }: { theme: BoardTheme; rows: BoardRow[]; onOpen: () => void }) {
   const [r1, r2, r3, r4, r5] = rows;
   const val = (r: BoardRow, color = '#fff') => (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color, fontWeight: 800, letterSpacing: -0.3 }}>
-      {theme.id === 'charisma' && <Heart />}{r.lvl ?? theme.fmt(r.value)}
+      {r.lvl ?? theme.fmt(r.value)}
     </span>
   );
   const GOLD_ICON = '#F4C542';
-  const TitleIcon = theme.id === 'charisma' ? <Heart size={15} color={theme.accent} /> : theme.id === 'reader'
+  const TitleIcon = theme.id === 'giveaway'
+    ? <svg width={17} height={17} viewBox="0 0 24 24" fill={theme.accent} aria-hidden><path d="M20 7h-2.2A3 3 0 0012 4.6 3 3 0 006.2 7H4a1 1 0 00-1 1v3h18V8a1 1 0 00-1-1zM9 7a1 1 0 112 0v0H9zm4 0a1 1 0 112 0h-2zM4 12v7a1 1 0 001 1h6v-8zm9 0v8h6a1 1 0 001-1v-7z" /></svg>
+    : theme.id === 'reader'
     ? <svg width={16} height={16} viewBox="0 0 24 24" fill={GOLD_ICON} aria-hidden><path d="M7 3h10v3h3v3a4 4 0 01-4 4 5 5 0 01-3 2.9V18h3v3H8v-3h3v-2.1A5 5 0 018 13a4 4 0 01-4-4V6h3z" /></svg>
     : <svg width={17} height={17} viewBox="0 0 24 24" fill={GOLD_ICON} aria-hidden><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z" /></svg>;
 
@@ -391,7 +389,7 @@ function BoardSlide({ theme, rows, onOpen }: { theme: BoardTheme; rows: BoardRow
                   : r.name.slice(0, 2).toUpperCase()}
               </div>
               <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
-              <span style={{ color: '#fff' }}>{theme.id === 'charisma' ? <><Heart size={11} /> </> : null}{r.lvl ?? theme.fmt(r.value)}</span>
+              <span style={{ color: '#fff' }}>{r.lvl ?? theme.fmt(r.value)}</span>
             </div>
           ) : null)}
         </div>

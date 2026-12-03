@@ -17,6 +17,8 @@ import AdminBadge from '@/components/AdminBadge';
 import StreamerBadge from '@/components/StreamerBadge';
 import TemanBadge from '@/components/TemanBadge';
 import ClanTag from '@/components/clan/ClanTag';
+import GiveawayCard from '@/components/GiveawayCard';
+import GiveawayModal from '@/components/GiveawayModal';
 
 const BG = '#1B1A20';
 const BUBBLE = '#26252C';
@@ -42,7 +44,7 @@ const colorOf = (uid: string) => {
 };
 
 type Reply = { id: string; uid: string; teks: string };
-type Msg = { id: string; uid: string; teks: string; waktu: number; reply?: Reply };
+type Msg = { id: string; uid: string; teks: string; waktu: number; reply?: Reply; giveaway?: string };
 
 const p2 = (n: number) => String(n).padStart(2, '0');
 const hhmm = (t: number) => { const d = new Date(t); return `${p2(d.getHours())}:${p2(d.getMinutes())}`; };
@@ -75,6 +77,7 @@ export default function ChatGlobalPage() {
   const [replyTo, setReplyTo] = useState<Msg | null>(null);
   const [menu, setMenu] = useState<Msg | null>(null);
   const [busy, setBusy] = useState(false);
+  const [gvOpen, setGvOpen] = useState(false);
   const [toast, setToast] = useState('');
   const [dms, setDms] = useState<{ uid: string; t: number; teks: string; from: string; unread: boolean }[]>([]);
   const [reqCount, setReqCount] = useState(0);
@@ -130,7 +133,7 @@ export default function ChatGlobalPage() {
       const arr: Msg[] = [];
       snap.forEach((s: any) => {
         const v = s.val();
-        if (v && typeof v.teks === 'string' && v.uid) arr.push({ id: s.key, uid: String(v.uid), teks: v.teks, waktu: Number(v.waktu) || 0, reply: v.reply && v.reply.uid ? { id: String(v.reply.id || ''), uid: String(v.reply.uid), teks: String(v.reply.teks || '') } : undefined });
+        if (v && typeof v.teks === 'string' && v.uid) arr.push({ id: s.key, uid: String(v.uid), teks: v.teks, waktu: Number(v.waktu) || 0, giveaway: typeof v.giveaway === 'string' ? v.giveaway : undefined, reply: v.reply && v.reply.uid ? { id: String(v.reply.id || ''), uid: String(v.reply.uid), teks: String(v.reply.teks || '') } : undefined });
       });
       arr.sort((a, b) => a.waktu - b.waktu);
       setMsgs(arr); setLoaded(true);
@@ -312,6 +315,7 @@ export default function ChatGlobalPage() {
                       )}
                     </div>
                     <div style={{ fontSize: 14.5, fontWeight: 600, letterSpacing: -0.2, lineHeight: 1.3, marginTop: 5, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}><Linkify text={m.teks} /></div>
+                    {m.giveaway && <GiveawayCard id={m.giveaway} meUid={me?.uid} onToast={say} onClaimed={(pu) => setMeData((d: any) => ({ ...(d || {}), premiumUntil: pu }))} />}
                   </button>
                   <span style={{ fontSize: 10, fontWeight: 600, color: MUTED, flex: '0 0 auto', marginBottom: 4 }}>{hhmm(m.waktu)}</span>
                 </div>
@@ -344,6 +348,9 @@ export default function ChatGlobalPage() {
                 placeholder="Silakan masukkan pesan…"
                 style={{ flex: 1, minWidth: 0, height: 42, borderRadius: 99, border: 0, outline: 'none', background: '#25242B', color: '#fff', padding: '0 16px', fontSize: 14, fontWeight: 600, letterSpacing: -0.2 }}
               />
+              <button onClick={() => { if (!me) { login(); return; } setGvOpen(true); }} aria-label="Buat giveaway Premium" style={{ flex: '0 0 42px', width: 42, height: 42, borderRadius: '50%', border: 0, background: '#E5A91B', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <svg width={22} height={17} viewBox="0 0 24 18" aria-hidden><path d="M1 5l5 4 6-8 6 8 5-4-2 12H3z" fill="#241A02" /></svg>
+              </button>
               <button onClick={send} disabled={busy || !text.trim()} aria-label="Kirim" style={{ flex: '0 0 42px', width: 42, height: 42, borderRadius: '50%', border: 0, background: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: busy || !text.trim() ? 0.55 : 1 }}>
                 <svg width={19} height={19} viewBox="0 0 24 24" fill="#fff"><path d="M3.4 20.4l17.5-7.5a1 1 0 000-1.8L3.4 3.6a.8.8 0 00-1.1.9L3.8 10l9 2-9 2-1.5 5.5a.8.8 0 001.1.9z" /></svg>
               </button>
@@ -425,6 +432,17 @@ export default function ChatGlobalPage() {
             <button onClick={() => setMenu(null)} style={{ width: '100%', textAlign: 'left', background: 'none', border: 0, color: MUTED, fontSize: 16, fontWeight: 800, padding: '11px 8px' }}>Batal</button>
           </div>
         </div>
+      )}
+
+      {gvOpen && me && (
+        <GiveawayModal
+          ch={ch}
+          premiumUntil={Number(meData?.premiumUntil) || 0}
+          isDev={myRole === 'Developer' || myRole === 'Admin'}
+          onClose={() => setGvOpen(false)}
+          onDone={(pu) => { if (pu) setMeData((d: any) => ({ ...(d || {}), premiumUntil: pu })); }}
+          onToast={say}
+        />
       )}
 
       {toast && <div style={{ position: 'fixed', left: '50%', bottom: 120, transform: 'translateX(-50%)', background: '#2A2931', color: '#fff', padding: '8px 16px', borderRadius: 99, fontSize: 13, fontWeight: 800, zIndex: 330, maxWidth: '86%', textAlign: 'center' }}>{toast}</div>}

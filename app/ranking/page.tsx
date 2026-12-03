@@ -36,22 +36,22 @@ const PINK = '#FF5C9A';
 const ACCENT_BLUE = '#2E6BE6';
 
 // ───────────────────────── papan & tema ─────────────────────────
-type BoardId = 'reader' | 'premium' | 'charisma';
-type Chip = 'level' | 'premium' | 'charisma';
+type BoardId = 'reader' | 'premium' | 'giveaway';
+type Chip = 'level' | 'premium' | 'giveaway';
 type Theme = { id: BoardId; title: string; accent: string; accentText: string; cardBg: string; cardBorder: string; rowRing: string; rowGlow: string };
 const THEMES: Record<BoardId, Theme> = {
   reader: { id: 'reader', title: 'Top Pembaca', accent: '#35D6EE', accentText: '#062B33', cardBg: 'linear-gradient(180deg,#17566A 0%,#10394A 45%,#0C2531 100%)', cardBorder: '#2A8197', rowRing: 'linear-gradient(135deg,#FF6B8E,#C13584)', rowGlow: 'rgba(255,92,154,.45)' },
   premium: { id: 'premium', title: 'Top Premium', accent: '#F5C451', accentText: '#2A2208', cardBg: 'linear-gradient(180deg,#6B5420 0%,#443515 45%,#261D0C 100%)', cardBorder: '#9A7B2E', rowRing: 'linear-gradient(135deg,#FFD66B,#B8860B)', rowGlow: 'rgba(245,196,81,.4)' },
-  charisma: { id: 'charisma', title: 'Top Charisma', accent: '#FF7BAA', accentText: '#3A0A1E', cardBg: 'linear-gradient(180deg,#7A3A58 0%,#4D2438 45%,#2C1622 100%)', cardBorder: '#8F4668', rowRing: 'linear-gradient(135deg,#FF8DB5,#C13584)', rowGlow: 'rgba(255,92,154,.45)' },
+  giveaway: { id: 'giveaway', title: 'Top Giveaway', accent: '#FFB93B', accentText: '#2A1A02', cardBg: 'linear-gradient(180deg,#7A5420 0%,#4D3515 45%,#2C1E0C 100%)', cardBorder: '#9A7B2E', rowRing: 'linear-gradient(135deg,#FFD66B,#C98F12)', rowGlow: 'rgba(255,185,59,.45)' },
 };
 const CHIPS: { k: Chip; label: string }[] = [
   { k: 'premium', label: 'Premium' },
   { k: 'level', label: 'Level' },
-  { k: 'charisma', label: 'Charisma' },
+  { k: 'giveaway', label: 'Giveaway' },
 ];
-const PILL_TXT: Record<Chip, string> = { level: 'Peringkat Level', premium: 'Peringkat Premium', charisma: 'Peringkat Charisma' };
+const PILL_TXT: Record<Chip, string> = { level: 'Peringkat Level', premium: 'Peringkat Premium', giveaway: 'Peringkat Giveaway' };
 // alamat ?board=... <-> tab (Level memakai papan 'reader' supaya link lama tetap jalan)
-const chipOf = (b: string): Chip => (b === 'premium' ? 'premium' : b === 'charisma' ? 'charisma' : 'level');
+const chipOf = (b: string): Chip => (b === 'premium' ? 'premium' : b === 'giveaway' || b === 'charisma' ? 'giveaway' : 'level');
 const boardParam = (k: Chip) => (k === 'level' ? 'reader' : k);
 
 // ───────────────────────── data ─────────────────────────
@@ -100,11 +100,11 @@ async function loadRows(b: BoardId, tab: string, seasonId: number): Promise<BRow
     const top = await fetchTop(seasonId);
     return top.map((r) => ({ uid: r.uid, name: r.name, photo: r.photo, value: r.points, points: r.points }));
   }
-  if (b === 'charisma') {
-    // Charisma = jumlah hati (like) yang diterima komentar, sepanjang waktu: charisma/all/<uid>
+  if (b === 'giveaway') {
+    // Giveaway = total hari Premium yang sudah dibagikan lewat giveaway, sepanjang waktu: giveawayTop/all/<uid>
     let snap: any;
-    try { snap = await db.ref('charisma/all').orderByValue().limitToLast(100).get(); }
-    catch { snap = await db.ref('charisma/all').get(); }
+    try { snap = await db.ref('giveawayTop/all').orderByValue().limitToLast(100).get(); }
+    catch { snap = await db.ref('giveawayTop/all').get(); }
     const rows: BRow[] = [];
     snap.forEach((c: any) => {
       const n = Number(c.val()) || 0;
@@ -228,12 +228,7 @@ const POD = {
 function valueOf(r: BRow, e: Extra | undefined, chip: Chip, board: BoardId): ReactNode {
   const unit = (t: string) => <span style={{ fontSize: '0.5em', fontWeight: 700, opacity: 0.8, marginLeft: '0.25em' }}>{t}</span>;
   if (board === 'premium') return <>{r.value}{unit('hari')}</>;
-  if (board === 'charisma') return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.28em' }}>
-      <svg aria-hidden viewBox="0 0 24 24" style={{ width: '0.9em', height: '0.9em' }} fill={PINK} stroke={PINK} strokeWidth={2} strokeLinejoin="round"><path d={HEART_D} /></svg>
-      {fmtC(r.value)}
-    </span>
-  );
+  if (board === 'giveaway') return <>{fmtC(r.value)}{unit('hari')}</>;
   return e?.adminLevel ? 'Lv ?' : e?.level !== undefined ? 'Lv ' + nf(Number(e.level) || 1) : 'Lv –';
 }
 
@@ -383,7 +378,7 @@ function RankingInner() {
     }).catch(() => {});
   }, []);
 
-  // papan mengikuti alamat (?board=reader|premium|charisma), jadi banner langsung buka papan yang sesuai
+  // papan mengikuti alamat (?board=reader|premium|giveaway), jadi banner langsung buka papan yang sesuai
   useEffect(() => { setChip(chipOf(spBoard)); }, [spBoard]);
 
   const board: BoardId = chip === 'level' ? 'reader' : chip;
@@ -411,7 +406,7 @@ function RankingInner() {
   const rows = cur?.rows || [];
   const loading = !cur;
 
-  // urutan tampilan: Premium / Charisma = urutan dari server, Level = urut level tertinggi
+  // urutan tampilan: Premium / Giveaway = urutan dari server, Level = urut level tertinggi
   let ranked: Item[] = rows.map((r, i) => ({ r, rank: i + 1 }));
   if (chip === 'level') {
     ranked = [...ranked]
@@ -439,7 +434,7 @@ function RankingInner() {
 
   let myVal = 0;
   if (board === 'reader') myVal = pts;
-  else if (board === 'charisma') myVal = me ? (rows.find((r) => r.uid === me.uid)?.value || 0) : 0;
+  else if (board === 'giveaway') myVal = me ? (rows.find((r) => r.uid === me.uid)?.value || 0) : 0;
   else { const pu = Number(meEx?.premiumUntil) || 0; myVal = pu > Date.now() ? Math.ceil((pu - Date.now()) / 86400000) : 0; }
   const myRank = myIndex >= 0 ? String(myIndex + 1) : me && myVal > 0 ? '100+' : '–';
 
@@ -452,8 +447,8 @@ function RankingInner() {
 
   const emptyMsg: ReactNode = board === 'premium'
     ? <>Belum ada pengguna Premium aktif.<br />Jadi yang pertama lewat menu Premium.</>
-    : board === 'charisma'
-      ? <>Belum ada yang mendapat hati.<br />Tulis komentar dan kumpulkan hati dari pembaca lain.</>
+    : board === 'giveaway'
+      ? <>Belum ada yang membagikan giveaway.<br />Buat giveaway Premium lewat Chat Global.</>
       : <>Belum ada pembaca di peringkat ini.<br />Baca chapter untuk jadi yang pertama.</>;
 
   return (
@@ -560,13 +555,13 @@ a{text-decoration:none;color:inherit} button{font-family:inherit;cursor:pointer}
                 </div>
               </>
             )}
-            {board === 'charisma' && (
+            {board === 'giveaway' && (
               <>
-                <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: -1 }}>Top Charisma</div>
+                <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: -1 }}>Top Giveaway</div>
                 <div style={{ color: '#D6D4DE', fontWeight: 700, fontSize: 14, lineHeight: 1.6, marginTop: 8 }}>
-                  • Charisma = jumlah hati (like) yang diterima komentarmu<br />
-                  • Urutan berdasarkan hati terbanyak sepanjang waktu<br />
-                  • Makin banyak orang menyukai komentarmu, makin tinggi peringkatmu
+                  • Giveaway = hari Premium yang kamu bagikan lewat Chat Global<br />
+                  • Dihitung dari durasi x jumlah penerima, sepanjang waktu<br />
+                  • Makin banyak hari yang dibagikan, makin tinggi peringkatmu
                 </div>
               </>
             )}
