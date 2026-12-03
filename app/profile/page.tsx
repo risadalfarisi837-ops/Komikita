@@ -1059,7 +1059,7 @@ function resizePostImage(file: File, max = 900): Promise<string> {
   });
 }
 
-type PostItem = { id: string; uid: string; judul: string; isi: string; gambar?: string; waktu: number };
+type PostItem = { id: string; uid: string; judul: string; isi: string; gambar?: string; waktu: number; edited?: number; react: Record<string, string[]> };
 type PostAuthor = { nama: string; foto: string; role: 'Developer' | 'Admin'; idText?: string };
 function agoPost(ts: number) {
   const m = Math.floor((Date.now() - ts) / 60000);
@@ -1095,13 +1095,18 @@ function Announcements({ uid, role }: { uid: string; role: string }) {
   const [busy, setBusy] = useState(false);
   const [viewer, setViewer] = useState<string | null>(null); // foto pengumuman yang dibuka layar penuh
   const [zoomed, setZoomed] = useState(false);
+  const [menuId, setMenuId] = useState<string | null>(null);   // menu ⋮ yang terbuka
+  const [editId, setEditId] = useState<string | null>(null);   // pengumuman yang sedang diedit
+  const [eJudul, setEJudul] = useState('');
+  const [eIsi, setEIsi] = useState('');
+  const [pickId, setPickId] = useState<string | null>(null);   // picker emoji reaksi yang terbuka
 
   const load = useCallback(async () => {
     try {
       const { db } = await getFirebase();
       const v = (await db.ref('pengumuman').limitToLast(30).get()).val() || {};
       const arr: PostItem[] = Object.entries(v as Record<string, any>)
-        .map(([id, x]) => ({ id, uid: String(x.uid || ''), judul: String(x.judul || ''), isi: String(x.isi || ''), gambar: x.gambar ? String(x.gambar) : undefined, waktu: Number(x.waktu) || 0 }))
+        .map(([id, x]) => ({ id, uid: String(x.uid || ''), judul: String(x.judul || ''), isi: String(x.isi || ''), gambar: x.gambar ? String(x.gambar) : undefined, waktu: Number(x.waktu) || 0, edited: Number(x.edited) || undefined, react: Object.fromEntries(Object.entries((x.react || {}) as Record<string, any>).map(([em, us]) => [em, Object.keys(us || {})]).filter(([, us]) => (us as string[]).length > 0)) as Record<string, string[]> }))
         .sort((a, b) => b.waktu - a.waktu);
       const got: Record<string, PostAuthor> = {};
       await Promise.all(Array.from(new Set(arr.map((a) => a.uid).filter(Boolean))).map(async (u) => {
@@ -1147,6 +1152,45 @@ function Announcements({ uid, role }: { uid: string; role: string }) {
       await db.ref(`pengumuman/${id}`).remove();
       setPosts((prev) => (prev ? prev.filter((x) => x.id !== id) : prev));
     } catch (e: any) { alert('Gagal menghapus: ' + (e?.message || '')); }
+  };
+
+  const startEdit = (p: PostItem) => { setMenuId(null); setEJudul(p.judul); setEIsi(p.isi); setEditId(p.id); };
+  const saveEdit = async () => {
+    const id = editId; const t = eJudul.trim(), b = eIsi.trim();
+    if (!id) return;
+    if (!b) { alert('Isi pengumuman tidak boleh kosong.'); return; }
+    setBusy(true);
+    try {
+      const { db } = await getFirebase();
+      const edited = Date.now();
+      await db.ref(`pengumuman/${id}`).update({ isi: b.slice(0, 1000), judul: t ? t.slice(0, 100) : null, edited });
+      setPosts((prev) => (prev ? prev.map((x) => (x.id === id ? { ...x, judul: t.slice(0, 100), isi: b.slice(0, 1000), edited } : x)) : prev));
+      setEditId(null);
+    } catch (e: any) { alert('Gagal menyimpan: ' + (e?.message || 'izin ditolak.')); }
+    finally { setBusy(false); }
+  };
+
+  // Reaksi emoji: semua user bisa; tap lagi untuk membatalkan
+  const toggleReact = async (id: string, em: string) => {
+    const post = posts?.find((x) => x.id === id);
+    if (!post) return;
+    const mine = (post.react[em] || []).includes(uid);
+    setPosts((prev) => (prev ? prev.map((x) => {
+      if (x.id !== id) return x;
+      const cur = x.react[em] || [];
+      const nextList = mine ? cur.filter((u) => u !== uid) : [...cur, uid];
+      const react = { ...x.react };
+      if (nextList.length) react[em] = nextList; else delete react[em];
+      return { ...x, react };
+    }) : prev));
+    try {
+      const { db } = await getFirebase();
+      const ref = db.ref(`pengumuman/${id}/react/${em}/${uid}`);
+      if (mine) await ref.remove(); else await ref.set(true);
+    } catch (e: any) {
+      alert('Gagal memberi reaksi: ' + (e?.message || 'izin ditolak. Pastikan aturan Firebase sudah diperbarui.'));
+      load();
+    }
   };
 
   const FIELD: React.CSSProperties = { width: '100%', boxSizing: 'border-box', background: '#1B1A20', border: '1px solid rgba(255,255,255,.12)', borderRadius: 14, padding: '10px 13px', color: '#fff', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', outline: 'none' };
@@ -1195,18 +1239,58 @@ function Announcements({ uid, role }: { uid: string; role: string }) {
         const canDelete = role === 'Developer' || (role === 'Admin' && p.uid === uid);
         return (
           <div key={p.id} style={{ padding: '16px 0 6px' }}>
-            <StaffHeader compact nama={a.nama} foto={a.foto} role={a.role} idText={a.idText} waktu={p.waktu ? agoPost(p.waktu) : undefined}
+            <StaffHeader compact nama={a.nama} foto={a.foto} role={a.role} idText={a.idText} waktu={p.waktu ? agoPost(p.waktu) + (p.edited ? ' · diedit' : '') : undefined}
               menu={canDelete ? (
-                <button onClick={() => remove(p.id)} aria-label="Hapus pengumuman" style={{ background: 'none', border: 0, padding: '0 0 0 4px', cursor: 'pointer', display: 'flex', flex: '0 0 auto' }}>
-                  <MoreVertical size={19} color="#fff" />
-                </button>
+                <div style={{ position: 'relative', display: 'flex', flex: '0 0 auto' }}>
+                  <button onClick={() => setMenuId(menuId === p.id ? null : p.id)} aria-label="Menu pengumuman" style={{ background: 'none', border: 0, padding: '0 0 0 4px', cursor: 'pointer', display: 'flex' }}>
+                    <MoreVertical size={19} color="#fff" />
+                  </button>
+                  {menuId === p.id && (
+                    <>
+                      <div onClick={() => setMenuId(null)} style={{ position: 'fixed', inset: 0, zIndex: 40 }} />
+                      <div style={{ position: 'absolute', right: 0, top: 28, zIndex: 41, minWidth: 130, background: '#2A2931', border: '1px solid rgba(255,255,255,.12)', borderRadius: 14, overflow: 'hidden', boxShadow: '0 8px 24px rgba(0,0,0,.45)' }}>
+                        <button onClick={() => startEdit(p)} style={{ display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 0, color: '#fff', padding: '11px 16px', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer' }}>Edit</button>
+                        <button onClick={() => { setMenuId(null); remove(p.id); }} style={{ display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 0, borderTop: '1px solid rgba(255,255,255,.08)', color: '#ff6b6b', padding: '11px 16px', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer' }}>Hapus</button>
+                      </div>
+                    </>
+                  )}
+                </div>
               ) : undefined} />
             <div style={{ paddingLeft: 56, marginTop: 10 }}>
-              {p.judul && <div style={{ fontSize: 15.5, fontWeight: 500, letterSpacing: -0.3, lineHeight: 1.3 }}>{p.judul}</div>}
-              <div style={{ fontSize: 15.5, fontWeight: 400, letterSpacing: -0.3, lineHeight: 1.4, marginTop: p.judul ? 6 : 0, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}><Linkify text={p.isi} /></div>
+              {editId === p.id ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <input style={FIELD} value={eJudul} onChange={(e) => setEJudul(e.target.value)} maxLength={100} placeholder="Judul (opsional)" />
+                  <textarea style={{ ...FIELD, minHeight: 96, resize: 'vertical' }} value={eIsi} onChange={(e) => setEIsi(e.target.value)} maxLength={1000} placeholder="Isi pengumuman…" />
+                  <div style={{ display: 'flex', gap: 10 }}>
+                    <button onClick={() => setEditId(null)} style={{ flex: 1, height: 36, borderRadius: 99, border: 0, background: 'rgba(255,255,255,.08)', color: '#C8C6D2', fontSize: 14, fontWeight: 800, fontFamily: 'inherit', cursor: 'pointer' }}>Batal</button>
+                    <button onClick={saveEdit} disabled={busy || !eIsi.trim()} style={{ flex: 1, height: 36, borderRadius: 99, border: 0, background: GOLD, color: '#2E2615', fontSize: 14, fontWeight: 800, fontFamily: 'inherit', cursor: 'pointer', opacity: busy || !eIsi.trim() ? 0.5 : 1 }}>{busy ? '…' : 'Simpan'}</button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {p.judul && <div style={{ fontSize: 15.5, fontWeight: 500, letterSpacing: -0.3, lineHeight: 1.3 }}>{p.judul}</div>}
+                  <div style={{ fontSize: 15.5, fontWeight: 400, letterSpacing: -0.3, lineHeight: 1.4, marginTop: p.judul ? 6 : 0, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}><Linkify text={p.isi} /></div>
+                </>
+              )}
               {p.gambar && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={p.gambar} alt="" referrerPolicy="no-referrer" loading="lazy" onClick={() => { setZoomed(false); setViewer(p.gambar || null); }} style={{ display: 'block', width: '100%', maxWidth: 280, marginTop: 10, borderRadius: 17, background: '#2A2931', cursor: 'zoom-in' }} />
+              )}
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 10 }}>
+                {Object.entries(p.react).map(([em, us]) => {
+                  const mineR = us.includes(uid);
+                  return (
+                    <button key={em} onClick={() => toggleReact(p.id, em)} style={{ display: 'flex', alignItems: 'center', gap: 5, height: 30, padding: '0 11px', borderRadius: 99, cursor: 'pointer', fontFamily: 'inherit', fontSize: 13.5, fontWeight: 700, color: '#fff', background: mineR ? 'rgba(47,184,107,.22)' : 'rgba(255,255,255,.07)', border: mineR ? '1px solid rgba(47,184,107,.7)' : '1px solid rgba(255,255,255,.1)' }}>
+                      <span style={{ fontSize: 16, lineHeight: 1 }}>{em}</span>{us.length}
+                    </button>
+                  );
+                })}
+                <button onClick={() => setPickId(pickId === p.id ? null : p.id)} aria-label="Beri reaksi" style={{ height: 30, padding: '0 11px', borderRadius: 99, cursor: 'pointer', fontFamily: 'inherit', fontSize: 14, fontWeight: 700, color: '#C8C6D2', background: pickId === p.id ? 'rgba(47,184,107,.22)' : 'rgba(255,255,255,.07)', border: '1px solid rgba(255,255,255,.1)' }}>😊＋</button>
+              </div>
+              {pickId === p.id && (
+                <div style={{ marginTop: 8 }}>
+                  <EmojiPicker onPick={(e) => { setPickId(null); toggleReact(p.id, e); }} />
+                </div>
               )}
             </div>
           </div>

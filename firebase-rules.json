@@ -300,7 +300,18 @@
     },
     "pengumuman": {
       ".read": "auth != null",
-      ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'Developer' || root.child('users').child(auth.uid).child('role').val() === 'Admin')"
+      ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'Developer' || root.child('users').child(auth.uid).child('role').val() === 'Admin')",
+      "$pid": {
+        "react": {
+          "$emoji": {
+            ".validate": "$emoji.length <= 20",
+            "$ruid": {
+              ".write": "auth != null && auth.uid === $ruid",
+              ".validate": "newData.val() === true"
+            }
+          }
+        }
+      }
     },
     "topupOrders": {
       ".read": "root.child('users').child(auth.uid).child('role').val() === 'Developer'",
