@@ -50,6 +50,7 @@ import PixelRod from './RodArt';
 import GachaSpin from './GachaSpin';
 import RodScreen from './RodScreen';
 import BaitScreen from './BaitScreen';
+import RankingHub from './RankingHub';
 import type { ShopTab } from './Shop';
 import type { DevStats, SellMode } from './DevTools';
 import { GAME_BACK_EVENT, cancelLeavingGame, isTouchDevice, markLeavingGame } from '@/components/GameMode';
@@ -419,6 +420,7 @@ export default function FishingGame(props: Props) {
   const [sellOpen, setSellOpen] = useState(false);
   const [nearShop, setNearShop] = useState(false);
   const [rodOpen, setRodOpen] = useState(false);
+  const [rankOpen, setRankOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileView, setProfileView] = useState<'profil' | 'lemari'>('profil');
   const [bookOpen, setBookOpen] = useState(false);
@@ -1057,12 +1059,11 @@ export default function FishingGame(props: Props) {
       {/* menu utama (tombol tiga garis) */}
       {menu2 && !fishing && (() => {
         const soon = () => say('Fitur ini segera hadir');
-        const go = (path: string) => () => { window.location.assign(path); };
         const items: { k: string; icon: string; label: string; act: () => void }[] = [
           { k: 'rumahku', icon: 'rumahku', label: 'Rumahku', act: () => setRumahku({ owner: null }) },
           { k: 'hadiah', icon: 'hadiah', label: 'Hadiah', act: () => say('Belum ada hadiah hari ini 🎁') },
           { k: 'buku', icon: 'buku', label: 'Buku', act: () => setBookOpen(true) },
-          { k: 'peringkat', icon: 'peringkat', label: 'Peringkat', act: go('/ranking') },
+          { k: 'peringkat', icon: 'peringkat', label: 'Peringkat', act: () => setRankOpen(true) },
           { k: 'lemari', icon: 'lemari', label: 'Lemari', act: () => { setProfileView('lemari'); setProfileOpen(true); } },
           { k: 'skill', icon: 'skill', label: 'Skill', act: () => setSkillOpen(true) },
           { k: 'surat', icon: 'surat', label: 'Surat', act: soon },
@@ -1489,6 +1490,16 @@ export default function FishingGame(props: Props) {
           baits={baitStock} equipped={activeBait?.id ?? ''} rodLuck={rod.luck} Sprite={BaitSprite}
           onClose={() => setBaitOpen(false)} onEquip={(id) => { setBaitSel(id); say('Umpan: ' + (KBAITS.find((b) => b.id === id)?.name ?? '')); }}
           onBuy={buyBait} onOpenRod={() => { setBaitOpen(false); setRodOpen(true); }}
+        />
+      )}
+
+      {/* Peringkat (hub papan peringkat) */}
+      {rankOpen && (
+        <RankingHub
+          px={(n: number) => px(n * 0.64)} font={HUD}
+          onClose={() => setRankOpen(false)}
+          onPlayers={() => { setRankOpen(false); window.location.assign('/ranking'); }}
+          onSoon={() => say('Segera hadir')}
         />
       )}
 
