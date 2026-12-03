@@ -39,3 +39,12 @@ export async function prefetchBrowse(path: string = DEFAULT_BROWSE_PATH) {
     if (json.success && Array.isArray(json.data?.items)) writeBrowseCache(path, json.data.items, !!json.data.hasMore);
   } catch { /* prefetch opsional */ }
 }
+
+// Hapus otomatis cache daftar versi lama (mis. data MangaDex) dari HP
+if (typeof window !== 'undefined') {
+  try {
+    Object.keys(localStorage)
+      .filter(k => k.startsWith('komikita-browse-') && !k.startsWith(PFX))
+      .forEach(k => localStorage.removeItem(k));
+  } catch { /* abaikan */ }
+}
