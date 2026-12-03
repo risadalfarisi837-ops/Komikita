@@ -237,9 +237,9 @@ function FishRodIcon({ size }: { size: number }) {
 
 // ikon menu gaya piksel (16 kolom), digambar sebagai kotak-kotak SVG supaya tajam
 const PIX: Record<string, { pal: Record<string, string>; rows: string[] }> = {
-  rumahku: { pal: { O: '#6b3f2a', R: '#e0553d', W: '#f7ecd0', B: '#6fb4ea', D: '#9a5f2e' }, rows: [
-    '......OOOO......', '....OORRRROO....', '...ORRRRRRRRO...', '..ORRRRRRRRRRO..', '.ORRRRRRRRRRRRO.', 'OOOOOOOOOOOOOOOO',
-    '..OWWWWWWWWWWO..', '..OWBBWWWWBBWO..', '..OWBBWWWWBBWO..', '..OWWWWDDWWWWO..', '..OWWWWDDWWWWO..', '..OWWWWDDWWWWO..', '..OOOOOOOOOOOO..'] },
+  rumahku: { pal: { O: '#2b5d86', H: '#dbe7f0', W: '#8fd0f2', F: '#f59e3d', E: '#1b2a41', P: '#3fae5a', S: '#e8cf8a' }, rows: [
+    '.OOOOOOOOOOOOOO.', 'OHHHHHHHHHHHHHHO', 'OWWWWWWWWWWWWWWO', 'OWWWWFWWFFFWWWWO', 'OWWWWFFFFFFFEWWO', 'OWWWWFWWFFFWWWWO',
+    'OWWWWWWWWWWWWWWO', 'OWWPWWWWWWWWPWWO', 'OWPPWWWWWWWWPPWO', 'OWPPPWWWWWWWPPPO', 'OSSSSSSSSSSSSSSO', '.OOOOOOOOOOOOOO.', '..OO..........OO'] },
   misi: { pal: { O: '#7a5326', S: '#d9ac5f', P: '#f6e3b0', L: '#a98253' }, rows: [
     '..OOOOOOOOOOOO..', '.OSSSSSSSSSSSSO.', '.OOOOOOOOOOOOOO.', '..OPPPPPPPPPPO..', '..OPLLLLLLLLPO..', '..OPPPPPPPPPPO..', '..OPLLLLLLPPPO..',
     '..OPPPPPPPPPPO..', '..OPLLLLLLLLPO..', '..OPPPPPPPPPPO..', '..OPLLLLPPPPPO..', '..OPPPPPPPPPPO..', '.OOOOOOOOOOOOOO.', '.OSSSSSSSSSSSSO.', '..OOOOOOOOOOOO..'] },
