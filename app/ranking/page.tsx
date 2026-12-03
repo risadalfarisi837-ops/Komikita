@@ -16,6 +16,7 @@ import TemanBadge from '@/components/TemanBadge';
 import { BORDER_CATALOG } from '@/components/BorderSheet';
 import { TierPill } from '@/components/LevelPill';
 import { ClanMedal, ClanRibbon } from '@/components/clan/ClanBadge';
+import ClanTag from '@/components/clan/ClanTag';
 import { fb, levelOf, memberCap, nf as cnf, tierOf, topClans } from '@/lib/clan';
 import type { Clan } from '@/lib/clan';
 import { ADMIN_TIER, tierFor, nf } from '@/lib/levelTiers';
@@ -88,6 +89,18 @@ async function loadRows(b: BoardId, tab: string, seasonId: number): Promise<BRow
     if (u) await pushSeasonScore(); // sinkronkan poin lokal dulu
     const top = await fetchTop(seasonId);
     return top.map((r) => ({ uid: r.uid, name: r.name, photo: r.photo, value: r.points, points: r.points }));
+  }
+  if (b === 'giveaway' && (tab === '30d' || tab === '7d')) {
+    // 30D / 7D = jumlah hari yang dibagikan (hari x jumlah penerima) dalam rentang itu, dari daftar giveaway terbaru
+    const since = Date.now() - (tab === '30d' ? 30 : 7) * 86400000;
+    let gs: any;
+    try { gs = await db.ref('giveaways').orderByKey().limitToLast(500).get(); } catch { return []; }
+    const sum: Record<string, number> = {};
+    gs.forEach((c: any) => {
+      const v = c.val() || {};
+      if (v.uid && (Number(v.waktu) || 0) >= since) sum[v.uid] = (sum[v.uid] || 0) + (Number(v.hari) || 0) * (Number(v.jumlah) || 0);
+    });
+    return Object.entries(sum).filter(([, n]) => n > 0).map(([uid, n]) => ({ uid, name: 'User', photo: '', value: n })).sort((a, b2) => b2.value - a.value).slice(0, 100);
   }
   if (b === 'giveaway') {
     // Giveaway = total hari Premium yang sudah dibagikan lewat giveaway, sepanjang waktu: giveawayTop/all/<uid>
@@ -184,11 +197,12 @@ function MiniStat({ label, value, target, unit }: { label: string; value: number
 }
 
 // Pil level berwarna sesuai tier (tanpa kilau/animasi)
-function LvPill({ e, size = 3.1 }: { e?: Extra; size?: number }) {
+function LvPill({ e, size = 3.1, dot = false }: { e?: Extra; size?: number; dot?: boolean }) {
   const has = e?.adminLevel || e?.level !== undefined;
   const lvl = Number(e?.level) || 1;
   const tier = e?.adminLevel ? ADMIN_TIER : has ? tierFor(lvl) : tierFor(0);
-  const text = e?.adminLevel ? 'Lv ?' : has ? 'Lv ' + nf(lvl) : 'Lv –';
+  const pre = dot ? 'Lv. ' : 'Lv ';
+  const text = e?.adminLevel ? pre + '?' : has ? pre + nf(lvl) : pre + '–';
   return <TierPill tier={tier} text={text} fontSize={F(size, 11)} iconSize={13} style={{ flex: '0 0 auto' }} />;
 }
 
@@ -209,8 +223,9 @@ function valueOf(r: BRow, e: Extra | undefined, chip: Chip, board: BoardId): Rea
   return e?.adminLevel ? 'Lv ?' : e?.level !== undefined ? 'Lv ' + nf(Number(e.level) || 1) : 'Lv –';
 }
 
-function PodiumCol({ it, pos, chip, board, ex }: { it?: Item; pos: 1 | 2 | 3; chip: Chip; board: BoardId; ex?: Extra }) {
+function PodiumCol({ it, pos, chip, board, ex, giv = false }: { it?: Item; pos: 1 | 2 | 3; chip: Chip; board: BoardId; ex?: Extra; giv?: boolean }) {
   const c = POD[pos];
+  const blockH = giv ? ({ 1: 14.8, 2: 9.9, 3: 6.9 } as const)[pos] : c.blockH;
   const r = it?.r;
   const nm = r ? (ex?.displayName || r.name) : '';
   return (
@@ -224,26 +239,27 @@ function PodiumCol({ it, pos, chip, board, ex }: { it?: Item; pos: 1 | 2 | 3; ch
             </div>
             <div style={{ marginTop: U(2), width: '100%' }}><NameLine name={nm} ex={ex} size={F(c.nameSz, 12)} weight={700} center /></div>
             <div style={{ marginTop: U(0.4), fontSize: F(3.2, 11), fontWeight: 500, color: MUTED, whiteSpace: 'nowrap' }}>{formatShortId(ex?.shortId, r.uid)}</div>
-            <div style={{ marginTop: U(1), display: 'flex', justifyContent: 'center' }}><LvPill e={ex} /></div>
+            <div style={{ marginTop: U(1), display: 'flex', justifyContent: 'center' }}><LvPill e={ex} dot={giv} /></div>
             <div style={{ marginTop: U(1), fontSize: F(c.priSz, 15), fontWeight: 900, letterSpacing: -0.3, lineHeight: 1.12, color: pos === 1 ? GOLD_TXT : '#fff', whiteSpace: 'nowrap' }}>{valueOf(r, ex, chip, board)}</div>
+            {giv && <div style={{ marginTop: U(1.6), display: 'flex', justifyContent: 'center', minHeight: U(5) }}><ClanTag uid={r.uid} height={20} /></div>}
           </Link>
         </div>
       )}
-      <div style={{ position: 'relative', marginTop: U(2.4), width: '100%', height: U(c.blockH), borderRadius: `${U(3.8)} ${U(3.8)} 0 0`, background: c.blockBg, borderTop: `2px solid ${c.edge}`, borderLeft: `1px solid ${c.edge}55`, borderRight: `1px solid ${c.edge}55`, boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: F(c.numSz, 20), fontWeight: 900, color: c.num, textShadow: '0 2px 6px rgba(0,0,0,.35)' }}>
+      <div style={{ position: 'relative', marginTop: U(2.4), width: '100%', height: U(blockH), borderRadius: `${U(3.8)} ${U(3.8)} 0 0`, background: c.blockBg, borderTop: `2px solid ${c.edge}`, borderLeft: `1px solid ${c.edge}55`, borderRight: `1px solid ${c.edge}55`, boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: F(c.numSz, 20), fontWeight: 900, color: c.num, textShadow: '0 2px 6px rgba(0,0,0,.35)' }}>
         {pos}
       </div>
     </div>
   );
 }
 
-function Podium({ items, ex, chip, board, theme }: { items: Item[]; ex: Record<string, Extra>; chip: Chip; board: BoardId; theme: Theme }) {
+function Podium({ items, ex, chip, board, theme, giv = false, pillTxt }: { items: Item[]; ex: Record<string, Extra>; chip: Chip; board: BoardId; theme: Theme; giv?: boolean; pillTxt?: string }) {
   const col = (i: number, pos: 1 | 2 | 3) => (
-    <PodiumCol it={items[i]} pos={pos} chip={chip} board={board} ex={items[i] ? ex[items[i].r.uid] : undefined} />
+    <PodiumCol it={items[i]} pos={pos} chip={chip} board={board} giv={giv} ex={items[i] ? ex[items[i].r.uid] : undefined} />
   );
   return (
-    <div style={{ position: 'relative', margin: `${U(3)} ${U(3.9)} 0`, borderRadius: U(5.6), border: `1.5px solid ${theme.cardBorder}`, background: theme.cardBg, overflow: 'hidden', padding: `${U(3.3)} ${U(2.2)} 0`, minHeight: U(89.8), boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ position: 'relative', margin: `${U(3)} ${U(giv ? 3.06 : 3.9)} 0`, borderRadius: U(5.6), border: `${giv ? 3 : 1.5}px solid ${theme.cardBorder}`, background: theme.cardBg, overflow: 'hidden', padding: `${U(3.3)} ${U(giv ? 1.85 : 2.2)} 0`, minHeight: U(giv ? 79.9 : 89.8), boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}>
       {/* sorotan cahaya + titik kilau (diam) */}
-      <div aria-hidden style={{ position: 'absolute', left: '50%', top: 0, width: '34%', height: '54%', transform: 'translateX(-50%)', clipPath: 'polygon(36% 0, 64% 0, 100% 100%, 0 100%)', background: 'linear-gradient(180deg, rgba(224,200,142,.5) 0%, rgba(224,200,142,.18) 62%, rgba(224,200,142,0) 100%)', pointerEvents: 'none' }} />
+      <div aria-hidden style={{ position: 'absolute', left: '50%', top: 0, width: giv ? '41%' : '34%', height: giv ? '56%' : '54%', transform: 'translateX(-50%)', clipPath: giv ? 'polygon(38% 0, 62% 0, 100% 100%, 0 100%)' : 'polygon(36% 0, 64% 0, 100% 100%, 0 100%)', background: giv ? 'linear-gradient(180deg, rgba(205,222,200,.42) 0%, rgba(205,222,200,.16) 62%, rgba(205,222,200,0) 100%)' : 'linear-gradient(180deg, rgba(224,200,142,.5) 0%, rgba(224,200,142,.18) 62%, rgba(224,200,142,0) 100%)', pointerEvents: 'none' }} />
       <div aria-hidden style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
         {DOTS.map(([x, y], i) => (
           <span key={i} style={{ position: 'absolute', left: x + '%', top: y + '%', width: U(0.7), height: U(0.7), borderRadius: '50%', background: 'rgba(214,214,214,.55)' }} />
@@ -252,9 +268,9 @@ function Podium({ items, ex, chip, board, theme }: { items: Item[]; ex: Record<s
 
       <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: `0 ${U(1.7)} 0 ${U(2.1)}`, height: U(5.5), zIndex: 3 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: U(1.9), fontSize: F(4, 15), fontWeight: 800, color: theme.accent, whiteSpace: 'nowrap' }}>
-          <Crown w={U(3.2)} />Pembaca Teratas
+          <Crown w={U(3.2)} />{giv ? 'The Big 3' : 'Pembaca Teratas'}
         </div>
-        <span style={{ fontSize: F(2.8, 10.5), fontWeight: 500, color: '#DADADD', background: 'rgba(0,0,0,.28)', padding: `0 ${U(2.3)}`, height: U(5.1), display: 'flex', alignItems: 'center', borderRadius: 99, whiteSpace: 'nowrap' }}>{PILL_TXT[chip]}</span>
+        <span style={{ fontSize: F(2.8, 10.5), fontWeight: 500, color: '#DADADD', background: 'rgba(0,0,0,.28)', padding: `0 ${U(2.3)}`, height: U(5.1), display: 'flex', alignItems: 'center', borderRadius: 99, whiteSpace: 'nowrap' }}>{pillTxt || PILL_TXT[chip]}</span>
       </div>
 
       <div style={{ position: 'relative', zIndex: 2, flex: 1, display: 'flex', alignItems: 'flex-end', gap: U(1.75), marginTop: U(4) }}>
@@ -267,23 +283,24 @@ function Podium({ items, ex, chip, board, theme }: { items: Item[]; ex: Record<s
 }
 
 // Satu baris daftar. memo: baris hanya digambar ulang kalau datanya sendiri berubah.
-const ListRow = memo(function ListRow({ r, rank, e, board, chip, mineRow, theme }: { r: BRow; rank: number; e?: Extra; board: BoardId; chip: Chip; mineRow: boolean; theme: Theme }) {
+const ListRow = memo(function ListRow({ r, rank, e, board, chip, mineRow, theme, giv = false }: { r: BRow; rank: number; e?: Extra; board: BoardId; chip: Chip; mineRow: boolean; theme: Theme; giv?: boolean }) {
   const nm = e?.displayName || r.name;
   return (
     <div style={{ borderRadius: U(4.2), borderStyle: 'solid', borderWidth: 2, borderColor: mineRow ? '#5B4BD6' : '#2B2B31', background: '#1B1B1F', contentVisibility: 'auto', containIntrinsicSize: 'auto 80px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', minHeight: U(17), boxSizing: 'border-box', padding: `${U(1.5)} ${U(1.2)} ${U(1.5)} 0` }}>
+      <div style={{ display: 'flex', alignItems: 'center', minHeight: giv ? undefined : U(17), boxSizing: 'border-box', padding: `${U(1.5)} ${U(1.2)} ${U(1.5)} 0` }}>
         <Link href={`/user?uid=${r.uid}`} style={{ display: 'flex', alignItems: 'center', flex: 1, minWidth: 0, color: 'inherit', textDecoration: 'none' }}>
           <span style={{ width: U(8.8), flex: `0 0 ${U(8.8)}`, textAlign: 'center', fontSize: F(3.9, 15), fontWeight: 800, letterSpacing: -0.3 }}>{rank}</span>
           <div style={{ flex: '0 0 auto', borderRadius: '50%', boxShadow: `0 0 ${U(2.6)} ${theme.rowGlow}` }}>
-            <Ava name={nm} photo={e?.photoURL || r.photo} size={U(12.6)} ring={theme.rowRing} ringW={U(0.7)} borderKey={e?.activeBorder} />
+            <Ava name={nm} photo={e?.photoURL || r.photo} size={U(giv ? 10.5 : 12.6)} ring={theme.rowRing} ringW={U(0.7)} borderKey={e?.activeBorder} />
           </div>
           <div style={{ flex: 1, minWidth: 0, marginLeft: U(2.4), display: 'flex', flexDirection: 'column', gap: U(1) }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: U(1.5), minWidth: 0 }}>
-              <div style={{ flex: 1, minWidth: 0 }}><NameLine name={nm} ex={e} size={F(4, 14)} weight={700} /></div>
-              <div style={{ flex: '0 0 auto', fontSize: F(4, 14), fontWeight: 800, letterSpacing: -0.3, whiteSpace: 'nowrap' }}>{valueOf(r, e, chip, board)}</div>
+              <div style={{ flex: 1, minWidth: 0 }}><NameLine name={nm} ex={e} size={F(giv ? 3.4 : 4, 14)} weight={giv ? 500 : 700} /></div>
+              <div style={{ flex: '0 0 auto', fontSize: F(giv ? 3.2 : 4, 14), fontWeight: 800, letterSpacing: -0.3, whiteSpace: 'nowrap' }}>{valueOf(r, e, chip, board)}</div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: U(2), rowGap: U(0.8), minWidth: 0 }}>
-              <LvPill e={e} />
+              <LvPill e={e} dot={giv} />
+              {giv && <ClanTag uid={r.uid} height={18} />}
               <span style={{ fontSize: F(3.2, 11), fontWeight: 500, color: MUTED, whiteSpace: 'nowrap' }}>{formatShortId(e?.shortId, r.uid)}</span>
             </div>
           </div>
@@ -411,6 +428,7 @@ function RankingInner() {
   const mine = useUserStats((s) => s.season);
   const [mounted, setMounted] = useState(false);
   const [chip, setChip] = useState<Chip>(chipOf(spBoard));
+  const [gtab, setGtab] = useState<'all' | '30d' | '7d'>('all');
   const [data, setData] = useState<Record<string, { rows: BRow[]; err?: string }>>({});
   const [ex, setEx] = useState<Record<string, Extra>>({});
   const exRef = useRef<Record<string, Extra>>({});
@@ -442,7 +460,8 @@ function RankingInner() {
 
   const board: BoardId = chip === 'level' ? 'reader' : chip;
   const theme = THEMES[board];
-  const key = board;
+  const giv = board === 'giveaway';
+  const key = giv ? 'giveaway:' + gtab : board;
   const cur = data[key];
 
   useEffect(() => {
@@ -451,7 +470,7 @@ function RankingInner() {
     (async () => {
       let rows: BRow[] = [];
       let err = '';
-      try { rows = await loadRows(board, 'Semua', season.id); } catch (e: any) { err = e?.message || 'Gagal memuat peringkat'; }
+      try { rows = await loadRows(board, giv ? gtab : 'Semua', season.id); } catch (e: any) { err = e?.message || 'Gagal memuat peringkat'; }
       if (!alive) return;
       // 10 teratas (podium + layar pertama) dimuat dulu supaya nama & foto tidak berkedip
       await fetchExtras(rows.slice(0, 10).map((r) => r.uid), putEx, exRef.current);
@@ -523,13 +542,23 @@ a{text-decoration:none;color:inherit} button{font-family:inherit;cursor:pointer}
         <button onClick={goBack} aria-label="Kembali" style={{ background: 'none', border: 0, padding: 6, display: 'flex', color: '#fff' }}>
           <svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2.3} strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
         </button>
-        <span style={{ flex: 1, minWidth: 0, fontSize: F(5.2, 19), fontWeight: 700, letterSpacing: -0.4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{theme.title}</span>
-        <button onClick={() => setSheet(true)} aria-label="Info peringkat" style={{ background: 'none', border: 0, padding: 8, display: 'flex' }}>
+        <span style={{ flex: 1, minWidth: 0, fontSize: F(5.2, 19), fontWeight: 700, letterSpacing: -0.4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{giv ? 'Orang Orang Baik' : theme.title}</span>
+        {!giv && <button onClick={() => setSheet(true)} aria-label="Info peringkat" style={{ background: 'none', border: 0, padding: 8, display: 'flex' }}>
           <svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="#D5D3DE" strokeWidth={1.8} strokeLinecap="round"><circle cx={12} cy={12} r={9.5} /><line x1={12} y1={11} x2={12} y2={17} /><circle cx={12} cy={7.6} r={0.6} fill="#D5D3DE" /></svg>
-        </button>
+        </button>}
       </div>
 
       {/* tab */}
+      {giv ? (
+        <div style={{ margin: `${U(1.6)} ${U(3.9)} 0`, display: 'flex', padding: U(0.9), borderRadius: U(4.2), border: '3px solid #34353B', background: '#16171A', gap: U(0.3) }}>
+          {([['all', 'All Time'], ['30d', '30D'], ['7d', '7D']] as const).map(([k, label]) => {
+            const on = k === gtab;
+            return (
+              <button key={k} onClick={() => setGtab(k)} style={{ flex: 1, height: U(7.7), borderRadius: U(3.4), border: 0, fontSize: F(3.4, 14), fontWeight: 700, background: on ? theme.accent : 'transparent', color: on ? theme.accentText : '#74747C' }}>{label}</button>
+            );
+          })}
+        </div>
+      ) : (
       <div style={{ margin: `${U(1.6)} ${U(3.9)} 0`, display: 'flex', padding: U(1), borderRadius: U(4.2), border: '2px solid #2B2D33', background: '#16171A', gap: U(1) }}>
         {CHIPS.map((c) => {
           const on = c.k === chip;
@@ -538,6 +567,7 @@ a{text-decoration:none;color:inherit} button{font-family:inherit;cursor:pointer}
           );
         })}
       </div>
+      )}
 
       {chip === 'clan' ? (
         <ClanBoard theme={theme} />
@@ -552,16 +582,16 @@ a{text-decoration:none;color:inherit} button{font-family:inherit;cursor:pointer}
         <div style={{ padding: '70px 20px', textAlign: 'center', color: MUTED, fontWeight: 600, lineHeight: 1.5 }}>{emptyMsg}</div>
       ) : (
         <>
-          {podiumOn && <Podium items={podium} ex={ex} chip={chip} board={board} theme={theme} />}
+          {podiumOn && <Podium items={podium} ex={ex} chip={chip} board={board} theme={theme} giv={giv} pillTxt={giv ? (gtab === 'all' ? 'Sepanjang masa' : gtab === '30d' ? '30 hari terakhir' : '7 hari terakhir') : undefined} />}
 
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', padding: `${U(4.6)} ${U(3.9)} ${U(2.9)}` }}>
-            <div style={{ fontSize: F(4.1, 16), fontWeight: 800, letterSpacing: -0.3 }}>Semua Pembaca</div>
+            <div style={{ fontSize: F(4.1, 16), fontWeight: 800, letterSpacing: -0.3 }}>{giv ? 'Top Donatur Giveaway' : 'Semua Pembaca'}</div>
             <div style={{ fontSize: F(2.9, 11), fontWeight: 700, color: MUTED }}>{podiumOn ? `4–${Math.max(4, shown.length)}` : `${shown.length} pembaca`}</div>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: U(1.7), padding: `0 ${U(3.1)}` }}>
             {listRows.slice(0, vis).map((it) => (
-              <ListRow key={it.r.uid} r={it.r} rank={it.rank} e={ex[it.r.uid]} board={board} chip={chip} mineRow={!!me && it.r.uid === me.uid} theme={theme} />
+              <ListRow key={it.r.uid} r={it.r} rank={it.rank} e={ex[it.r.uid]} board={board} chip={chip} mineRow={!!me && it.r.uid === me.uid} theme={theme} giv={giv} />
             ))}
             {listRows.length > vis && <div ref={setSentinel} style={{ height: 40 }} />}
           </div>
