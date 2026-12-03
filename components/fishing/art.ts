@@ -914,12 +914,13 @@ export const ROD_SKINS: Record<string, RodSkin> = {
 // Posisi joran saat dipegang santai (belum dilempar): tegak di samping badan
 export function holdGeometry(x: number, y: number, dir: Dir): RodGeo { return shrinkRod(holdGeoBase(x, y, dir)); }
 function holdGeoBase(x: number, y: number, dir: Dir): RodGeo {
-  // joran dipegang miring ke atas, panjangnya kira-kira setinggi karakter (tidak melebihi badan), dicerminkan kalau menghadap kiri
+  // joran dipegang seperti gitar: gagang di pinggang, batang menyilang dada ke atas (menghadap bawah/samping),
+  // atau disandang miring di punggung (menghadap atas)
   switch (dir) {
-    case 'down': return { hx: x + 8, hy: y - 13, tx: x + 19, ty: y - 28 };
-    case 'up': return { hx: x + 8, hy: y - 14, tx: x + 19, ty: y - 29 };
-    case 'left': return { hx: x - 7, hy: y - 13, tx: x - 21, ty: y - 28 };
-    default: return { hx: x + 7, hy: y - 13, tx: x + 21, ty: y - 28 };
+    case 'down': return { hx: x + 5, hy: y - 8, tx: x - 14, ty: y - 22 };
+    case 'up': return { hx: x - 5, hy: y - 10, tx: x + 9, ty: y - 28 };
+    case 'left': return { hx: x + 1, hy: y - 11, tx: x - 14, ty: y - 27 };
+    default: return { hx: x - 1, hy: y - 11, tx: x + 14, ty: y - 27 };
   }
 }
 
