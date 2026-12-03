@@ -297,8 +297,16 @@ const HOME_CATEGORIES = [
     'Adventure', 'Mystery', 'Horror', 'Magic', 'Seinen', 'Martial Arts', 'Slice of Life',
 ];
 
+// Bagian "Berdasarkan asal" di beranda: daftar khusus per negara asal (bukan hasil saringan dari genre),
+// supaya tab Manhwa & Manhua selalu terisi penuh.
+const HOME_ORIGINS = [
+    { category: 'Manhwa', type: 'manhwa' },
+    { category: 'Manhua', type: 'manhua' },
+    { category: 'Manga', type: 'manga' },
+];
+
 export async function homeCategories() {
-    const raw: { category: string; list: any[] }[] = [];
+    const raw: { category: string; list: any[]; origin?: boolean }[] = [];
     for (const title of HOME_CATEGORIES) {
         try {
             const { list } = await queryManga({ genre: title, limit: 8 });
@@ -307,12 +315,24 @@ export async function homeCategories() {
             raw.push({ category: title, list: [] });
         }
     }
+    for (const o of HOME_ORIGINS) {
+        try {
+            const { list } = await queryManga({ type: o.type, limit: 15 });
+            raw.push({ category: o.category, list, origin: true });
+        } catch {
+            raw.push({ category: o.category, list: [], origin: true });
+        }
+    }
     // Skor & chapter terbaru diambil sekali untuk semua kategori supaya request tetap sedikit
     const all = Array.from(new Map(raw.flatMap((r) => r.list).map((m) => [m.id, m])).values());
     const cards = await toCards(all);
     const byLink = new Map(cards.map((c) => [c.link, c]));
     return raw
-        .map((r) => ({ category: r.category, items: r.list.map((m) => byLink.get(mangaLinkOf(m.id))).filter(Boolean) as any[] }))
+        .map((r) => ({
+            category: r.category,
+            ...(r.origin ? { origin: true } : {}),
+            items: r.list.map((m) => byLink.get(mangaLinkOf(m.id))).filter(Boolean) as any[],
+        }))
         .filter((r) => r.items.length > 0);
 }
 

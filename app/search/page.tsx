@@ -66,11 +66,20 @@ function detectFlag(title: string, link: string): string {
     return '🇯🇵';
 }
 
+// Genre + Format + Status sekarang bisa digabung (mis. Romance + Manhwa + Ongoing).
+// Format path: /genres/<slug>/<format>/?status=..&orderby=popular — diterjemahkan server ke filter MangaDex.
 function buildPath(genre: string | null, format: string | null, status: string | null) {
-    if (genre) return (GENRE_PATHS[genre] || DEFAULT_PATH).replace('/genre/', '/genres/');
-    if (format) return FORMAT_PATHS[format] || DEFAULT_PATH;
-    if (status) return STATUS_PATHS[status] || DEFAULT_PATH;
-    return DEFAULT_PATH;
+    const gp = genre ? (GENRE_PATHS[genre] || '').replace('/genre/', '/genres/') : '';
+    const fp = format ? (FORMAT_PATHS[format] || '') : '';
+    if (!gp && !fp && !status) return DEFAULT_PATH;
+    let path = '/daftar-manga/';
+    if (gp && fp) path = gp + fp.replace(/^\//, '');
+    else if (gp) path = gp;
+    else if (fp) path = fp;
+    const qs: string[] = [];
+    if (status) qs.push(`status=${status.toLowerCase()}`);
+    qs.push('orderby=popular');
+    return `${path}?${qs.join('&')}`;
 }
 
 // ── Cache helpers (sessionStorage, hilang saat tab ditutup) ──────────────────
@@ -99,6 +108,8 @@ function SearchContent() {
     const initialQ = searchParams.get('q') || '';
     const gp = searchParams.get('genre');
     const initialGenre = gp && GENRES.includes(gp) ? gp : null;
+    const fp = searchParams.get('format');
+    const initialFormat = fp && FORMATS.includes(fp) ? fp : null;
     const RECENT_KEY = 'komiku_recent_search';
 
     const [inputVal, setInputVal] = useState(initialQ);
@@ -116,10 +127,10 @@ function SearchContent() {
     const [formatOpen, setFormatOpen] = useState(false);
     const [statusOpen, setStatusOpen] = useState(false);
     const [pendingGenre, setPendingGenre] = useState<string | null>(initialGenre);
-    const [pendingFormat, setPendingFormat] = useState<string | null>(null);
+    const [pendingFormat, setPendingFormat] = useState<string | null>(initialFormat);
     const [pendingStatus, setPendingStatus] = useState<string | null>(null);
     const [appliedGenre, setAppliedGenre] = useState<string | null>(initialGenre);
-    const [appliedFormat, setAppliedFormat] = useState<string | null>(null);
+    const [appliedFormat, setAppliedFormat] = useState<string | null>(initialFormat);
     const [appliedStatus, setAppliedStatus] = useState<string | null>(null);
 
     const inputRef = useRef<HTMLInputElement>(null);

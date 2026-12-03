@@ -699,13 +699,15 @@ function GenreSection({ categories }: { categories: { category: string; items: a
   );
 }
 
-function OriginSection({ all }: { all: any[] }) {
+function OriginSection({ all, origins }: { all: any[]; origins: { category: string; items: any[] }[] }) {
   const tabs = ['Manhwa', 'Manhua', 'Manga'];
-  const [tab, setTab] = useState('Manga');
-  const list = all.filter(m => typeLabel(m) === tab).slice(0, 12);
+  const [tab, setTab] = useState('Manhwa');
+  // Pakai daftar khusus asal dari server; kalau belum ada (cache lama), saring dari semua komik
+  const dedicated = origins.find(o => o.category === tab)?.items;
+  const list = (dedicated && dedicated.length ? dedicated : all.filter(m => typeLabel(m) === tab)).slice(0, 12);
   return (
     <>
-      <SectionTitle title="Berdasarkan asal" action="Lihat semua" href="/search" />
+      <SectionTitle title="Berdasarkan asal" action="Lihat semua" href={`/search?format=${tab}`} />
       <div style={{ margin: '0 14px 16px', display: 'inline-flex', padding: 5, borderRadius: 99, background: '#25242B', border: '1px solid rgba(255,255,255,.06)' }}>
         {tabs.map(t => (
           <button key={t} onClick={() => setTab(t)} style={{ padding: '10px 26px', borderRadius: 99, fontSize: 16, fontWeight: 800, letterSpacing: -0.5, background: tab === t ? '#18171C' : 'transparent', color: tab === t ? '#fff' : MUTED, border: 0 }}>{t}</button>
@@ -745,7 +747,7 @@ const OriginSectionM = memo(OriginSection);
 
 export default function Home() {
   const router = useRouter();
-  const [categories, setCategories] = useState<{ category: string; items: any[] }[]>([]);
+  const [categories, setCategories] = useState<{ category: string; items: any[]; origin?: boolean }[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [glow, setGlow] = useState('');
@@ -795,6 +797,8 @@ export default function Home() {
   const goSearch = useCallback(() => router.push('/search'), [router]);
   const seeAll = useCallback((c: string) => router.push(`/search?genre=${encodeURIComponent(c)}`), [router]);
 
+  const genreCats = useMemo(() => categories.filter(c => !c.origin), [categories]);
+  const originCats = useMemo(() => categories.filter(c => c.origin), [categories]);
   const all = useMemo(() => uniq(categories.flatMap(c => c.items)), [categories]);
   const latest = useMemo(() => {
     const withCh = all.filter(m => m.chapter);
@@ -846,9 +850,9 @@ export default function Home() {
             <SectionTitle title="Terpopuler sepanjang masa" sub="Paling banyak dibaca di Komikita" action="Lihat semua" onAction={() => seeAll('Popular')} />
             <Ranked items={popular} />
 
-            <GenreSectionM categories={categories} />
+            <GenreSectionM categories={genreCats} />
 
-            <OriginSectionM all={all} />
+            <OriginSectionM all={all} origins={originCats} />
           </>
         )}
       </div>
