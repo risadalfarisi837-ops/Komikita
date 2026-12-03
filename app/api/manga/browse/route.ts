@@ -1,5 +1,5 @@
 import { NextResponse, after } from 'next/server';
-import { browse } from '@/lib/mangadex';
+import { browse } from '@/lib/komikIndo';
 
 // Frontend masih mengirim "path" gaya lama (/genres/action/, /type/manhwa/, /daftar-manga/?status=ongoing&orderby=popular,
 // dengan halaman lewat &page=N atau /page/N/). Di sini path itu diterjemahkan ke filter API MangaDex.

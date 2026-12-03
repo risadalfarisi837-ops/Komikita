@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { searchManga } from '@/lib/mangadex';
+import { searchManga } from '@/lib/komikIndo';
 
 export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
