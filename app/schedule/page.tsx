@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 // Deteksi negara dari title/link
 
-import { SlidersHorizontal, Loader2, X } from 'lucide-react';
+import { SlidersHorizontal, X } from 'lucide-react';
 import { readBrowseCache, writeBrowseCache, browseUrl, uuidOf, BROWSE_FRESH_MS } from '@/lib/browseCache';
 
 interface MangaItem {
@@ -85,15 +85,6 @@ const FORMAT_PATHS: Record<string, string> = {
   'Manhua': '/type/manhua/',
 };
 
-const STATUS_PATHS: Record<string, string> = {
-  'Ongoing': '/daftar-manga/?status=ongoing&orderby=popular',
-  'Completed': '/daftar-manga/?status=completed&orderby=popular',
-};
-
-const DEFAULT_PATH = '/daftar-manga/?orderby=popular';
-
-
-
 const CORAL = '#FF6B6B';
 const MUTED = '#8F8D9B';
 const SORT_LABEL = { update: 'Pembaruan terbaru', popular: 'Terpopuler' } as const;
@@ -106,6 +97,7 @@ function knownType(m: MangaItem): string {
   return '';
 }
 function chNum(ch?: string) { const n = String(ch || '').match(/(\d+(?:[.,]\d+)?)/); return n ? `Ch. ${n[1]}` : ''; }
+const uniqByLink = (arr: MangaItem[]) => { const seen = new Set<string>(); return arr.filter(m => (seen.has(m.link) ? false : (seen.add(m.link), true))); };
 const isFresh = (t?: string) => /detik|menit|jam|baru/i.test(t || '');
 const clamp2: React.CSSProperties = { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' };
 
@@ -131,18 +123,24 @@ export default function BrowsePage() {
 
   const [sort, setSort] = useState<'update' | 'popular'>('update');
   const [pendingSort, setPendingSort] = useState<'update' | 'popular'>('update');
-  const [page, setPage] = useState(1);
+  const pageRef = useRef(1);
+  const busyRef = useRef(false);
   const [hasMore, setHasMore] = useState(true);
 
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const observerRef = useRef<IntersectionObserver | null>(null);
   const currentKeyRef = useRef('');
 
+  // Genre + Format + Status digabung di server (mis. /genres/romance/manhwa/?status=ongoing&orderby=update),
+  // jadi hasilnya lengkap — bukan disaring di HP dari satu halaman genre saja.
   const buildPath = useCallback((genre: string | null, format: string | null, status: string | null) => {
-    if (genre) return GENRE_PATHS[genre] || DEFAULT_PATH;
-    if (format) return FORMAT_PATHS[format] || DEFAULT_PATH;
-    if (status) return (STATUS_PATHS[status] || DEFAULT_PATH).replace('orderby=popular', `orderby=${sort}`);
-    return DEFAULT_PATH.replace('orderby=popular', `orderby=${sort}`);
+    const gp = genre ? (GENRE_PATHS[genre] || '') : '';
+    const fp = format ? (FORMAT_PATHS[format] || '') : '';
+    const qs: string[] = [];
+    if (status) qs.push(`status=${status.toLowerCase()}`);
+    qs.push(`orderby=${sort}`);
+    const path = gp && fp ? gp + fp.replace('/type/', '') : (gp || fp || '/daftar-manga/');
+    return `${path}?${qs.join('&')}`;
   }, [sort]);
 
   // Lengkapi chapter terbaru komik yang masih pending (per 6 komik). Kartu sudah tampil duluan, jadi tidak menahan layar.
@@ -159,7 +157,7 @@ export default function BrowsePage() {
         const merge = (arr: MangaItem[]) => arr.flatMap(m => {
           const r = m.pending ? info[uuidOf(m.link)] : undefined;
           if (!r) return [m];
-          if (!r.ok) return []; // tidak ada chapter yang bisa dibaca di sini
+          if (!r.ok) return [{ ...m, pending: false }]; // tetap tampil (jangan hilang) supaya grid tidak loncat
           return [{ ...m, pending: false, chapter: r.chapter ? `Chapter ${r.chapter}` : '', time: r.time }];
         });
         cur = merge(cur);
@@ -184,7 +182,7 @@ export default function BrowsePage() {
       const c = readBrowseCache(pagePath);
       if (c) {
         cached = true;
-        setItems(c.items); setHasMore(c.hasMore); setLoading(false);
+        setItems(uniqByLink(c.items)); setHasMore(c.hasMore); setLoading(false);
         if (Date.now() - c.ts < BROWSE_FRESH_MS) {
           fillPending(c.items, key, full => writeBrowseCache(pagePath, full, c.hasMore));
           return;
@@ -209,8 +207,8 @@ export default function BrowsePage() {
         if (!json.success && cached) return; // gagal segarkan: pakai cache yang sudah tampil
         const data: MangaItem[] = json.success ? (json.data?.items || []) : [];
         const more = json.success ? !!(json.data?.hasMore ?? data.length >= 18) : false;
-        if (append) setItems(prev => [...prev, ...data]);
-        else setItems(data);
+        if (append) setItems(prev => uniqByLink([...prev, ...data]));
+        else setItems(uniqByLink(data));
         setHasMore(more);
         if (pg === 1) {
           writeBrowseCache(pagePath, data, more);
@@ -232,7 +230,8 @@ export default function BrowsePage() {
   useEffect(() => {
     const key = `${appliedGenre}||${appliedFormat}||${appliedStatus}||${searchQuery}||${sort}`;
     currentKeyRef.current = key;
-    setPage(1);
+    pageRef.current = 1;
+    busyRef.current = false;
     setHasMore(true);
     setItems([]);
     fetchPage(appliedGenre, appliedFormat, appliedStatus, searchQuery, 1, false);
@@ -243,12 +242,11 @@ export default function BrowsePage() {
     observerRef.current?.disconnect();
     observerRef.current = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting && hasMore && !loadingMore && !loading) {
-          setPage(prev => {
-            const next = prev + 1;
-            fetchPage(appliedGenre, appliedFormat, appliedStatus, searchQuery, next, true);
-            return next;
-          });
+        if (entries[0].isIntersecting && hasMore && !loadingMore && !loading && !busyRef.current) {
+          busyRef.current = true;
+          pageRef.current += 1;
+          fetchPage(appliedGenre, appliedFormat, appliedStatus, searchQuery, pageRef.current, true)
+            .finally(() => { busyRef.current = false; });
         }
       },
       { rootMargin: '300px' }
@@ -287,9 +285,9 @@ export default function BrowsePage() {
   const resetSearch = () => { setSearch(''); setSearchQuery(''); };
   const pickTab = (t: string) => { setAppliedFormat(t === 'Semua' ? null : t); setAppliedStatus(null); resetSearch(); };
   const pickGenre = (g: string) => { setAppliedGenre(appliedGenre === g ? null : g); setAppliedStatus(null); resetSearch(); };
-  // Genre/pencarian tidak bisa digabung dengan tipe di server, jadi tipe disaring di sini.
+  // Pencarian teks tidak bisa digabung dengan tipe di server, jadi tipe disaring di sini (genre sudah digabung di server).
   // Item yang tipenya tidak diketahui tetap ditampilkan.
-  const shown = appliedFormat && (appliedGenre || searchQuery)
+  const shown = appliedFormat && searchQuery
     ? items.filter(m => !knownType(m) || knownType(m) === appliedFormat)
     : items;
 
@@ -373,7 +371,7 @@ export default function BrowsePage() {
                 const label = knownType(item) || appliedFormat || 'Komik';
                 const ch = chNum(item.chapter);
                 return (
-                  <Link key={item.link + i} href={`/manga?url=${encodeURIComponent(item.link)}`} style={{ minWidth: 0 }}>
+                  <Link key={item.link} href={`/manga?url=${encodeURIComponent(item.link)}`} style={{ minWidth: 0 }}>
                     <div style={{ position: 'relative', paddingTop: '150%', borderRadius: 22, overflow: 'hidden', background: '#2A2931' }}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={item.thumb} alt={item.title} loading={i < 9 ? 'eager' : 'lazy'} decoding="async" referrerPolicy="no-referrer" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -387,10 +385,15 @@ export default function BrowsePage() {
                   </Link>
                 );
               })}
+              {loadingMore && Array.from({ length: ((3 - (shown.length % 3)) % 3) + 3 }).map((_, i) => (
+                <div key={'sk' + i} className="animate-pulse" aria-hidden>
+                  <div style={{ paddingTop: '150%', borderRadius: 22, background: '#2A2931' }} />
+                  <div style={{ height: 12, borderRadius: 6, background: '#2A2931', marginTop: 10, width: '85%' }} />
+                </div>
+              ))}
             </div>
             {/* Infinite scroll sentinel */}
             <div ref={sentinelRef} className="h-10 flex items-center justify-center mt-4">
-              {loadingMore && <Loader2 className="w-6 h-6 animate-spin text-gray-500" />}
             </div>
           </>
         )}
