@@ -221,7 +221,7 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
   const [mode, setMode]                 = useState<DevMode>('add');
   const [amount, setAmount]             = useState('');
   const [rolePick, setRolePick]         = useState('Member');
-  const [premMonths, setPremMonths]     = useState('');
+  const [premDays, setPremDays]         = useState('');
   const [itemCat, setItemCat]           = useState<ItemCat>('border');
   const [itemKey, setItemKey]           = useState('');
 
@@ -572,15 +572,15 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
   const applyRole = async () => {
     if (target?.uid === uid && rolePick !== 'Developer' && rolePick !== 'Admin') { showToast('Role Developer akun sendiri nggak bisa dicabut dari sini.', 'error'); return; }
     if (target?.uid === uid && rolePick === 'Admin' && !await confirmDialog('Akun sendiri bakal turun dari Developer ke Admin, panel dev ini bakal ilang dari akun ini. Lanjut?')) return;
-    // Komikita Premium + jumlah bulan: ditumpuk ke sisa masa aktif kalau premiumnya masih jalan (1 bulan = 30 hari, sama seperti paket)
-    const bulan = Math.floor(Number(premMonths) || 0);
-    if (rolePick === 'Komikita Premium' && bulan > 0) {
+    // Komikita Premium + jumlah hari (angka bebas): ditumpuk ke sisa masa aktif kalau premiumnya masih jalan
+    const hari = Math.floor(Number(premDays) || 0);
+    if (rolePick === 'Komikita Premium' && hari > 0) {
       run((cur) => {
         const now = Date.now();
         const aktif = ['Komikita Premium', 'Wibu Premium', 'Admin', 'Developer'].includes(cur.role) && Number(cur.premiumUntil) > now;
         const from = aktif ? Number(cur.premiumUntil) : now;
-        return { role: 'Komikita Premium', premiumUntil: from + bulan * 30 * 86400000 };
-      }, `Premium ditambah ${bulan} bulan.`);
+        return { role: 'Komikita Premium', premiumUntil: from + hari * 86400000 };
+      }, `Premium ditambah ${hari} hari.`);
       return;
     }
     run(() => ({ role: rolePick }), 'Role diubah jadi ' + rolePick + '.');
@@ -767,13 +767,10 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
                   {DEV_ROLES.map(r => <option key={r} value={r}>{r}</option>)}
                 </select>
                 {rolePick === 'Komikita Premium' && (
-                  <select style={SEL} value={premMonths} onChange={e => setPremMonths(e.target.value)}>
-                    <option value="">Tanpa batas waktu</option>
-                    {[1, 2, 3, 6, 12, 24].map(n => <option key={n} value={String(n)}>{n} bulan</option>)}
-                  </select>
+                  <input style={{ ...FIELD_BASE, backgroundColor: '#16151A' }} value={premDays} onChange={e => setPremDays(e.target.value.replace(/[^0-9]/g, ''))} type="number" inputMode="numeric" min={1} placeholder="Jumlah hari (kosongkan = tanpa batas waktu)" />
                 )}
                 <button onClick={applyRole} disabled={saving || !target} style={{ ...BTN, background: '#0E8A6A', color: '#fff', opacity: saving || !target ? 0.5 : 1 }}>
-                  {saving ? 'Memproses...' : `Jadikan ${rolePick}${rolePick === 'Komikita Premium' && Number(premMonths) > 0 ? ' +' + Math.floor(Number(premMonths)) + ' bulan' : ''}`}
+                  {saving ? 'Memproses...' : `Jadikan ${rolePick}${rolePick === 'Komikita Premium' && Number(premDays) > 0 ? ' +' + Math.floor(Number(premDays)) + ' hari' : ''}`}
                 </button>
               </>
             )}
