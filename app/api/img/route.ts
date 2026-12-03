@@ -9,6 +9,7 @@ const MAX_BYTES = 15 * 1024 * 1024;
 function isAllowedHost(host: string) {
     const h = host.toLowerCase();
     return h === 'mangadex.org' || h.endsWith('.mangadex.org') || h.endsWith('.mangadex.network')
+        || h === 'komiku.org' || h.endsWith('.komiku.org')
         || h === 'berkasdrive.com' || h.endsWith('.berkasdrive.com')
         || /(^|\.)komikcast\./.test(h) || /(^|\.)kiryuu\./.test(h);
 }

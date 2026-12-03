@@ -292,6 +292,43 @@ export async function komikcastDetail(url: string) {
 const NOT_PAGE_IMG = /cover_komik|logo|favicon|avatar|histats|banner|icon|sprite|emoji|placeholder/i;
 const IMG_URL = /https?:\\?\/\\?\/[^"'\s\\<>)]+?\.(?:webp|jpe?g|png|avif)(?:\?[^"'\s\\<>)]*)?/gi;
 
+// Halaman baca komikcast.info membawa data chapter sebagai JSON (di-escape &quot;) dengan bentuk:
+//   "images":[{"order":0,"image_path":"https://img.komiku.org/...","r2_url":"https://direct-stor.berkasdrive.com/...jpg"}, ...]
+// Ambil dari sana, urut berdasarkan "order". Ini sumber paling akurat.
+function imagesFromJson(html: string): string[] {
+    const variants = [
+        html.replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\\\//g, '/'),
+        html.replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\\"/g, '"').replace(/\\\//g, '/'),
+    ];
+    for (const flat of variants) {
+        let idx = 0;
+        while ((idx = flat.indexOf('"images":[', idx)) !== -1) {
+            const start = flat.indexOf('[', idx);
+            let depth = 0, end = -1, inStr = false;
+            for (let i = start; i < flat.length; i++) {
+                const ch = flat[i];
+                if (inStr) { if (ch === '\\') i++; else if (ch === '"') inStr = false; continue; }
+                if (ch === '"') { inStr = true; continue; }
+                if (ch === '[') depth++;
+                else if (ch === ']') { depth--; if (depth === 0) { end = i; break; } }
+            }
+            idx = start + 1;
+            if (end < 0) continue;
+            try {
+                const arr = JSON.parse(flat.slice(start, end + 1));
+                if (!Array.isArray(arr)) continue;
+                const urls = arr
+                    .filter((x: any) => x && typeof x === 'object')
+                    .sort((a: any, b: any) => (Number(a.order) || 0) - (Number(b.order) || 0))
+                    .map((x: any) => String(x.r2_url || x.image_path || x.url || x.src || ''))
+                    .filter((u: string) => /^https?:\/\//i.test(u));
+                if (urls.length) return Array.from(new Set(urls));
+            } catch { /* coba varian / array berikutnya */ }
+        }
+    }
+    return [];
+}
+
 function extractChapterImages($: cheerio.CheerioAPI, html: string) {
     const out: string[] = [];
     const push = (u?: string) => {
@@ -299,6 +336,9 @@ function extractChapterImages($: cheerio.CheerioAPI, html: string) {
         const url = abs(u.replace(/\\\//g, '/').replace(/&amp;/g, '&'));
         if (url && !NOT_PAGE_IMG.test(url) && !out.includes(url)) out.push(url);
     };
+    // 0) JSON data chapter (sumber utama)
+    for (const u of imagesFromJson(html)) push(u);
+    if (out.length) return out;
     // 1) <img> di area baca (kalau ada), lalu semua <img> lain
     $('#readerarea img, .reader-area img, [class*="reader"] img, [id*="reader"] img').each((_, el) => {
         const $i = $(el);
@@ -312,12 +352,7 @@ function extractChapterImages($: cheerio.CheerioAPI, html: string) {
     }
     // 2) URL gambar yang tertanam di script / JSON (termasuk payload Next.js)
     if (!out.length) {
-        for (const m of html.matchAll(IMG_URL)) push(m[0]);
-    }
-    // 3) CDN chapter komikcast kadang tanpa ekstensi / pakai path lain
-    if (!out.length) {
-        const CDN = /https?:\\?\/\\?\/[^\\"'\s<>)]*berkasdrive[^\\"'\s<>)]*/gi;
-        for (const m of html.matchAll(CDN)) push(m[0]);
+        for (const m of html.replace(/&quot;/g, '"').replace(/&amp;/g, '&').matchAll(IMG_URL)) push(m[0]);
     }
     // 4) JSON dengan array gambar: "images":[...] / "pages":[...]
     if (!out.length) {
