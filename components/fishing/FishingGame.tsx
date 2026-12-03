@@ -25,7 +25,7 @@ import type { SkillLv } from '@/lib/fishingSkills';
 import { playSfx, sfxOn, setSfxOn } from './sfx';
 import ProfileModal from './ProfileModal';
 import RumahkuRoom from './RumahkuRoom';
-import { DEFAULT_OUTFIT, encodeOutfit, titleOf, roleLabel } from './outfit';
+import { DEFAULT_OUTFIT, encodeOutfit, titleOf } from './outfit';
 import type { Outfit } from './outfit';
 import { startFishingNet } from '@/lib/fishingNet';
 import PremiumName from '@/components/PremiumName';
@@ -213,11 +213,6 @@ const StoreInk = ({ size }: { size: number }) => INKI(size, <><path d="M3.5 9l1.
 const PeopleBlue = ({ size }: { size: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="#2b7fc2"><circle cx="8.5" cy="8" r="3.6" /><circle cx="16.5" cy="9" r="3" opacity="0.85" /><path d="M2 20c0-3.6 3-6 6.5-6s6.5 2.4 6.5 6z" /><path d="M15.5 14.2c3.2 0 6.5 1.8 6.5 5.8h-5.2" opacity="0.85" /></svg>
 );
-function BoatIcon({ size }: { size: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 16 16"><path d="M8 1.5v9L3 10.5z" fill="#ff6a5c" /><path d="M9 3.5v7h4.5z" fill="#ffd2c9" /><path d="M2 12h12l-1.6 2.4H3.6z" fill="#c9e7ff" /></svg>
-  );
-}
 function CrossRodIcon({ size }: { size: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 28 28" fill="none" strokeLinecap="round"><path d="M3 25L12 16" stroke="#9aa0a6" strokeWidth="2.4" /><path d="M5 5L23 23M23 5L5 23" stroke="#e5483a" strokeWidth="3.2" /></svg>
@@ -1029,11 +1024,6 @@ export default function FishingGame(props: Props) {
             </div>
             <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
               <div style={{ fontSize: hx(12.5), fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', lineHeight: 1.2, paddingTop: 0, display: 'flex', alignItems: 'center', gap: hx(4) }}><RoleName role={props.role} nameStyle={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{name || 'Tamu'}</RoleName></div>
-              {roleLabel(props.role) ? (
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: hx(3), marginTop: hx(1), padding: `0 ${hx(7)}px`, borderRadius: 99, background: props.role === 'dev' ? 'linear-gradient(90deg,#22d3ee,#818cf8,#e879f9)' : props.role === 'admin' ? 'linear-gradient(90deg,#ff6b6b,#ffd0d0,#e5383b)' : 'linear-gradient(90deg,#f5c84b,#fff3b0,#ff9a3c)', border: `${hx(1.5)}px solid rgba(255,255,255,.85)`, fontSize: hx(10.5), fontWeight: 800, color: props.role === 'premium' ? '#3b2a05' : props.role === 'admin' ? '#fff' : '#0b0b14', lineHeight: 1.35, whiteSpace: 'nowrap', maxWidth: '100%' }}>{roleLabel(props.role)}</div>
-              ) : (
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: hx(3), marginTop: hx(1), padding: `0 ${hx(6)}px`, borderRadius: 99, background: '#e6f6df', border: `${hx(1.5)}px solid #5fbf6a`, fontSize: hx(10.5), fontWeight: 800, color: '#1f7a35', lineHeight: 1.35, whiteSpace: 'nowrap', maxWidth: '100%' }}><BoatIcon size={hx(11)} />{titleOf(lv.level, outfit.ttl)}</div>
-              )}
               <div style={{ display: 'flex', alignItems: 'center', gap: hx(5), marginTop: hx(1) }}>
                 <span style={{ fontSize: hx(10), fontWeight: 800, color: '#2b7fc2' }}>Lv{lv.level}</span>
                 {mst.active && <span style={{ fontSize: hx(10), fontWeight: 800, color: '#7a3fd0', whiteSpace: 'nowrap' }}>✦{mst.rank}</span>}
