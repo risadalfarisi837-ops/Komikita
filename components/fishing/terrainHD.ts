@@ -69,7 +69,7 @@ const C = {
   dirt: hx('#bd8a60'), dirtD: hx('#9a6846'), dirtL: hx('#d3a177'), dirtEdge: hx('#8a6240'), dirtHi: hx('#d9b184'),
   lake: hx('#3a8cbf'), lakeL: hx('#5eb3de'), lakeD: hx('#2f78ab'),
   foam: hx('#f2fcff'),
-  stoneEdge: hx('#8f6f48'), seam: hx('#a68656'),
+  stoneEdge: hx('#8f6f48'), seam: hx('#a68656'), seamD: hx('#76603e'),
 };
 const STONES = ['#ebcf94', '#dfc08a', '#d4b480', '#e9d4a4', '#dbc698'].map(hx);
 const SEA_STOPS: [number, RGB][] = [
@@ -121,23 +121,40 @@ export function renderTerrainHD(inp: HDInput, T: number): HDOut {
 
   const sea: RGB = [0, 0, 0], tmp: RGB = [0, 0, 0], c1: RGB = [0, 0, 0], c2: RGB = [0, 0, 0];
 
+  // bintik kotak-kotak ala pixel art: ukuran bintik ikut resolusi (T=16 -> 1px, T=32 -> 2px)
+  const SP = Math.max(1, Math.round(T / 16));
   // warna daratan di satu piksel. kind: 0 rumput, 1 pasir, 2 tanah, 3 plaza
   const landColor = (kind: number, px: number, py: number, lo: number, mid: number, hi: number, o: RGB, wet: number) => {
+    const cx = Math.floor(px / SP), cy = Math.floor(py / SP);
+    const sq = h2(cx, cy, seed + 91);
     if (kind === 0) {
-      mixc(C.grass, C.grassD, cl((0.5 - lo) * 1.6 + (0.5 - mid) * 0.5, 0, 0.85), o);
-      if (lo > 0.62) mixc(o, C.grassL, cl((lo - 0.62) * 2.2, 0, 0.7), o);
-      if (hi < 0.05) mixc(o, C.grassDD, 0.75, o); else if (hi > 0.955) mixc(o, C.grassL, 0.8, o);
-      else if (((px * 5 + py * 3) & 15) === 0 && mid > 0.55) mixc(o, C.grassD, 0.45, o);
+      mixc(C.grass, C.grassD, cl((0.5 - lo) * 2.0 + (0.5 - mid) * 0.9, 0, 0.9), o);
+      if (lo > 0.58) mixc(o, C.grassL, cl((lo - 0.58) * 2.4, 0, 0.75), o);
+      // bintik gelap / terang
+      if (sq < 0.07) mixc(o, C.grassDD, 0.7, o);
+      else if (sq < 0.12) mixc(o, C.grassD, 0.6, o);
+      else if (sq > 0.955) mixc(o, C.grassL, 0.85, o);
+      else if (sq > 0.915) mixc(o, C.grassL, 0.45, o);
+      // helai kecil: piksel di atas bintik gelap dibuat terang
+      else if (h2(cx, cy + 1, seed + 91) < 0.045) mixc(o, C.grassL, 0.6, o);
     } else if (kind === 1) {
-      mixc(C.sand, C.sandD, cl((0.46 - lo) * 1.8, 0, 0.7), o);
+      mixc(C.sand, C.sandD, cl((0.46 - lo) * 1.9, 0, 0.7), o);
       if (lo > 0.6) mixc(o, C.sandL, cl((lo - 0.6) * 2.2, 0, 0.75), o);
-      if (hi < 0.04) mixc(o, C.sandD, 0.9, o); else if (hi > 0.965) mixc(o, C.sandL, 0.9, o);
+      // riak pasir tertiup angin
+      const rip = Math.sin(py / (T * 0.2) + lo * 6 + px / (T * 1.7));
+      if (rip > 0.92) mixc(o, C.sandD, 0.38, o);
+      if (sq < 0.06) mixc(o, C.sandD, 0.8, o);
+      else if (sq > 0.95) mixc(o, C.sandL, 0.9, o);
       if (wet > 0) mixc(o, C.sandWet, wet * 0.62, o);
     } else if (kind === 2) {
-      mixc(C.dirt, C.dirtD, cl((0.46 - lo) * 1.8, 0, 0.75), o);
+      mixc(C.dirt, C.dirtD, cl((0.46 - lo) * 1.9, 0, 0.75), o);
       if (lo > 0.58) mixc(o, C.dirtL, cl((lo - 0.58) * 2.2, 0, 0.75), o);
-      if (hi < 0.05) mixc(o, C.dirtD, 0.85, o); else if (hi > 0.96) mixc(o, C.dirtHi, 0.85, o);
+      if (sq < 0.08) mixc(o, C.dirtD, 0.85, o);
+      else if (sq > 0.94) mixc(o, C.dirtHi, 0.8, o);
     }
+    // butiran halus supaya tidak terlihat polos
+    const j = (hi - 0.5) * 9;
+    o[0] += j; o[1] += j; o[2] += j * 0.8;
   };
 
   const BAND = 128;
@@ -186,25 +203,29 @@ export function renderTerrainHD(inp: HDInput, T: number): HDOut {
           let wet = 0;
           if (dShore < 0.34 && !(kind === 0 && dShore > 0.2)) wet = 1 - dShore / 0.34;
           if (kind === 3) {
-            // plaza batu bulat (voronoi), nat gelap halus, tiap batu punya nuansa sendiri
-            const CELL = 6 * T;
+            // plaza batu bulat (voronoi): batu ~1 petak, nat gelap jelas, sorotan kiri-atas dan bayangan kanan-bawah
+            const CELL = Math.max(10, Math.round(T * 0.95));
             const gx = Math.floor(px / CELL), gy = Math.floor(py / CELL);
-            let d1 = 1e9, d2 = 1e9, bid = 0;
+            let d1 = 1e9, d2 = 1e9, bid = 0, cx1 = 0, cy1 = 0;
             for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
               const cgx = gx + ox, cgy = gy + oy;
               const fx2 = (cgx + 0.2 + 0.6 * h2(cgx, cgy, seed + 31)) * CELL;
               const fy2 = (cgy + 0.2 + 0.6 * h2(cgx, cgy, seed + 57)) * CELL;
               const dd = Math.hypot(px + 0.5 - fx2, py + 0.5 - fy2);
-              if (dd < d1) { d2 = d1; d1 = dd; bid = (cgx * 73856093) ^ (cgy * 19349663); } else if (dd < d2) d2 = dd;
+              if (dd < d1) { d2 = d1; d1 = dd; bid = (cgx * 73856093) ^ (cgy * 19349663); cx1 = fx2; cy1 = fy2; } else if (dd < d2) d2 = dd;
             }
             const hv = h2(bid & 1023, (bid >> 10) & 1023, seed + 3);
             const st = STONES[Math.floor(hv * STONES.length) % STONES.length];
             const seam = d2 - d1;
-            c1[0] = st[0]; c1[1] = st[1]; c1[2] = st[2];
-            // batu agak terang di tengah, gelap di dekat nat
-            const lift = cl(seam / (CELL * 0.5), 0, 1);
-            mixc(C.seam, c1, 0.55 + 0.45 * lift, c1);
-            if (seam > CELL * 0.35 && hh > 0.5) { c1[0] += 5; c1[1] += 5; c1[2] += 4; }
+            const lwid = Math.max(1.3, T * 0.07);
+            const tone = (hv - 0.5) * 10;
+            c1[0] = st[0] + tone; c1[1] = st[1] + tone; c1[2] = st[2] + tone * 0.9;
+            const edgeF = 1 - cl(seam / (CELL * 0.42), 0, 1);
+            const sh = cl(((cx1 - (px + 0.5)) * 0.55 + (cy1 - (py + 0.5)) * 0.8) / (CELL * 0.5), -1, 1);
+            const add = sh * 20 * edgeF;
+            c1[0] += add; c1[1] += add; c1[2] += add * 0.85;
+            if (hh > 0.93) { c1[0] += 6; c1[1] += 6; c1[2] += 5; } else if (hh < 0.07) { c1[0] -= 8; c1[1] -= 8; c1[2] -= 7; }
+            if (seam < lwid) mixc(c1, C.seamD, cl(1 - seam / lwid, 0, 1) * 0.92, c1);
             if (best < 0.55) mixc(c1, C.stoneEdge, cl((0.55 - best) * 5, 0, 1), c1);
             R = c1[0]; G = c1[1]; B = c1[2];
           } else {
@@ -275,17 +296,34 @@ export function renderTerrainHD(inp: HDInput, T: number): HDOut {
       const t = tiles[ty][tx];
       const X = tx, Y = ty; // koordinat dalam petak (dikali T saat menggambar)
       const rr = mulberry(seed * 7919 + ty * 131 + tx * 17);
+      const nearPond = (ax: number, ay: number) => ax >= 0 && ay >= 0 && ax < w && ay < h && pond[ay][ax] && tiles[ay][ax] !== 'plank';
+      const pondNb = nearPond(tx - 1, ty) || nearPond(tx + 1, ty) || nearPond(tx, ty - 1) || nearPond(tx, ty + 1);
+      const reed = (rx: number, ry: number) => {
+        // alang-alang: batang hijau + kepala cokelat
+        const hgt = 0.5 + rr() * 0.4;
+        dot(rx, ry - hgt, 0.05, hgt, rr() < 0.5 ? '#3f8f3d' : '#2f7432');
+        dot(rx - 0.015, ry - hgt - 0.12, 0.085, 0.2, '#7b4a2b');
+        dot(rx - 0.015, ry - hgt - 0.12, 0.03, 0.12, '#a86e43');
+        dot(rx - 0.09, ry - hgt * 0.45, 0.1, 0.05, '#4a9a42');
+      };
       if (t === 'grass') {
-        // rumpun rumput (3 helai) + bunga
-        const nTuft = rr() < 0.55 ? 1 + (rr() < 0.35 ? 1 : 0) : 0;
+        // rumpun rumput (3 helai), lebih padat
+        const nTuft = rr() < 0.9 ? 1 + (rr() < 0.5 ? 1 : 0) + (rr() < 0.2 ? 1 : 0) : 0;
         for (let k = 0; k < nTuft; k++) {
           const gx = X + 0.15 + rr() * 0.7, gy = Y + 0.25 + rr() * 0.6;
           const col = rr() < 0.5 ? '#3d8438' : '#4f9a42';
           dot(gx, gy, 0.07, 0.16, col); dot(gx - 0.09, gy + 0.04, 0.07, 0.12, col); dot(gx + 0.09, gy + 0.04, 0.07, 0.12, col);
           dot(gx, gy - 0.05, 0.05, 0.08, '#8fd06a');
         }
-        if (rr() < 0.13) {
-          const cols = ['#fff6a0', '#ff9ec8', '#ffffff', '#ffb36b'];
+        // semanggi: tiga bintik terang
+        if (rr() < 0.18) { const sx = X + 0.2 + rr() * 0.6, sy = Y + 0.3 + rr() * 0.5; dot(sx, sy, 0.07, 0.07, '#9fd873'); dot(sx + 0.09, sy + 0.03, 0.07, 0.07, '#9fd873'); dot(sx + 0.04, sy - 0.06, 0.07, 0.07, '#b6e68a'); }
+        // batu kecil di rumput
+        if (rr() < 0.03) { const sx = X + 0.25 + rr() * 0.5, sy = Y + 0.35 + rr() * 0.4; dot(sx, sy + 0.08, 0.2, 0.06, '#3d7a38'); dot(sx, sy, 0.18, 0.1, '#a8a8a0'); dot(sx + 0.02, sy - 0.02, 0.07, 0.04, '#d6d6cc'); }
+        // padang bunga: kumpulan bunga per blok 3x3 petak
+        const meadow = h2(Math.floor(tx / 3), Math.floor(ty / 3), seed + 201) < 0.3;
+        const nFl = rr() < (meadow ? 0.8 : 0.12) ? (meadow && rr() < 0.5 ? 2 : 1) : 0;
+        for (let k = 0; k < nFl; k++) {
+          const cols = meadow ? ['#ff9ec8', '#ffffff', '#fff6a0', '#ff7fb0'] : ['#fff6a0', '#ff9ec8', '#ffffff', '#ffb36b'];
           const c = cols[Math.floor(rr() * cols.length)];
           const fx = X + 0.2 + rr() * 0.6, fy = Y + 0.25 + rr() * 0.5;
           dot(fx, fy + 0.07, 0.05, 0.14, '#3a7f3e');
@@ -293,13 +331,30 @@ export function renderTerrainHD(inp: HDInput, T: number): HDOut {
           dot(fx - 0.01, fy - 0.1, 0.09, 0.1, c); dot(fx - 0.01, fy + 0.07, 0.09, 0.1, c);
           dot(fx - 0.02, fy - 0.02, 0.1, 0.1, '#f5c542');
         }
+        if (pondNb && rr() < 0.55) { reed(X + 0.2 + rr() * 0.3, Y + 0.95); if (rr() < 0.7) reed(X + 0.6 + rr() * 0.3, Y + 0.9); }
       } else if (t === 'sand') {
         if (rr() < 0.09) { const kx = X + 0.2 + rr() * 0.6, ky = Y + 0.25 + rr() * 0.55; dot(kx, ky - 0.05, 0.14, 0.06, '#e8e0cb'); dot(kx, ky + 0.01, 0.14, 0.07, '#b9ad92'); dot(kx, ky + 0.08, 0.14, 0.05, '#8f846c'); }
         else if (rr() < 0.05) { dot(X + 0.35, Y + 0.45, 0.14, 0.06, '#ffffff'); dot(X + 0.4, Y + 0.52, 0.06, 0.06, '#f1b6c8'); }
+        else if (rr() < 0.05) { const kx = X + 0.25 + rr() * 0.5, ky = Y + 0.3 + rr() * 0.5; dot(kx, ky, 0.14, 0.1, '#f2c9b8'); dot(kx + 0.02, ky - 0.03, 0.08, 0.05, '#fbe3d6'); dot(kx, ky + 0.08, 0.14, 0.04, '#c99a86'); }
+        // rumput kering di dekat rumput
+        if ((isT(tx - 1, ty, 'grass') || isT(tx + 1, ty, 'grass') || isT(tx, ty - 1, 'grass') || isT(tx, ty + 1, 'grass')) && rr() < 0.3) {
+          const gx = X + 0.2 + rr() * 0.6, gy = Y + 0.4 + rr() * 0.5;
+          dot(gx, gy, 0.06, 0.16, '#b9a45a'); dot(gx - 0.08, gy + 0.05, 0.06, 0.11, '#a8934a'); dot(gx + 0.08, gy + 0.05, 0.06, 0.11, '#a8934a');
+        }
+        // batu kecil di pantai
+        if (rr() < 0.07 && (isT(tx - 1, ty, 'deep') || isT(tx + 1, ty, 'deep') || isT(tx, ty - 1, 'deep') || isT(tx, ty + 1, 'deep') || isT(tx - 1, ty, 'shallow') || isT(tx + 1, ty, 'shallow') || isT(tx, ty - 1, 'shallow') || isT(tx, ty + 1, 'shallow'))) {
+          const kx = X + 0.2 + rr() * 0.6, ky = Y + 0.3 + rr() * 0.5;
+          dot(kx, ky + 0.09, 0.22, 0.06, '#b8a67a'); dot(kx, ky, 0.2, 0.11, '#9a9a92'); dot(kx + 0.02, ky - 0.02, 0.08, 0.05, '#cfcfc6');
+        }
+        if (pondNb && rr() < 0.55) { reed(X + 0.2 + rr() * 0.3, Y + 0.95); if (rr() < 0.7) reed(X + 0.6 + rr() * 0.3, Y + 0.9); }
       } else if (t === 'dirt' && !plaza.has(tx + ',' + ty)) {
-        if (rr() < 0.4) { const qx = X + 0.15 + rr() * 0.7, qy = Y + 0.15 + rr() * 0.7; dot(qx, qy, 0.13, 0.06, '#dcc9a6'); dot(qx, qy + 0.06, 0.13, 0.06, '#7a5a38'); }
+        if (rr() < 0.55) { const qx = X + 0.15 + rr() * 0.7, qy = Y + 0.15 + rr() * 0.7; dot(qx, qy, 0.13, 0.06, '#dcc9a6'); dot(qx, qy + 0.06, 0.13, 0.06, '#7a5a38'); }
+        if (rr() < 0.25 && (isT(tx - 1, ty, 'grass') || isT(tx + 1, ty, 'grass') || isT(tx, ty - 1, 'grass') || isT(tx, ty + 1, 'grass'))) {
+          const gx = X + (isT(tx - 1, ty, 'grass') ? 0.08 : isT(tx + 1, ty, 'grass') ? 0.85 : 0.2 + rr() * 0.6), gy = Y + (isT(tx, ty - 1, 'grass') ? 0.18 : isT(tx, ty + 1, 'grass') ? 0.85 : 0.3 + rr() * 0.4);
+          dot(gx, gy, 0.07, 0.15, '#4a9440'); dot(gx - 0.08, gy + 0.04, 0.07, 0.11, '#3d8438'); dot(gx + 0.08, gy + 0.04, 0.07, 0.11, '#5aa84a');
+        }
       } else if ((t === 'deep' || t === 'shallow') && pond[ty][tx] && !isT(tx, ty, 'plank')) {
-        if (rr() < 0.15) {
+        if (rr() < 0.3) {
           // daun teratai
           const lx = X + 0.25 + rr() * 0.5, ly = Y + 0.3 + rr() * 0.4;
           ctx.fillStyle = '#3f9d55'; ctx.beginPath(); ctx.ellipse(lx * T, ly * T, 0.24 * T, 0.16 * T, 0, 0, Math.PI * 2); ctx.fill();
