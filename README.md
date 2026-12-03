@@ -1,5 +1,16 @@
-<<<<<<< HEAD
-
-=======
 # Komikita
->>>>>>> dacf77bce2024a52910505318429216ee152bdc3
+
+Web baca komik (manga, manhwa, manhua) dengan level, misi, chat, dan game mancing.
+Dibuat dengan Next.js dan Firebase, dijalankan di Vercel.
+
+## Menjalankan
+
+```
+npm install
+npm run dev
+```
+
+## Environment Variables (opsional)
+
+- `NEXT_PUBLIC_SITE_URL`: alamat utama web (untuk sitemap dan robots)
+- `NEXT_PUBLIC_CONTACT_EMAIL`: email kontak yang tampil di halaman Kontak

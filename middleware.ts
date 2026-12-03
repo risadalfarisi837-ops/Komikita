@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
-// Pembatas request untuk /api/manga/* dan /api/img (per IP, jendela 60 detik).
+// Pembatas request untuk /api/manga/*, /api/img, dan /api/topup/create (per IP, jendela 60 detik).
 // Catatan: hitungan disimpan di memori tiap instance serverless, jadi ini pagar "kasar" yang menahan
 // lonjakan dari satu IP; untuk batas yang ketat lintas-instance, tambahkan aturan rate limit di Vercel Firewall.
 const WINDOW_MS = 60_000;
 const LIMIT_API = 120; // request per menit per IP untuk /api/manga/*
 const LIMIT_IMG = 300; // request per menit per IP untuk /api/img (satu chapter bisa puluhan gambar)
+const LIMIT_TOPUP = 15; // pembuatan order pembayaran per menit per IP (/api/topup/create)
 
 const hits = new Map<string, { n: number; t: number }>();
 
@@ -21,9 +22,10 @@ export function middleware(req: NextRequest) {
     return NextResponse.json({ success: false, message: 'Akses dari situs lain tidak diizinkan' }, { status: 403 });
   }
 
-  const img = req.nextUrl.pathname.startsWith('/api/img');
-  const key = (img ? 'i:' : 'a:') + clientIp(req);
-  const limit = img ? LIMIT_IMG : LIMIT_API;
+  const path = req.nextUrl.pathname;
+  const kind = path.startsWith('/api/img') ? 'i' : path.startsWith('/api/topup') ? 't' : 'a';
+  const key = kind + ':' + clientIp(req);
+  const limit = kind === 'i' ? LIMIT_IMG : kind === 't' ? LIMIT_TOPUP : LIMIT_API;
   const now = Date.now();
 
   if (hits.size > 5000) {
@@ -47,4 +49,4 @@ export function middleware(req: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ['/api/manga/:path*', '/api/img'] };
+export const config = { matcher: ['/api/manga/:path*', '/api/img', '/api/topup/create'] };

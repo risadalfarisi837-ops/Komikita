@@ -18,7 +18,7 @@ type Plan = PremiumPlanId;
 // Ukuran halaman ini mengikuti lebar layar (desain 1080 px), jadi tampilannya sama di semua HP
 const S = (n: number) => `calc(var(--w) * ${n} / 1080)`;
 
-const FITUR = ['Badge Premium', 'Unlimited Energy', 'Menghilangkan Iklan', 'Komentar lebih dari 1x', 'Kualitas 1080P', 'Mini Videoplayer', 'Foto Profil Bergerak', 'Bonus EXP Level 50%'];
+const FITUR = ['Badge Premium', 'Unlimited Energy', 'Komentar lebih dari 1x', 'Kualitas 1080P', 'Mini Videoplayer', 'Foto Profil Bergerak', 'Bonus EXP Level 50%'];
 
 const Crown = ({ size = 22, color = GOLD, filled = true }: { size?: number; color?: string; filled?: boolean }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill={filled ? color : 'none'} stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round">

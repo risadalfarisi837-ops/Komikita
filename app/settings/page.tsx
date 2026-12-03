@@ -336,6 +336,10 @@ export default function SettingsPage() {
             <Section title="Tentang">
               <Row title="Versi Komikita" value={pkg.version} />
               <Row title="Tentang Komikita" chevron onClick={() => setAboutOpen(true)} />
+              <Row title="Kebijakan Privasi" chevron href="/privasi" />
+              <Row title="Syarat & Ketentuan" chevron href="/syarat" />
+              <Row title="Kebijakan Refund" chevron href="/refund" />
+              <Row title="Kontak & Lapor" chevron href="/kontak" />
             </Section>
 
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: p(57), rowGap: p(14.5), marginTop: p(14.5) }}>
