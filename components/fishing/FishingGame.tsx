@@ -244,9 +244,6 @@ const PIX: Record<string, { pal: Record<string, string>; rows: string[] }> = {
   misi: { pal: { O: '#7a5326', S: '#d9ac5f', P: '#f6e3b0', L: '#a98253' }, rows: [
     '..OOOOOOOOOOOO..', '.OSSSSSSSSSSSSO.', '.OOOOOOOOOOOOOO.', '..OPPPPPPPPPPO..', '..OPLLLLLLLLPO..', '..OPPPPPPPPPPO..', '..OPLLLLLLPPPO..',
     '..OPPPPPPPPPPO..', '..OPLLLLLLLLPO..', '..OPPPPPPPPPPO..', '..OPLLLLPPPPPO..', '..OPPPPPPPPPPO..', '.OOOOOOOOOOOOOO.', '.OSSSSSSSSSSSSO.', '..OOOOOOOOOOOO..'] },
-  clan: { pal: { O: '#14305e', B: '#2f86f0', L: '#8cc8ff', Y: '#f6c32b' }, rows: [
-    '..OOOOOOOOOOOO..', '.OLLBBBBBBBBBBO.', '.OLBBBBYYBBBBBO.', '.OBBBBYYYYBBBBO.', '.OBBYYYYYYYYBBO.', '.OBBBYYYYYYBBBO.',
-    '.OBBBYYBBYYBBBO.', '..OBBBBBBBBBBO..', '..OBBBBBBBBBBO..', '...OBBBBBBBBO...', '....OBBBBBBO....', '.....OBBBBO.....', '......OOOO......'] },
   hadiah: { pal: { O: '#6b2a1a', R: '#d93a3a', Y: '#f5a63a' }, rows: [
     '....OOO..OOO....', '...ORRRORORRRO..', '....OORRRROO....', '..OOOOOOOOOOOO..', '..OYYYYRRYYYYO..', '..OYYYYRRYYYYO..', '..OOOOOOOOOOOO..',
     '...OYYYRRYYYO...', '...OYYYRRYYYO...', '...OYYYRRYYYO...', '...OYYYRRYYYO...', '...OYYYRRYYYO...', '...OOOOOOOOOO...'] },
@@ -1063,7 +1060,6 @@ export default function FishingGame(props: Props) {
         const go = (path: string) => () => { window.location.assign(path); };
         const items: { k: string; icon: string; label: string; act: () => void }[] = [
           { k: 'rumahku', icon: 'rumahku', label: 'Rumahku', act: () => setRumahku({ owner: null }) },
-          { k: 'clan', icon: 'clan', label: 'Clan', act: soon },
           { k: 'hadiah', icon: 'hadiah', label: 'Hadiah', act: () => say('Belum ada hadiah hari ini 🎁') },
           { k: 'buku', icon: 'buku', label: 'Buku', act: () => setBookOpen(true) },
           { k: 'peringkat', icon: 'peringkat', label: 'Peringkat', act: go('/ranking') },
@@ -1125,11 +1121,10 @@ export default function FishingGame(props: Props) {
         </div>
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: hx(11) }}>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: hx(8) }}>
-            <div role="button" aria-label="Clan" onClick={() => say('Fitur Clan segera hadir')} style={{ display: 'flex', alignItems: 'center', gap: hx(8), boxSizing: 'border-box', width: hx(169), height: hx(41), padding: `0 ${hx(10)}px 0 ${hx(8)}px`, borderRadius: hx(13), background: CREAM_BG, border: `${hx(2)}px solid ${CREAM_EDGE}`, boxShadow: `0 ${hx(3)}px 0 #d9c08a`, color: CREAM_INK, fontFamily: HUD, cursor: 'pointer' }}>
-              <PixIcon k="clan" size={hx(24)} />
+            <div aria-label="Pulau" style={{ display: 'flex', alignItems: 'center', gap: hx(8), boxSizing: 'border-box', width: hx(169), height: hx(41), padding: `0 ${hx(10)}px 0 ${hx(8)}px`, borderRadius: hx(13), background: CREAM_BG, border: `${hx(2)}px solid ${CREAM_EDGE}`, boxShadow: `0 ${hx(3)}px 0 #d9c08a`, color: CREAM_INK, fontFamily: HUD }}>
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: hx(12.5), fontWeight: 800, lineHeight: 1.15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{islandName(props.room || MAIN_ROOM)}</div>
-                <div style={{ fontSize: hx(10.5), fontWeight: 600, color: '#9a7a4e', marginTop: hx(1), whiteSpace: 'nowrap' }}>{timeStr} {tz} · Clan</div>
+                <div style={{ fontSize: hx(10.5), fontWeight: 600, color: '#9a7a4e', marginTop: hx(1), whiteSpace: 'nowrap' }}>{timeStr} {tz}</div>
               </div>
             </div>
             {guide && (
