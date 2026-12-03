@@ -6,8 +6,6 @@ import { DAY_MS, GV_CHANNELS, GV_MAX_JUMLAH, GV_MAX_PESAN, GV_DURASI, gvSummary 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const PREMIUM_ROLES = ['Komikita Premium', 'Wibu Premium', 'Admin', 'Developer'];
-
 // Giveaway Premium: create | claim. Hari Premium hanya berubah lewat sini (aturan Firebase menutup tulis dari HP).
 export async function POST(req: Request) {
   try {
@@ -34,7 +32,7 @@ export async function POST(req: Request) {
       try {
         const u = (await db.ref(`users/${uid}`).get()).val() || {};
         const dev = isDevRole(u.role);
-        const aktif = PREMIUM_ROLES.includes(u.role) && Number(u.premiumUntil) > now;
+        const aktif = Number(u.premiumUntil) > now;
         if (!dev && !aktif) return json({ error: 'Giveaway hanya untuk pengguna Premium aktif' }, 403);
 
         const { total, cost, xp } = gvSummary(hari, jumlah);
@@ -96,10 +94,11 @@ export async function POST(req: Request) {
         const u = (await db.ref(`users/${uid}`).get()).val() || {};
         const res = await db.ref(`users/${uid}/premiumUntil`).transaction((c: any) => {
           const cur = Number(c) || 0;
-          const from = PREMIUM_ROLES.includes(u.role) && cur > Date.now() ? cur : Date.now();
+          const from = cur > Date.now() ? cur : Date.now(); // masih aktif: ditumpuk, apa pun rolenya
           return from + hari * DAY_MS;
         });
-        if (u.role !== 'Developer' && u.role !== 'Admin') await db.ref(`users/${uid}/role`).set('Komikita Premium');
+        // Role cuma jadi Premium kalau sebelumnya Member biasa. Developer, Admin, Streamer, Teman, dll tetap.
+        if (!u.role || u.role === 'Member') await db.ref(`users/${uid}/role`).set('Komikita Premium');
         return json({ status: 'ok', hari, premiumUntil: Number(res.snapshot.val()) || 0 });
       } catch (e) {
         // gagal memberi Premium: kembalikan jatah supaya bisa diklaim ulang
