@@ -8,6 +8,7 @@ import { drawLeoBody } from './leoSprite';
 import { setHiRes } from './hunterSprite';
 import { drawHmBody } from './hmSprite';
 import { renderTerrainHD } from './terrainHD';
+import { perfTier } from '@/lib/perf';
 import { drawNpcSprite, NPC_BY_NAME } from './npcSprite';
 export { npcHeadH } from './npcSprite';
 
@@ -139,7 +140,12 @@ function drawBaked(ctx: CanvasRenderingContext2D, p: Prop, key: string, geo: Geo
 }
 
 // ---------- dunia ----------
-export const HD_T = 24; // piksel per petak untuk terrain HD (naikkan = lebih tajam, tapi load lebih berat)
+// piksel per petak untuk terrain HD, menyesuaikan kekuatan HP: hemat 16, sedang 24, kuat 32.
+// Terrain dibuat sekali saat loading, jadi harga mahalnya cuma di awal (bukan tiap frame).
+function hdTileRes(): number {
+  const t = perfTier();
+  return t === 'low' ? 16 : t === 'mid' ? 24 : 32;
+}
 export const MAP_W = 36;
 export const MAP_H = 40; // lebih tinggi: ada dek pamer dan ikan raksasa di selatan pulau
 const WATER_COLORS = ['#6fd0ea', '#5cc2e4', '#4cb1dc', '#3c9fd3', '#2f88c5', '#2872b4'];
@@ -538,7 +544,7 @@ export function generateWorld(seed = 11): World {
 
   const world: World = { w: W, h: H, tiles, blocked, props, start, terrain: mk(W * TILE, H * TILE) };
   try {
-    const hd = renderTerrainHD({ w: W, h: H, tiles, pond, pier: pierTiles, plaza, seed }, HD_T);
+    const hd = renderTerrainHD({ w: W, h: H, tiles, pond, pier: pierTiles, plaza, seed }, hdTileRes());
     world.terrain = hd.terrain;
     world.wash = hd.wash;
   } catch (e) {

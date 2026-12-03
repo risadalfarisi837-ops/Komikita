@@ -943,16 +943,26 @@ export class FishingEngine {
     const vw = CW / S;
     const vh = CH / S;
 
-    // terrain bisa beresolusi lebih tinggi dari TILE (versi HD): gambar ke ukuran dunia, dihaluskan
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(w.terrain, 0, 0, w.w * TILE, w.h * TILE);
-    if (w.wash) {
-      ctx.globalAlpha = 0.4 + 0.3 * Math.sin(this.time * 1.6);
-      ctx.drawImage(w.wash, 0, 0, w.w * TILE, w.h * TILE);
-      ctx.globalAlpha = 1;
+    // terrain bisa beresolusi lebih tinggi dari TILE (versi HD). Yang digambar hanya potongan yang kelihatan
+    // di layar (hemat GPU di HP), lalu dihaluskan.
+    {
+      const WW = w.w * TILE, WH = w.h * TILE;
+      const sx = Math.max(0, Math.floor(vx0) - 1), sy = Math.max(0, Math.floor(vy0) - 1);
+      const ex = Math.min(WW, Math.ceil(vx0 + vw) + 1), ey = Math.min(WH, Math.ceil(vy0 + vh) + 1);
+      if (ex > sx && ey > sy) {
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = this.lowFx ? 'low' : 'high';
+        const k = w.terrain.width / WW;
+        ctx.drawImage(w.terrain, sx * k, sy * k, (ex - sx) * k, (ey - sy) * k, sx, sy, ex - sx, ey - sy);
+        if (w.wash) {
+          const kw = w.wash.width / WW;
+          ctx.globalAlpha = 0.4 + 0.3 * Math.sin(this.time * 1.6);
+          ctx.drawImage(w.wash, sx * kw, sy * kw, (ex - sx) * kw, (ey - sy) * kw, sx, sy, ex - sx, ey - sy);
+          ctx.globalAlpha = 1;
+        }
+        ctx.imageSmoothingEnabled = false;
+      }
     }
-    ctx.imageSmoothingEnabled = false;
 
     // kilau air
     const tx0 = Math.max(0, Math.floor(vx0 / TILE) - 1);
