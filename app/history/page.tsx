@@ -4,7 +4,7 @@ import { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { useHistory, useFavorites, FavoriteItem } from '@/lib/store';
 import { listDlAll } from '@/lib/downloads';
-import { Clock, Heart, Download } from 'lucide-react';
+import { Clock, Bookmark, Download } from 'lucide-react';
 
 
 
@@ -36,7 +36,7 @@ const SORT_ORDER: Sort[] = ['added', 'recent', 'title', 'new'];
 // ─── Empty State ──────────────────────────────────────────────────────────────
 function EmptyState({ tab }: { tab: Tab }) {
   const cfg = {
-    favorite: { icon: <Heart className="w-8 h-8 text-gray-600" />, title: 'Belum ada favorit', desc: 'Tandai manga favoritmu agar muncul di sini' },
+    favorite: { icon: <Bookmark className="w-8 h-8 text-gray-600" />, title: 'Belum ada favorit', desc: 'Tandai manga favoritmu agar muncul di sini' },
     history:  { icon: <Clock className="w-8 h-8 text-gray-600" />,  title: 'Belum ada riwayat', desc: 'Mulai baca manga dan riwayatnya akan muncul di sini' },
     download: { icon: <Download className="w-8 h-8 text-gray-600" />, title: 'Belum ada unduhan', desc: 'Download manga untuk dibaca secara offline' },
   }[tab];
