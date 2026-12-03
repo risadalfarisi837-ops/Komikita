@@ -363,7 +363,39 @@ function BoardAvatar({ row, size, ring, rank, crown }: { row: BoardRow; size: nu
   );
 }
 
-function BoardSlide({ theme, rows, onOpen }: { theme: BoardTheme; rows: BoardRow[]; onOpen: () => void }) {
+// Efek latar tiap banner (GPU: hanya transform/opacity). Berhenti otomatis di slide yang tidak tampil.
+function Fx({ id, on }: { id: BoardTheme['id']; on: boolean }) {
+  const dot = (n: number, mk: (i: number) => React.CSSProperties) => Array.from({ length: n }, (_, i) => <span key={i} style={{ position: 'absolute', willChange: 'transform, opacity', ...mk(i) }} />);
+  const L = (i: number, m = 92) => `${(i * 37 + 9) % m + 2}%`;
+  const sweep = (c: string, dur = 4.6): React.CSSProperties => ({ position: 'absolute', top: '-10%', bottom: '-10%', left: 0, width: '26%', background: `linear-gradient(90deg, rgba(255,255,255,0) 0%, ${c} 50%, rgba(255,255,255,0) 100%)`, animation: `fxSweep ${dur}s ease-in-out infinite`, willChange: 'transform' });
+  const glow = (c: string): React.CSSProperties => ({ position: 'absolute', inset: 0, borderRadius: 18, boxShadow: `inset 0 0 28px ${c}`, animation: 'fxPulse 3.2s ease-in-out infinite' });
+  return (
+    <div aria-hidden className="fx" style={{ ['--ps' as string]: on ? 'running' : 'paused', position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none', borderRadius: 18 } as React.CSSProperties}>
+      {id === 'premium' && (<>
+        <div style={glow('rgba(255,214,107,.42)')} />
+        {dot(16, (i) => ({ left: L(i), bottom: -6, width: 2 + (i % 3), height: 2 + (i % 3), borderRadius: '50%', background: i % 2 ? '#FFE9A8' : '#F5C451', boxShadow: '0 0 6px 1px rgba(245,196,81,.8)', animation: `fxRise ${3.4 + (i % 5) * 0.55}s linear ${(i * 0.43) % 4}s infinite`, ['--dx' as string]: `${((i % 5) - 2) * 8}px` } as React.CSSProperties))}
+        <div style={sweep('rgba(255,236,170,.42)', 4.2)} />
+      </>)}
+      {id === 'giveaway' && (<>
+        <div style={{ position: 'absolute', left: '-50%', top: '-120%', width: '200%', height: '340%', background: 'repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,.07) 0deg 9deg, rgba(255,255,255,0) 9deg 28deg)', WebkitMaskImage: 'radial-gradient(closest-side, #000 0%, transparent 78%)', maskImage: 'radial-gradient(closest-side, #000 0%, transparent 78%)', animation: 'fxSpin 48s linear infinite', willChange: 'transform' }} />
+        {dot(18, (i) => ({ left: L(i, 94), top: -10, width: 5, height: 8, borderRadius: 1.5, background: ['#FFD23F', '#FF4FD8', '#7C5CFF', '#35D6EE'][i % 4], opacity: 0.9, animation: `fxFall ${3.6 + (i % 4) * 0.6}s linear ${(i * 0.37) % 4}s infinite`, ['--dx' as string]: `${((i % 5) - 2) * 10}px` } as React.CSSProperties))}
+        <div style={sweep('rgba(255,255,255,.22)', 5.2)} />
+      </>)}
+      {id === 'reader' && (<>
+        <div style={glow('rgba(53,214,238,.3)')} />
+        {dot(14, (i) => ({ left: L(i), bottom: -8, width: 6 + (i % 3) * 2, height: 6 + (i % 3) * 2, borderRadius: '50%', border: '1.5px solid rgba(190,245,255,.75)', background: 'rgba(53,214,238,.12)', animation: `fxRise ${4 + (i % 5) * 0.6}s ease-out ${(i * 0.5) % 4.5}s infinite`, ['--dx' as string]: `${((i % 5) - 2) * 7}px`, ['--rh' as string]: '-165px' } as React.CSSProperties))}
+        <div style={sweep('rgba(190,245,255,.28)', 5.6)} />
+      </>)}
+      {id === 'clan' && (<>
+        <div style={{ position: 'absolute', left: '33%', top: 0, width: '34%', height: '78%', transformOrigin: '50% 0', clipPath: 'polygon(36% 0, 64% 0, 100% 100%, 0 100%)', background: 'linear-gradient(180deg, rgba(224,200,142,.5) 0%, rgba(224,200,142,.16) 62%, rgba(224,200,142,0) 100%)', animation: 'fxBeam 5.5s ease-in-out infinite', willChange: 'transform, opacity' }} />
+        {dot(10, (i) => ({ left: L(i), bottom: -6, width: 3, height: 3, borderRadius: '50%', background: '#E9E9EC', boxShadow: '0 0 5px 1px rgba(255,255,255,.55)', animation: `fxRise ${4 + (i % 4) * 0.7}s linear ${(i * 0.6) % 4.5}s infinite`, ['--dx' as string]: `${((i % 5) - 2) * 6}px` } as React.CSSProperties))}
+        <div style={sweep('rgba(255,255,255,.26)', 4.8)} />
+      </>)}
+    </div>
+  );
+}
+
+function BoardSlide({ theme, rows, onOpen, on = true }: { theme: BoardTheme; rows: BoardRow[]; onOpen: () => void; on?: boolean }) {
   const [r1, r2, r3, r4, r5] = rows;
   const cl = !!r1?.clan; // banner Clan lebih ringkas supaya 5 baris muat
   const val = (r: BoardRow, color = '#fff') => (
@@ -381,6 +413,7 @@ function BoardSlide({ theme, rows, onOpen }: { theme: BoardTheme; rows: BoardRow
   return (
     <div role="button" onClick={onOpen} style={{ position: 'relative', flex: '0 0 100%', aspectRatio: '984 / 446', borderRadius: 20, overflow: 'hidden', scrollSnapAlign: 'start', cursor: 'pointer', background: theme.bg, border: `2.5px solid ${theme.border}`, boxShadow: 'inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 28px rgba(255,255,255,.05), 0 6px 22px rgba(0,0,0,.35)', boxSizing: 'border-box', padding: '3.2% 3.4%', display: 'flex', flexDirection: 'column', gap: '3%' }}>
       <div aria-hidden style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: 'linear-gradient(115deg, rgba(255,255,255,.13) 0%, rgba(255,255,255,0) 34%, rgba(255,255,255,0) 70%, rgba(255,255,255,.05) 100%)' }} />
+      <Fx id={theme.id} on={on} />
       <Sparkles color={theme.accent} />
       <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 7, color: theme.titleColor, fontSize: 14, fontWeight: 800, letterSpacing: 1.5, textShadow: '0 1px 3px rgba(0,0,0,.4)' }}>
@@ -391,7 +424,7 @@ function BoardSlide({ theme, rows, onOpen }: { theme: BoardTheme; rows: BoardRow
 
       <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: '38% 1fr', gap: '2.5%' }}>
         {r1 ? (
-          <div className="bs-in" style={{ animationDelay: '0s', borderRadius: 17, border: '2.5px solid transparent', background: 'linear-gradient(160deg, rgba(112,88,36,.62), rgba(28,26,22,.78)) padding-box, linear-gradient(160deg, #F6D879 0%, #B98B2B 55%, #E3B94F 100%) border-box', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.12), 0 4px 14px rgba(0,0,0,.28)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, padding: '6px 4px', minWidth: 0 }}>
+          <div className="bs-r1" style={{ animation: 'bsIn .6s cubic-bezier(.16,1,.3,1) both, fxGold 3s ease-in-out .8s infinite', borderRadius: 17, border: '2.5px solid transparent', background: 'linear-gradient(160deg, rgba(112,88,36,.62), rgba(28,26,22,.78)) padding-box, linear-gradient(160deg, #F6D879 0%, #B98B2B 55%, #E3B94F 100%) border-box', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.12), 0 4px 14px rgba(0,0,0,.28)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, padding: '6px 4px', minWidth: 0 }}>
             {r1.clan
               ? <div style={{ height: 34, display: 'flex', alignItems: 'center', justifyContent: 'center', paddingLeft: 4 }}><ClanRibbon emblem={r1.clan.emblem} color={r1.clan.color} tag={r1.clan.tag} level={r1.clan.level} height={28} animate /></div>
               : <BoardAvatar row={r1} size={58} ring="#F2C14E" rank={1} crown />}
@@ -489,8 +522,8 @@ function Hero({ onGlow }: { onGlow?: (id: string) => void }) {
     <div style={{ padding: '12px 20px 4px' }}>
       {!ready && total === 0 && <div style={{ aspectRatio: '984 / 446', borderRadius: 20, background: 'linear-gradient(90deg,#2A2931 25%,#33323B 50%,#2A2931 75%)', backgroundSize: '200% 100%', animation: 'shimmer 1.5s infinite linear' }} />}
       <div ref={ref} onScroll={onScroll} onTouchStart={() => { lastTouch.current = Date.now(); }} className="no-scrollbar" style={{ position: 'relative', display: 'flex', gap: 12, overflowX: 'auto', scrollSnapType: 'x mandatory', borderRadius: 20 }}>
-        {boardSlides.map(({ t, rows }) => (
-          <BoardSlide key={t.id} theme={t} rows={rows} onOpen={() => router.push(t.href)} />
+        {boardSlides.map(({ t, rows }, i) => (
+          <BoardSlide key={t.id} theme={t} rows={rows} on={i === active} onOpen={() => router.push(t.href)} />
         ))}
       </div>
     </div>
@@ -848,8 +881,17 @@ export default function Home() {
         ::-webkit-scrollbar { display: none; }
         @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
         @keyframes bsTwk { 0%, 100% { opacity: .1; transform: scale(.55) rotate(0deg); } 50% { opacity: .95; transform: scale(1.2) rotate(20deg); } }
-        @keyframes bsIn { from { opacity: 0; transform: translateY(8px) scale(.94); } to { opacity: 1; transform: none; } }
-        .bs-in { animation: bsIn .42s cubic-bezier(.2,.8,.2,1) both; }
+        @keyframes bsIn { from { opacity: 0; transform: translate3d(0,14px,0) scale(.92); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+        .bs-in { animation: bsIn .6s cubic-bezier(.16,1,.3,1) both; }
+        @keyframes fxSweep { 0% { transform: translate3d(-140%,0,0) skewX(-18deg); } 55%, 100% { transform: translate3d(520%,0,0) skewX(-18deg); } }
+        @keyframes fxRise { 0% { transform: translate3d(0,0,0) scale(.5); opacity: 0; } 15% { opacity: .95; } 100% { transform: translate3d(var(--dx,0px),var(--rh,-150px),0) scale(1.05); opacity: 0; } }
+        @keyframes fxFall { 0% { transform: translate3d(0,-14px,0) rotate(0deg); opacity: 0; } 10% { opacity: 1; } 100% { transform: translate3d(var(--dx,0px),175px,0) rotate(540deg); opacity: 0; } }
+        @keyframes fxBeam { 0%, 100% { transform: rotate(-7deg); opacity: .55; } 50% { transform: rotate(7deg); opacity: 1; } }
+        @keyframes fxPulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+        @keyframes fxSpin { to { transform: rotate(360deg); } }
+        @keyframes fxGold { 0%, 100% { box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 4px 14px rgba(0,0,0,.28), 0 0 0 rgba(242,193,78,0); } 50% { box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 4px 14px rgba(0,0,0,.28), 0 0 18px rgba(242,193,78,.5); } }
+        .fx, .fx * { animation-play-state: var(--ps, running); }
+        @media (prefers-reduced-motion: reduce) { .fx *, .bs-r1 { animation: none !important; } }
         @media (prefers-reduced-motion: reduce) { .bs-glow { transition: none !important; } }
         @media (prefers-reduced-motion: reduce) { .bs-in, .bs-twk { animation: none !important; } }
       `}</style>
