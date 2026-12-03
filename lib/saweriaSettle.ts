@@ -1,5 +1,5 @@
 // Pencocokan donasi Saweria dengan pesanan pending (topupOrders / promoOrders / premiumOrders), lalu hadiah
-// ditambahkan otomatis dari server. Logikanya sama dengan tombol "Setujui" di Panel Developer (app/profile/page.tsx).
+// ditambahkan otomatis dari server. (Tab Bayar di Panel Developer sudah dihapus, jadi pencocokan ini hanya lewat server.)
 // Nominal unik (harga + 100..999) dipakai sebagai kunci pencocokan.
 import { PROMO_PACKS, PROMO_TTL, rewardText } from '@/lib/promoPacks';
 import { PREMIUM_PLANS } from '@/lib/premiumPlans';

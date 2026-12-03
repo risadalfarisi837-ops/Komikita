@@ -19,13 +19,10 @@ import PremiumName from '@/components/PremiumName';
 import { currentSeason, rankFor, fmt } from '@/lib/season';
 import { pushSeasonScore, ACTIVE_DAYS, getFirebase } from '@/lib/leaderboard';
 import { sendGifts, giftTitle, watchBalance, GiftType } from '@/lib/gifts';
-import { PREMIUM_PLANS } from '@/lib/premiumPlans';
 import GiftEffect from '@/components/GiftEffect';
 import GiftVisual from '@/components/GiftVisual';
 import { WALLPAPER_CATALOG } from '@/lib/wallpapers';
 import { EFFECT_CATALOG } from '@/lib/effects';
-import { PROMO_PACKS, packLocked, rewardText } from '@/lib/promoPacks';
-import type { PromoPackId } from '@/lib/promoPacks';
 import { sanitizeRods } from '@/lib/fishing';
 import { LevelPill } from '@/components/LevelPill';
 import ExpBar from '@/components/ExpBar';
@@ -184,7 +181,7 @@ const DEV_ITEMS = {
 } as const;
 type ItemCat = keyof typeof DEV_ITEMS;
 type DevUser = { uid: string; name: string; photo: string; level: number; koin: number; role: string };
-const DEV_ACTS = [['koin', 'Crystal'], ['gems', 'Gems'], ['poin', 'XP'], ['level', 'Level'], ['role', 'Role'], ['item', 'Item'], ['reset', 'Reset']] as const;
+const DEV_ACTS = [['koin', 'Crystal'], ['gems', 'Gems'], ['poin', 'XP'], ['level', 'Level'], ['premium', 'Premium'], ['role', 'Role'], ['item', 'Item'], ['reset', 'Reset']] as const;
 type DevAct = typeof DEV_ACTS[number][0];
 const DEV_MODES = [['add', 'Tambah'], ['sub', 'Kurangi'], ['set', 'Set jadi']] as const;
 type DevMode = typeof DEV_MODES[number][0];
@@ -196,8 +193,6 @@ type DevReset = typeof DEV_RESETS[number][0];
 type GType = 'koin' | 'level' | 'exp' | 'poin' | 'border' | 'wallpaper' | 'effect';
 const GIFT_TYPES: [GType, string][] = [['koin', 'Crystal'], ['poin', 'XP musim'], ['border', 'Border'], ['wallpaper', 'Wallpaper'], ['effect', 'Efek']];
 const GIFT_PRESETS: Record<GType, number[]> = { koin: [100, 500, 1000, 5000], level: [1, 3, 5, 10], exp: [100, 200, 1000, 5000], poin: [50, 100, 300, 700], border: [], wallpaper: [], effect: [] };
-// crystal = bonus Crystal yang diterima user saat pesanan disetujui
-const DEV_PLAN_DAYS: Record<string, { nama: string; days: number; crystal: number }> = { mingguan: { nama: 'Mingguan', days: 7, crystal: 150 }, bulanan: { nama: 'Bulanan', days: 30, crystal: 500 }, tahunan: { nama: 'Tahunan', days: 365, crystal: 6000 }, ...Object.fromEntries(PREMIUM_PLANS.map((p) => [p.id, { nama: p.nama, days: p.hari, crystal: p.crystal }])) };
 const GIFT_UNIT: Record<GType, string> = { koin: 'Crystal', level: 'Level', exp: 'EXP', poin: 'XP', border: 'Border', wallpaper: 'Wallpaper', effect: 'Efek' };
 const DEV_REASONS = ['Kompensasi', 'Server down', 'Hadiah event', 'Bonus spesial'];
 
@@ -205,8 +200,7 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
   open: boolean; onClose: () => void;
   uid: string; db: any; userData: any; onUpdate: (d: any) => void;
 }) {
-  const [tab, setTab]       = useState<'user'|'global'|'bayar'>('user');
-  const [orders, setOrders]     = useState<any[] | null>(null);
+  const [tab, setTab]       = useState<'user'|'global'>('user');
   const [saving, setSaving] = useState(false);
   const [gift, setGift]     = useState<{ title: string; sub?: string; visual?: React.ReactNode } | null>(null);
   const [toast, setToast]   = useState<{msg:string; type:'success'|'error'}|null>(null);
@@ -300,140 +294,6 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
     setSaving(false);
   };
 
-  // ── Pembayaran Premium manual ──
-  const loadOrders = async () => {
-    try {
-      const arr: any[] = [];
-      const snap = await db.ref('premiumOrders').orderByChild('status').equalTo('pending').get();
-      snap.forEach((c: any) => { arr.push({ id: String(c.key), kind: 'premium', ...(c.val() || {}) }); });
-      // pesanan Paket Promo di Toko mancing (aturan promoOrders harus sudah dipasang)
-      try {
-        const ps = await db.ref('promoOrders').orderByChild('status').equalTo('pending').get();
-        ps.forEach((c: any) => { arr.push({ id: String(c.key), kind: 'promo', ...(c.val() || {}) }); });
-      } catch (e: any) { showToast('Pesanan promo gagal dimuat: ' + e.message + ' (cek aturan promoOrders)', 'error'); }
-      // pesanan Top Up Gems/Crystal di Toko mancing (aturan topupOrders harus sudah dipasang)
-      try {
-        const ts = await db.ref('topupOrders').orderByChild('status').equalTo('pending').get();
-        ts.forEach((c: any) => { arr.push({ id: String(c.key), kind: 'topup', ...(c.val() || {}) }); });
-      } catch (e: any) { showToast('Pesanan top up gagal dimuat: ' + e.message + ' (cek aturan topupOrders)', 'error'); }
-      setOrders(arr.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)));
-    } catch (e: any) { showToast('Gagal memuat pesanan: ' + e.message + ' (cek aturan premiumOrders)', 'error'); setOrders([]); }
-  };
-  useEffect(() => { if (tab === 'bayar') loadOrders(); }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Paket Promo: hadiah (Permata, Crystal, joran, barang) langsung masuk ke akun user
-  const approvePromo = async (o: any) => {
-    const pack = PROMO_PACKS[o.pack as PromoPackId];
-    if (!pack) { showToast('Paket promo tidak dikenal.', 'error'); return; }
-    if (!await confirmDialog(`Setujui ${o.name} · ${pack.nama} · Rp ${Number(o.amount).toLocaleString('id-ID')}? Pastikan dana sudah masuk di DANA.`)) return;
-    setSaving(true);
-    try {
-      const u = (await db.ref('users/' + o.uid).get()).val() || {};
-      const now = Date.now();
-      const bought = Number(u.fishing?.promo?.[pack.id]) || 0;
-      if (packLocked(pack, bought) && !await confirmDialog('User ini sudah memakai batas beli paket ini. Tetap setujui dan beri hadiah lagi?')) { setSaving(false); return; }
-      const upd: Record<string, any> = {};
-      if (pack.gems) upd[`users/${o.uid}/gems`] = (Number(u.gems) || 0) + pack.gems;
-      if (pack.crystal) upd[`users/${o.uid}/koin`] = (Number(u.koin) || 0) + pack.crystal;
-      if (pack.rods?.length) {
-        const owned = sanitizeRods(u.fishing?.rods);
-        upd[`users/${o.uid}/fishing/rods`] = [...owned, ...pack.rods.filter((r) => !owned.includes(r))];
-      }
-      for (const [k, n] of Object.entries(pack.items || {})) upd[`users/${o.uid}/fishing/promoItems/${k}`] = (Number(u.fishing?.promoItems?.[k]) || 0) + n;
-      upd[`users/${o.uid}/fishing/promo/${pack.id}`] = now;
-      upd[`promoOrders/${o.id}/status`] = 'approved';
-      upd[`promoOrders/${o.id}/approvedAt`] = now;
-      const ikey = db.ref(`users/${o.uid}/inbox`).push().key;
-      upd[`users/${o.uid}/inbox/${ikey}`] = {
-        jenis: 'promo_ok', judul: `${pack.nama} diterima!`, waktu: now,
-        isi: `Pembayaran Rp ${Number(o.amount).toLocaleString('id-ID')} diterima. Hadiah ${rewardText(pack)} sudah masuk ke akunmu. Terima kasih sudah mendukung Komikita!`,
-      };
-      await db.ref().update(upd);
-      setOrders(prev => prev && prev.filter(x => x.id !== o.id));
-      showToast(`${pack.nama} untuk ${o.name} terkirim: ${rewardText(pack)}.`, 'success');
-    } catch (e: any) { showToast('Gagal: ' + e.message, 'error'); }
-    setSaving(false);
-  };
-
-  // Top Up Gems / Crystal dari Toko mancing: saldo langsung ditambah sebesar jumlah + bonus paket
-  const approveTopup = async (o: any) => {
-    const field = o.currency === 'gems' ? 'gems' : o.currency === 'crystal' ? 'koin' : '';
-    const gain = Number(o.gain) || 0;
-    const nama = o.currency === 'gems' ? 'Gems' : 'Crystal';
-    if (!field || gain <= 0) { showToast('Data top up tidak valid.', 'error'); return; }
-    if (!await confirmDialog(`Setujui ${o.name} · ${gain.toLocaleString('id-ID')} ${nama} · Rp ${Number(o.amount).toLocaleString('id-ID')}? Pastikan dana sudah masuk di DANA.`)) return;
-    setSaving(true);
-    try {
-      const u = (await db.ref('users/' + o.uid).get()).val() || {};
-      const now = Date.now();
-      const upd: Record<string, any> = {};
-      upd[`users/${o.uid}/${field}`] = (Number(u[field]) || 0) + gain;
-      upd[`topupOrders/${o.id}/status`] = 'approved';
-      upd[`topupOrders/${o.id}/approvedAt`] = now;
-      const ikey = db.ref(`users/${o.uid}/inbox`).push().key;
-      upd[`users/${o.uid}/inbox/${ikey}`] = {
-        jenis: 'promo_ok', judul: `Top up ${nama} diterima!`, waktu: now,
-        isi: `Pembayaran Rp ${Number(o.amount).toLocaleString('id-ID')} diterima. ${gain.toLocaleString('id-ID')} ${nama} sudah masuk ke akunmu. Terima kasih sudah mendukung Komikita!`,
-      };
-      await db.ref().update(upd);
-      setOrders(prev => prev && prev.filter(x => x.id !== o.id));
-      showToast(`Top up ${o.name} terkirim: ${gain.toLocaleString('id-ID')} ${nama}.`, 'success');
-    } catch (e: any) { showToast('Gagal: ' + e.message, 'error'); }
-    setSaving(false);
-  };
-
-  const approveOrder = async (o: any) => {
-    if (o.kind === 'promo') return approvePromo(o);
-    if (o.kind === 'topup') return approveTopup(o);
-    const plan = DEV_PLAN_DAYS[o.plan];
-    if (!plan) { showToast('Paket tidak dikenal.', 'error'); return; }
-    if (!await confirmDialog(`Setujui ${o.name} · Rp ${Number(o.amount).toLocaleString('id-ID')}? Pastikan dana sudah masuk di DANA.`)) return;
-    setSaving(true);
-    try {
-      const u = (await db.ref('users/' + o.uid).get()).val() || {};
-      const now = Date.now();
-      const from = ['Komikita Premium', 'Wibu Premium', 'Admin', 'Developer'].includes(u.role) && Number(u.premiumUntil) > now ? Number(u.premiumUntil) : now;
-      const until = from + plan.days * 86400000;
-      const upd: Record<string, any> = {};
-      upd[`users/${o.uid}/premiumUntil`] = until;
-      upd[`users/${o.uid}/premiumPlan`] = o.plan;
-      if (u.role !== 'Developer' && u.role !== 'Admin') upd[`users/${o.uid}/role`] = 'Komikita Premium';
-      upd[`users/${o.uid}/koin`] = (Number(u.koin) || 0) + plan.crystal;
-      upd[`premiumOrders/${o.id}/status`] = 'approved';
-      upd[`premiumOrders/${o.id}/approvedAt`] = now;
-      upd[`premiumOrders/${o.id}/until`] = until;
-      const ikey = db.ref(`users/${o.uid}/inbox`).push().key;
-      upd[`users/${o.uid}/inbox/${ikey}`] = {
-        jenis: 'premium_ok', judul: 'Premium aktif!', waktu: now,
-        isi: `Pembayaran Rp ${Number(o.amount).toLocaleString('id-ID')} diterima. Premium ${plan.nama} aktif sampai ${new Date(until).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}. Kamu juga dapat bonus ${plan.crystal.toLocaleString('id-ID')} Crystal. Terima kasih sudah mendukung Komikita!`,
-      };
-      await db.ref().update(upd);
-      setOrders(prev => prev && prev.filter(x => x.id !== o.id));
-      showToast(`Premium ${o.name} aktif sampai ${new Date(until).toLocaleDateString('id-ID')} (+${plan.crystal} Crystal).`, 'success');
-    } catch (e: any) { showToast('Gagal: ' + e.message, 'error'); }
-    setSaving(false);
-  };
-
-  const rejectOrder = async (o: any) => {
-    if (!await confirmDialog(`Tolak pesanan ${o.name}?`)) return;
-    setSaving(true);
-    try {
-      const now = Date.now();
-      const ikey = db.ref(`users/${o.uid}/inbox`).push().key;
-      await db.ref().update({
-        [`${o.kind === 'promo' ? 'promoOrders' : o.kind === 'topup' ? 'topupOrders' : 'premiumOrders'}/${o.id}/status`]: 'rejected',
-        [`${o.kind === 'promo' ? 'promoOrders' : o.kind === 'topup' ? 'topupOrders' : 'premiumOrders'}/${o.id}/rejectedAt`]: now,
-        [`users/${o.uid}/inbox/${ikey}`]: {
-          jenis: 'premium_no', judul: 'Pembayaran belum ditemukan', waktu: now,
-          isi: `Pesanan Rp ${Number(o.amount).toLocaleString('id-ID')} tidak kami temukan di mutasi. Kalau kamu sudah bayar, hubungi admin atau buat pesanan baru.`,
-        },
-      });
-      setOrders(prev => prev && prev.filter(x => x.id !== o.id));
-      showToast('Pesanan ditolak.', 'success');
-    } catch (e: any) { showToast('Gagal: ' + e.message, 'error'); }
-    setSaving(false);
-  };
-
   // Turunkan Premium yang masa aktifnya sudah habis (Premium manual tanpa batas waktu tidak disentuh)
   const sweepPremium = async () => {
     setSaving(true);
@@ -462,6 +322,33 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
       setGift({ title: 'Gift terkirim!', sub: g.itemName + ' untuk ' + target.name, visual: <GiftVisual type={g.type} itemKey={g.itemKey} /> });
     } catch (e: any) { showToast('Gagal: ' + e.message, 'error'); }
     setSaving(false);
+  };
+
+  // Premium: tambah / kurangi / set jumlah HARI (angka bebas). Tambah ditumpuk ke sisa masa aktif yang masih jalan.
+  const applyPremium = () => {
+    const n = parseInt(amount);
+    if (isNaN(n) || n < 0) { showToast('Isi jumlah hari yang benar.', 'error'); return; }
+    if (mode !== 'set' && n <= 0) { showToast('Isi angka lebih dari 0.', 'error'); return; }
+    const DAY = 86400000;
+    const okMsg = mode === 'add' ? `Premium +${n} hari.` : mode === 'sub' ? `Premium -${n} hari.` : n > 0 ? `Premium diset ${n} hari dari sekarang.` : 'Premium dimatikan.';
+    run((cur) => {
+      const now = Date.now();
+      const until0 = Number(cur.premiumUntil) || 0;
+      const aktif = until0 > now;
+      let until: number;
+      if (mode === 'add') until = (aktif ? until0 : now) + n * DAY;
+      else if (mode === 'sub') {
+        if (!aktif) throw new Error('User tidak punya sisa premium berbatas waktu. Pakai "Set jadi" kalau mau mengubahnya.');
+        until = until0 - n * DAY;
+      } else until = n > 0 ? now + n * DAY : 0;
+      const isPremRole = cur.role === 'Komikita Premium' || cur.role === 'Wibu Premium';
+      if (until > now) {
+        // Member otomatis naik jadi Komikita Premium; role lain (Streamer, Teman, Admin, Developer) tidak diubah
+        return cur.role === 'Member' || !cur.role || cur.role === 'Wibu Premium' ? { premiumUntil: until, role: 'Komikita Premium' } : { premiumUntil: until };
+      }
+      // masa aktif habis: Premium biasa turun jadi Member, role lain tetap
+      return isPremRole ? { premiumUntil: 0, role: 'Member' } : { premiumUntil: 0 };
+    }, okMsg);
   };
 
   const applyNumber = () => {
@@ -643,6 +530,10 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
   const ql = q.trim().replace('#', '').toLowerCase();
   const matches = (users || []).filter(u => !ql || u.name.toLowerCase().includes(ql) || u.uid.toLowerCase().startsWith(ql) || formatShortId((u as any).shortId, u.uid).replace('#', '').includes(ql.replace(/^#/, ''))).slice(0, 6);
   const numAct = act === 'koin' || act === 'poin' || act === 'gems' || act === 'level';
+  const modeAct = numAct || act === 'premium';
+  const premUntil = Number(tData?.premiumUntil) || 0;
+  const premSisa = premUntil > Date.now() ? Math.ceil((premUntil - Date.now()) / 86400000) : 0;
+  const premInfo = premSisa > 0 ? `Sisa premium: ${premSisa} hari (sampai ${new Date(premUntil).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })})` : (tData?.role === 'Komikita Premium' || tData?.role === 'Wibu Premium') && !premUntil ? 'Premium tanpa batas waktu' : 'Tidak ada premium aktif';
   const modeLabel = DEV_MODES.find(m => m[0] === mode)![1];
   // Pesan hadiah: hanya untuk aksi yang dikirim lewat notifikasi (Item, dan Crystal/XP mode Tambah)
   const showMsg = act === 'item' || (numAct && act !== 'gems' && act !== 'level' && mode === 'add');
@@ -665,7 +556,7 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
 
       {/* Tab */}
       <div style={{ display: 'flex', gap: 4, background: '#1F1E24', borderRadius: 14, padding: 4, marginBottom: 14 }}>
-        {([['user', 'User'], ['global', 'Semua'], ['bayar', 'Bayar']] as const).map(([k, l]) => (
+        {([['user', 'User'], ['global', 'Semua']] as const).map(([k, l]) => (
           <button key={k} onClick={() => setTab(k)} style={{ flex: 1, border: 0, borderRadius: 11, padding: '10px 0', fontSize: 14, fontWeight: 800, fontFamily: 'inherit', cursor: 'pointer', background: tab === k ? '#2A2931' : 'transparent', color: tab === k ? '#fff' : '#8F8D9B' }}>{l}</button>
         ))}
       </div>
@@ -725,7 +616,7 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
                   {DEV_ACTS.map(([k, l]) => <option key={k} value={k}>{k === 'poin' ? 'XP musim' : l}</option>)}
                 </select>
               </div>
-              {numAct && (
+              {modeAct && (
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <label style={LABEL}>Mode</label>
                   <select style={SEL} value={mode} onChange={e => setMode(e.target.value as DevMode)}>
@@ -759,6 +650,21 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
                   {tData?.adminLevel ? 'Lepas' : 'Jadikan Admin'}
                 </button>
               </div>
+            )}
+
+            {act === 'premium' && (
+              <>
+                <div style={{ fontSize: 13, fontWeight: 700, color: '#8F8D9B', lineHeight: 1.4 }}>{target ? premInfo : 'Pilih user dulu.'}</div>
+                <div style={{ display: 'flex', gap: 6, overflowX: 'auto', scrollbarWidth: 'none', margin: '0 -2px', padding: '0 2px' }}>
+                  {[1, 7, 14, 30, 90, 180, 365].map(n => (
+                    <button key={n} onClick={() => setAmount(String(n))} style={{ ...chip(amount === String(n)), flex: '0 0 auto', background: amount === String(n) ? '#0E8A6A' : '#16151A' }}>{n} hari</button>
+                  ))}
+                </div>
+                <input style={{ ...FIELD_BASE, backgroundColor: '#16151A' }} value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9]/g, ''))} type="number" inputMode="numeric" min={0} placeholder={mode === 'set' ? 'Jumlah hari dari sekarang (0 = matikan premium)' : 'Jumlah hari'} />
+                <button onClick={applyPremium} disabled={saving || !target} style={{ ...BTN, background: mode === 'sub' ? '#B91C1C' : '#0E8A6A', color: '#fff', opacity: saving || !target ? 0.5 : 1 }}>
+                  {saving ? 'Memproses...' : `${modeLabel} ${amount || '…'} hari Premium`}
+                </button>
+              </>
             )}
 
             {act === 'role' && (
@@ -804,41 +710,6 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
                 </button>
               </>
             )}
-          </div>
-        </div>
-      )}
-
-      {tab === 'bayar' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <label style={LABEL}>Pesanan menunggu{orders ? ` (${orders.length})` : ''}</label>
-            <button onClick={loadOrders} style={{ ...chip(false), padding: '6px 14px' }}>Muat ulang</button>
-          </div>
-          {orders === null && <div style={{ color: '#8F8D9B', fontWeight: 700, padding: 10 }}>Memuat...</div>}
-          {orders && orders.length === 0 && <div style={{ color: '#8F8D9B', fontWeight: 700, lineHeight: 1.4, padding: 10 }}>Belum ada pesanan. Pesanan muncul di sini saat user memilih paket Premium, Paket Promo, atau Top Up Gems/Crystal di Toko mancing.</div>}
-          {orders && orders.map(o => {
-            const kembar = orders.filter(x => x.amount === o.amount).length > 1;
-            const mnt = Math.max(0, Math.round((Date.now() - (o.createdAt || 0)) / 60000));
-            return (
-              <div key={o.id} style={{ background: '#1F1E24', borderRadius: 18, padding: 14 }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                  <div style={{ fontSize: 15, fontWeight: 800, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.name || 'User'}</div>
-                  {o.claimed && <span style={{ background: 'rgba(111,214,178,.15)', color: '#6FD6B2', fontSize: 11.5, fontWeight: 800, padding: '3px 10px', borderRadius: 99, whiteSpace: 'nowrap' }}>Sudah bayar ✓</span>}
-                </div>
-                <div style={{ fontSize: 25, fontWeight: 800, letterSpacing: -1, color: '#F5C84B', marginTop: 4 }}>Rp {Number(o.amount).toLocaleString('id-ID')}</div>
-                <div style={{ color: '#8F8D9B', fontSize: 13, fontWeight: 700, marginTop: 2 }}>{o.kind === 'promo' ? `Promo · ${PROMO_PACKS[o.pack as PromoPackId]?.nama || o.pack} → ${PROMO_PACKS[o.pack as PromoPackId] ? rewardText(PROMO_PACKS[o.pack as PromoPackId]) : '?'}` : o.kind === 'topup' ? `Top up ${o.currency === 'gems' ? 'Gems' : 'Crystal'} → ${(Number(o.gain) || 0).toLocaleString('id-ID')} ${o.currency === 'gems' ? 'Gems' : 'Crystal'}` : (DEV_PLAN_DAYS[o.plan]?.nama || o.plan)} · {mnt < 60 ? `${mnt} menit lalu` : `${Math.floor(mnt / 60)} jam lalu`}</div>
-                {kembar && <div style={{ color: '#FF7A7A', fontSize: 12.5, fontWeight: 800, marginTop: 6 }}>Ada pesanan lain dengan nominal sama. Cocokkan dengan nama pengirim di DANA.</div>}
-                <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-                  <button onClick={() => approveOrder(o)} disabled={saving} style={{ ...BTN, flex: 1, width: 'auto', background: '#0E8A6A', color: '#fff', opacity: saving ? 0.5 : 1 }}>Setujui</button>
-                  <button onClick={() => rejectOrder(o)} disabled={saving} style={{ ...BTN, flex: 1, width: 'auto', background: 'rgba(255,92,92,.12)', color: '#FF7A7A', opacity: saving ? 0.5 : 1 }}>Tolak</button>
-                </div>
-              </div>
-            );
-          })}
-          <div style={{ borderTop: '1px solid rgba(255,255,255,.08)', paddingTop: 14, marginTop: 6 }}>
-            <details><summary style={{ ...LABEL, cursor: 'pointer', margin: 0 }}>Perawatan Premium</summary><div style={{ marginTop: 10 }}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: '#8F8D9B', lineHeight: 1.4, marginBottom: 10 }}>Turunkan semua Premium yang masa aktifnya sudah habis jadi Member. Premium dari Panel Developer tanpa batas waktu tidak ikut diturunkan.</div>
-            <button onClick={sweepPremium} disabled={saving} style={{ ...BTN, background: '#1F1E24', color: '#fff', opacity: saving ? 0.5 : 1 }}>Turunkan Premium yang habis</button></div></details>
           </div>
         </div>
       )}
@@ -898,6 +769,11 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
             </div>
           )}
 
+          <div style={{ borderTop: '1px solid rgba(255,255,255,.08)', paddingTop: 14, marginTop: 6 }}>
+            <details><summary style={{ ...LABEL, cursor: 'pointer', margin: 0 }}>Perawatan Premium</summary><div style={{ marginTop: 10 }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: '#8F8D9B', lineHeight: 1.4, marginBottom: 10 }}>Turunkan semua Premium yang masa aktifnya sudah habis jadi Member. Premium dari Panel Developer tanpa batas waktu tidak ikut diturunkan.</div>
+            <button onClick={sweepPremium} disabled={saving} style={{ ...BTN, background: '#1F1E24', color: '#fff', opacity: saving ? 0.5 : 1 }}>Turunkan Premium yang habis</button></div></details>
+          </div>
           <div style={{ borderTop: '1px solid rgba(255,255,255,.08)', paddingTop: 14, marginTop: 6 }}>
             <details><summary style={{ ...LABEL, cursor: 'pointer', margin: 0 }}>Perawatan peringkat</summary><div style={{ marginTop: 10 }}>
             <div style={{ fontSize: 13, fontWeight: 700, color: '#8F8D9B', lineHeight: 1.4, marginBottom: 10 }}>Hapus akun yang tidak aktif lebih dari {ACTIVE_DAYS} hari dari peringkat musim ini.</div>
