@@ -20,9 +20,25 @@ async function get(url: string): Promise<string> {
     if (!/(^|\.)(komikcast|kiryuu)\./.test(host)) {
         throw new Error('Komik ini berasal dari sumber lama (MangaDex) dan sudah tidak tersedia. Hapus dari favorit/riwayat lalu cari ulang.');
     }
-    const res = await fetch(url, { headers: HEADERS, cache: 'no-store' });
-    if (!res.ok) throw new Error(`Gagal mengambil ${url} (${res.status})`);
-    return res.text();
+    let lastErr = '';
+    for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+            const res = await fetch(url, { headers: HEADERS, cache: 'no-store' });
+            if (res.ok) {
+                const text = await res.text();
+                // Halaman tantangan Cloudflare = bukan halaman asli, coba lagi
+                if (!/Just a moment|cf-chl|challenge-platform/i.test(text.slice(0, 4000)) || attempt === 2) return text;
+                lastErr = 'diblokir Cloudflare';
+            } else {
+                lastErr = `status ${res.status}`;
+                if (res.status === 404) break;
+            }
+        } catch (e: any) {
+            lastErr = e?.message || 'network error';
+        }
+        await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+    }
+    throw new Error(`Gagal mengambil ${url} (${lastErr})`);
 }
 
 const clean = (s?: string) => (s || '').replace(/\s+/g, ' ').trim();
@@ -294,9 +310,20 @@ function extractChapterImages($: cheerio.CheerioAPI, html: string) {
             push($i.attr('data-src') || $i.attr('data-lazy-src') || $i.attr('src'));
         });
     }
-    // 2) URL gambar yang tertanam di script / JSON
+    // 2) URL gambar yang tertanam di script / JSON (termasuk payload Next.js)
     if (!out.length) {
         for (const m of html.matchAll(IMG_URL)) push(m[0]);
+    }
+    // 3) CDN chapter komikcast kadang tanpa ekstensi / pakai path lain
+    if (!out.length) {
+        const CDN = /https?:\\?\/\\?\/[^\\"'\s<>)]*berkasdrive[^\\"'\s<>)]*/gi;
+        for (const m of html.matchAll(CDN)) push(m[0]);
+    }
+    // 4) JSON dengan array gambar: "images":[...] / "pages":[...]
+    if (!out.length) {
+        const flat = html.replace(/\\"/g, '"').replace(/\\\//g, '/');
+        const arr = flat.match(/"(?:images|pages|chapter_images|imgs)"\s*:\s*\[([^\]]+)\]/i);
+        if (arr) for (const m of arr[1].matchAll(/"((?:https?:)?\/\/[^"]+|\/[^"]+)"/g)) push(m[1]);
     }
     return out;
 }
@@ -314,7 +341,15 @@ export async function komikcastChapter(url: string) {
     const $ = cheerio.load(html);
     const images = extractChapterImages($, html);
     if (!images.length) {
-        throw new Error('Gambar chapter tidak ditemukan — halaman baca komikcast.info dirender JavaScript. Perlu cek endpoint gambar di Network tab.');
+        const diag = [
+            `html=${html.length}b`,
+            `img=${$('img').length}`,
+            `script=${$('script').length}`,
+            /Just a moment|cf-chl|challenge-platform/i.test(html) ? 'cloudflare=ya' : 'cloudflare=tidak',
+            `title=${clean($('title').text()).slice(0, 40)}`,
+        ].join(', ');
+        console.error('[komikcast chapter kosong]', url, diag);
+        throw new Error(`Gambar chapter tidak ditemukan (${diag})`);
     }
 
     const mangaTitle = detail?.title || clean($('h1').first().text());
