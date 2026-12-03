@@ -1,5 +1,6 @@
 'use client';
 
+import ComicToast from '@/components/ComicToast';
 import { confirmDialog } from '@/components/Dialog';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent as RPointerEvent, ReactNode } from 'react';
@@ -1153,7 +1154,7 @@ export default function FishingGame(props: Props) {
           {WEATHER[weather].icon} {WEATHER[weather].label}{WEATHER[weather].mutation ? ' · mutasi ' + MUTATIONS[WEATHER[weather].mutation!].label + ' aktif' : ''}
         </div>
       )}
-      {toast && <div style={{ position: 'absolute', left: '50%', top: hx(112), transform: 'translateX(-50%)', zIndex: 20, background: 'rgba(15,23,42,0.92)', borderRadius: 99, padding: `${hx(7)}px ${hx(16)}px`, fontSize: hx(14), fontWeight: 600, pointerEvents: 'none' }}>{toast}</div>}
+      {toast && <ComicToast msg={toast} pos="abs-top" offset={hx(112)} z={20} size={hx(14)} />}
 
       {/* joystick */}
       {!fishing && <div

@@ -1,5 +1,6 @@
 'use client';
 
+import ComicToast from '@/components/ComicToast';
 import { confirmDialog } from '@/components/Dialog';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -264,7 +265,7 @@ export default function TemanPage() {
       </div>
 
       {search && me && <SearchSheet me={me.uid} db={dbRef.current} onClose={() => setSearch(false)} say={say} />}
-      {toast && <div style={{ position: 'fixed', left: '50%', bottom: 90, transform: 'translateX(-50%)', background: '#2A2931', color: '#fff', padding: '8px 16px', borderRadius: 99, fontSize: 13, fontWeight: 800, zIndex: 340, maxWidth: '86%', textAlign: 'center' }}>{toast}</div>}
+      {toast && <ComicToast msg={toast} offset={90} z={340} />}
     </div>
   );
 }

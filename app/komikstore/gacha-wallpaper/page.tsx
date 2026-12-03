@@ -1,4 +1,5 @@
 'use client';
+import ComicToast from '@/components/ComicToast';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowRight, ArrowUp, CalendarCheck, Check, Coins, Eye, EyeOff, Fish, Info, Lock, ShoppingBag, Target } from 'lucide-react';
@@ -645,7 +646,7 @@ export default function GachaWallpaperPage() {
         </div>
       )}
 
-      {toast && <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[60] rounded-full bg-slate-900/90 px-4 py-2 text-sm font-bold">{toast}</div>}
+      {toast && <ComicToast msg={toast} offset={32} z={60} />}
     </div>
   );
 }

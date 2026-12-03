@@ -1,5 +1,6 @@
 'use client';
 
+import ComicToast from '@/components/ComicToast';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getFirebase } from '@/lib/leaderboard';
@@ -440,7 +441,7 @@ export default function ChatGlobalPage() {
         />
       )}
 
-      {toast && <div style={{ position: 'fixed', left: '50%', bottom: 120, transform: 'translateX(-50%)', background: '#2A2931', color: '#fff', padding: '8px 16px', borderRadius: 99, fontSize: 13, fontWeight: 800, zIndex: 330, maxWidth: '86%', textAlign: 'center' }}>{toast}</div>}
+      {toast && <ComicToast msg={toast} offset={120} z={330} />}
     </div>
   );
 }

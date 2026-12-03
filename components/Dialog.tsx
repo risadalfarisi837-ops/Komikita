@@ -1,5 +1,5 @@
 'use client';
-// Dialog konfirmasi/pemberitahuan bergaya Komikita, pengganti popup bawaan browser ("komikita...vercel.app menyatakan").
+// Dialog konfirmasi/pemberitahuan bergaya PANEL KOMIK, pengganti popup bawaan browser ("komikita...vercel.app menyatakan").
 // Pakai: const ok = await confirmDialog({ title, message, okText, danger }); await alertDialog('pesan');
 // <DialogHost /> dipasang sekali di layout, sekaligus menggantikan window.alert supaya semua alert() lama ikut tampil cantik.
 import { useEffect, useState } from 'react';
@@ -22,8 +22,38 @@ export function alertDialog(o: string | Opts): Promise<void> {
   return new Promise((resolve) => enqueue({ kind: 'alert', title: 'Info', okText: 'Oke', ...opts, resolve: () => resolve() }));
 }
 
-const CORAL = '#FF6B6B';
-const RED = '#E5484D';
+const INK = '#111';
+const YELLOW = '#FFD43B';
+const RED = '#FF4D4D';
+const BANGERS = '"Bangers","Impact","Arial Narrow",sans-serif';
+const COMIC = '"Comic Neue","Comic Sans MS","Chalkboard SE",system-ui,sans-serif';
+const STROKE = `-1.5px -1.5px 0 ${INK},1.5px -1.5px 0 ${INK},-1.5px 1.5px 0 ${INK},1.5px 1.5px 0 ${INK}`;
+
+const CSS = `
+@keyframes kdFade{from{opacity:0}to{opacity:1}}
+@keyframes kdPop{0%{opacity:0;transform:scale(.55) rotate(-5deg)}60%{opacity:1;transform:scale(1.05) rotate(.8deg)}100%{opacity:1;transform:scale(1) rotate(-1deg)}}
+@keyframes kdBurst{0%{transform:scale(0) rotate(-40deg)}70%{transform:scale(1.2) rotate(8deg)}100%{transform:scale(1) rotate(-8deg)}}
+.kd-btn{transition:transform .08s ease, box-shadow .08s ease}
+.kd-btn:active{transform:translateY(4px);box-shadow:0 0 0 ${INK} !important}
+`;
+
+// bintang "ledakan" komik untuk ikon di pojok panel
+function Burst({ fill, mark }: { fill: string; mark: string }) {
+  const pts = Array.from({ length: 24 }, (_, i) => {
+    const a = (Math.PI * 2 * i) / 24 - Math.PI / 2;
+    const r = i % 2 === 0 ? 33 : 22;
+    return `${(36 + r * Math.cos(a)).toFixed(1)},${(36 + r * Math.sin(a)).toFixed(1)}`;
+  }).join(' ');
+  return (
+    <svg width="68" height="68" viewBox="0 0 72 72" aria-hidden style={{ position: 'absolute', top: -30, left: -16, animation: 'kdBurst .45s cubic-bezier(.2,.9,.3,1.3) .08s both', filter: `drop-shadow(3px 3px 0 ${INK})` }}>
+      <polygon points={pts} fill={fill} stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />
+      <text x="36" y="49" textAnchor="middle" fontFamily={BANGERS} fontSize="40" fill={INK}>{mark}</text>
+    </svg>
+  );
+}
+
+// tebak jenis pesan alert: gagal/peringatan tampil merah, selain itu kuning
+const looksBad = (t: string) => /gagal|error|tidak|belum|nggak|ditolak|salah|penuh|maksimal|habis|cukup|harus|wajib|kosong|pilih file|isi /i.test(t);
 
 export function DialogHost() {
   const [queue, setQueue] = useState<Item[]>([]);
@@ -53,32 +83,46 @@ export function DialogHost() {
 
   if (!cur) return null;
   const isConfirm = cur.kind === 'confirm';
-  const accent = cur.danger ? RED : CORAL;
+  const bad = !isConfirm && looksBad(`${cur.message || ''}`);
+  const accent = cur.danger || bad ? RED : YELLOW;
+  const mark = isConfirm ? '?' : '!';
+  const title = !isConfirm && bad && cur.title === 'Info' ? 'Waduh!' : cur.title;
+  const okOnRed = accent === RED;
   return (
     <div
       role="dialog" aria-modal="true"
       onClick={() => close(!isConfirm)}
-      style={{ position: 'fixed', inset: 0, zIndex: 2147483000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, background: 'rgba(8,8,12,.66)', backdropFilter: 'blur(3px)', animation: 'kdFade .16s ease-out' }}
+      style={{
+        position: 'fixed', inset: 0, zIndex: 2147483000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24,
+        background: 'rgba(6,6,10,.78)', backgroundImage: 'radial-gradient(rgba(255,255,255,.09) 1.3px, transparent 1.7px)', backgroundSize: '9px 9px',
+        animation: 'kdFade .14s ease-out',
+      }}
     >
-      <style>{`@keyframes kdFade{from{opacity:0}to{opacity:1}}@keyframes kdPop{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}`}</style>
+      <style>{CSS}</style>
       <div
         onClick={(e) => e.stopPropagation()}
-        style={{ width: '100%', maxWidth: 340, background: '#26252C', border: '1px solid rgba(255,255,255,.07)', borderRadius: 26, padding: '24px 22px 18px', boxShadow: '0 24px 60px rgba(0,0,0,.55)', animation: 'kdPop .2s cubic-bezier(.2,.9,.3,1.2)', color: '#fff', fontFamily: 'inherit' }}
+        style={{
+          position: 'relative', width: '100%', maxWidth: 340, boxSizing: 'border-box',
+          background: '#FFF8E1', color: INK, border: `4px solid ${INK}`, borderRadius: 10,
+          boxShadow: `8px 8px 0 ${accent}, 8px 8px 0 3px ${INK}`,
+          padding: '30px 20px 18px', animation: 'kdPop .3s cubic-bezier(.2,.9,.3,1.2) both', transform: 'rotate(-1deg)',
+          fontFamily: COMIC, overflow: 'visible',
+        }}
       >
-        <div style={{ width: 46, height: 46, borderRadius: 15, background: `${accent}22`, color: accent, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}>
-          {isConfirm
-            ? (cur.danger
-                ? <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6" /></svg>
-                : <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></svg>)
-            : <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16.5v.01" /></svg>}
-        </div>
-        {cur.title && <h3 style={{ margin: 0, fontSize: 19, fontWeight: 800, letterSpacing: -0.4, lineHeight: 1.25 }}>{cur.title}</h3>}
-        {cur.message && <p style={{ margin: '8px 0 0', fontSize: 14.5, lineHeight: 1.5, fontWeight: 500, color: 'rgba(255,255,255,.62)', whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{cur.message}</p>}
-        <div style={{ display: 'flex', gap: 10, marginTop: 22 }}>
+        {/* halftone pojok kanan atas */}
+        <div aria-hidden style={{ position: 'absolute', top: 0, right: 0, width: 140, height: 110, pointerEvents: 'none', backgroundImage: 'radial-gradient(rgba(0,0,0,.16) 1.6px, transparent 2.1px)', backgroundSize: '9px 9px', WebkitMaskImage: 'linear-gradient(225deg,#000,transparent 70%)', maskImage: 'linear-gradient(225deg,#000,transparent 70%)' }} />
+        <Burst fill={accent} mark={mark} />
+        {title && (
+          <h3 style={{ position: 'relative', margin: '0 0 0 40px', fontFamily: BANGERS, fontWeight: 400, fontSize: 28, letterSpacing: 1.2, lineHeight: 1.05, textTransform: 'uppercase', textShadow: `2px 2px 0 ${accent}` }}>{title}</h3>
+        )}
+        {cur.message && (
+          <p style={{ position: 'relative', margin: title ? '12px 0 0' : '4px 0 0', fontSize: 15.5, lineHeight: 1.4, fontWeight: 700, color: '#2B2B2B', whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{cur.message}</p>
+        )}
+        <div style={{ position: 'relative', display: 'flex', gap: 12, marginTop: 22 }}>
           {isConfirm && (
-            <button onClick={() => close(false)} style={{ flex: 1, height: 46, borderRadius: 99, border: 0, background: '#34333C', color: '#fff', fontSize: 14.5, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>{cur.cancelText}</button>
+            <button className="kd-btn" onClick={() => close(false)} style={{ flex: 1, height: 48, borderRadius: 8, border: `3px solid ${INK}`, background: '#fff', color: INK, fontFamily: BANGERS, fontSize: 21, letterSpacing: 1.2, textTransform: 'uppercase', cursor: 'pointer', boxShadow: `0 4px 0 ${INK}` }}>{cur.cancelText}</button>
           )}
-          <button autoFocus onClick={() => close(true)} style={{ flex: 1, height: 46, borderRadius: 99, border: 0, background: accent, color: '#fff', fontSize: 14.5, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' }}>{cur.okText}</button>
+          <button autoFocus className="kd-btn" onClick={() => close(true)} style={{ flex: 1, height: 48, borderRadius: 8, border: `3px solid ${INK}`, background: accent, color: okOnRed ? '#fff' : INK, textShadow: okOnRed ? STROKE : 'none', fontFamily: BANGERS, fontSize: 21, letterSpacing: 1.2, textTransform: 'uppercase', cursor: 'pointer', boxShadow: `0 4px 0 ${INK}` }}>{cur.okText}</button>
         </div>
       </div>
     </div>

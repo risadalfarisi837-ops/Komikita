@@ -1,5 +1,6 @@
 'use client';
 
+import ComicToast from '@/components/ComicToast';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
@@ -386,11 +387,7 @@ export default function SettingsPage() {
           <button onClick={() => setAboutOpen(false)} style={{ ...dialogBtn, width: '100%', marginTop: 16, background: BG, color: '#fff' }}>Tutup</button>
         </Dialog>
 
-        {toast && (
-          <div role="status" style={{ position: 'fixed', left: 16, right: 16, bottom: 'calc(24px + env(safe-area-inset-bottom, 0px))', zIndex: 90, display: 'flex', justifyContent: 'center', pointerEvents: 'none' }}>
-            <div style={{ background: '#3A3B3F', color: '#fff', padding: '12px 18px', borderRadius: 999, fontSize: 14, fontWeight: 700, maxWidth: 400, textAlign: 'center', boxShadow: '0 8px 24px rgba(0,0,0,.4)' }}>{toast}</div>
-          </div>
-        )}
+        {toast && <ComicToast msg={toast} offset="calc(24px + env(safe-area-inset-bottom, 0px))" z={90} />}
       </div>
     </UnitCtx.Provider>
   );

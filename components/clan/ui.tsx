@@ -1,3 +1,4 @@
+import ComicToast from '@/components/ComicToast';
 import type { CSSProperties, ReactNode } from 'react';
 
 export const BLUE = '#2196f3';
@@ -30,7 +31,7 @@ export const Search = ({ s = 22, c = '#fff' }: { s?: number; c?: string }) => (
 export function Toast({ m }: { m: { t: string; k: number } | null }) {
   if (!m) return null;
   return (
-    <div key={m.k} style={{ position: 'fixed', left: '50%', top: 84, transform: 'translateX(-50%)', zIndex: 80, background: 'rgba(15,16,20,.94)', border: '1px solid rgba(255,255,255,.14)', color: '#fff', padding: '10px 16px', borderRadius: 999, fontSize: 14, fontWeight: 700, maxWidth: '88vw', textAlign: 'center', animation: 'clToast 2.6s ease forwards' }}>{m.t}</div>
+    <ComicToast key={m.k} msg={m.t} pos="top" offset={84} z={80} />
   );
 }
 

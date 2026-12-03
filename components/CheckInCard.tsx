@@ -1,5 +1,6 @@
 'use client';
 
+import ComicToast from '@/components/ComicToast';
 import { useEffect, useState } from 'react';
 import { getFirebase } from '@/lib/firebase-client';
 import { CHECKIN_REWARD } from '@/lib/missionDefs';
@@ -113,7 +114,7 @@ export default function CheckInCard() {
         })}
       </div>
 
-      {toast && <div style={{ position: 'absolute', left: 0, right: 0, bottom: 8, display: 'flex', justifyContent: 'center', pointerEvents: 'none' }}><span style={{ background: 'rgba(0,0,0,0.8)', padding: '6px 14px', borderRadius: 99, fontSize: 14, fontWeight: 800 }}>{toast}</span></div>}
+      {toast && <ComicToast msg={toast} pos="abs-bottom" offset={8} z={20} size={13} />}
     </div>
   );
 }

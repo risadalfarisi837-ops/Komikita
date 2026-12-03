@@ -1,5 +1,6 @@
 'use client';
 
+import ComicToast from '@/components/ComicToast';
 import { confirmDialog } from '@/components/Dialog';
 import { Suspense, useEffect, useState, useRef, useCallback } from 'react';
 import WallpaperBg from '@/components/WallpaperBg';
@@ -646,11 +647,7 @@ function MangaDetailContent() {
         </div>
       )}
 
-      {toast && (
-        <div className="fixed bottom-8 inset-x-0 z-[60] flex justify-center pointer-events-none">
-          <span className="px-5 py-3 rounded-full bg-black/80 text-white text-base font-bold">{toast}</span>
-        </div>
-      )}
+      {toast && <ComicToast msg={toast} offset={32} z={60} />}
     </div>
   );
 }

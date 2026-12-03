@@ -1,5 +1,6 @@
 'use client';
 
+import ComicToast from '@/components/ComicToast';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { getFirebase } from '@/lib/leaderboard';
@@ -248,7 +249,7 @@ function KomentarContent() {
         </div>
       )}
 
-      {toast && <div style={{ position: 'fixed', left: '50%', bottom: 100, transform: 'translateX(-50%)', background: '#2A2931', color: '#fff', padding: '10px 18px', borderRadius: 99, fontSize: 15, fontWeight: 800, zIndex: 330, maxWidth: '86%', textAlign: 'center' }}>{toast}</div>}
+      {toast && <ComicToast msg={toast} offset={100} z={330} />}
     </div>
   );
 }

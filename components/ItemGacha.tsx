@@ -1,4 +1,5 @@
 'use client';
+import ComicToast from '@/components/ComicToast';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Gem, Ticket, X } from 'lucide-react';
@@ -248,11 +249,7 @@ export default function ItemGacha({ kind }: { kind: 'border' | 'effect' }) {
         </div>
       )}
 
-      {toast && (
-        <div className="fixed bottom-10 inset-x-0 z-[60] flex justify-center pointer-events-none">
-          <span className="px-5 py-3 rounded-full bg-black/85 text-white text-base font-bold">{toast}</span>
-        </div>
-      )}
+      {toast && <ComicToast msg={toast} offset={40} z={60} />}
     </div>
   );
 }

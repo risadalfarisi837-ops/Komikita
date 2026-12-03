@@ -1,5 +1,6 @@
 'use client';
 
+import ComicToast from '@/components/ComicToast';
 import { confirmDialog } from '@/components/Dialog';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import Link from 'next/link';
@@ -548,11 +549,7 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
   return (
     <Sheet open={open} onClose={onClose} title="Panel Developer">
       <GiftEffect show={!!gift} title={gift?.title} sub={gift?.sub} visual={gift?.visual} onDone={() => setGift(null)} />
-      {toast && (
-        <div style={{ marginBottom: 12, padding: '10px 14px', borderRadius: 14, textAlign: 'center', fontSize: 14, fontWeight: 800, background: toast.type === 'success' ? 'rgba(14,138,106,.18)' : 'rgba(255,92,92,.12)', color: toast.type === 'success' ? '#3FD6A0' : '#FF7A7A' }}>
-          {toast.msg}
-        </div>
-      )}
+      {toast && <ComicToast pos="inline" msg={toast.msg} kind={toast.type} />}
 
       {/* Tab */}
       <div style={{ display: 'flex', gap: 4, background: '#1F1E24', borderRadius: 14, padding: 4, marginBottom: 14 }}>
@@ -865,9 +862,7 @@ function TemanPanel({ open, onClose, uid, db }: { open: boolean; onClose: () => 
   return (
     <Sheet open={open} onClose={onClose} title="Panel Teman">
       <GiftEffect show={!!gift} title={gift?.title} sub={gift?.sub} visual={gift?.visual} onDone={() => setGift(null)} />
-      {toast && (
-        <div style={{ marginBottom: 12, padding: '10px 14px', borderRadius: 14, textAlign: 'center', fontSize: 14, fontWeight: 800, background: toast.type === 'success' ? 'rgba(14,138,106,.18)' : 'rgba(255,92,92,.12)', color: toast.type === 'success' ? '#3DDBB0' : '#FF8A8A' }}>{toast.msg}</div>
-      )}
+      {toast && <ComicToast pos="inline" msg={toast.msg} kind={toast.type} />}
       <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
         <div style={{ flex: 1, background: '#1F1E24', borderRadius: 14, padding: '10px 12px' }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: '#8F8D9B' }}>Crystal</div>

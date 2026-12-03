@@ -1,5 +1,6 @@
 'use client';
 
+import ComicToast from '@/components/ComicToast';
 import { confirmDialog } from '@/components/Dialog';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -381,7 +382,7 @@ function UserContent() {
           );
         })}
       </div>
-      {toast && <div style={{ position: 'fixed', left: '50%', bottom: 40, transform: 'translateX(-50%)', background: '#2A2931', color: '#fff', padding: '8px 16px', borderRadius: 99, fontSize: 13, fontWeight: 800, zIndex: 330, maxWidth: '86%', textAlign: 'center' }}>{toast}</div>}
+      {toast && <ComicToast msg={toast} offset={40} z={330} />}
     </Wrap>
   );
 }
