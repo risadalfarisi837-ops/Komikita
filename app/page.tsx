@@ -221,7 +221,7 @@ const GLOW: Record<string, string> = {
   giveaway: 'rgba(182,92,255,.4)',
   reader: 'rgba(53,214,238,.28)',
   clan: 'rgba(214,214,214,.24)',
-  musik: 'rgba(250,36,60,.34)',
+  musik: 'rgba(255,107,107,.34)',
 };
 
 const BOARD_CACHE = 'komikita_boards_v9'; // v8: warna papan disamakan dgn halaman ranking + TTL pendek
@@ -480,25 +480,25 @@ function MusicSlide({ onOpen, on = true }: { onOpen: () => void; on?: boolean })
   const u = useU();
   const bars = [0.9, 1.3, 0.7, 1.5, 1.0, 1.4, 0.8, 1.2, 0.95];
   return (
-    <div role="button" onClick={onOpen} style={{ position: 'relative', flex: '0 0 100%', aspectRatio: '984 / 446', borderRadius: 20, overflow: 'hidden', scrollSnapAlign: 'start', cursor: 'pointer', border: '2.5px solid #FA5B7B', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 28px rgba(250,36,60,.25), 0 6px 22px rgba(250,36,60,.22)', background: 'radial-gradient(80% 130% at 0% 0%, #FA243C 0%, rgba(250,36,60,0) 62%), radial-gradient(75% 110% at 100% 100%, #7C5CFF 0%, rgba(124,92,255,0) 70%), linear-gradient(155deg, #5A1030 0%, #2A1250 55%, #140A2E 100%)' }}>
+    <div role="button" onClick={onOpen} style={{ position: 'relative', flex: '0 0 100%', aspectRatio: '984 / 446', borderRadius: 20, overflow: 'hidden', scrollSnapAlign: 'start', cursor: 'pointer', border: '2.5px solid #FF8E8E', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 28px rgba(255,107,107,.25), 0 6px 22px rgba(255,107,107,.22)', background: 'radial-gradient(80% 130% at 0% 0%, #FF6B6B 0%, rgba(255,107,107,0) 62%), radial-gradient(75% 110% at 100% 100%, #FF9F7A 0%, rgba(124,92,255,0) 70%), linear-gradient(155deg, #5A2A33 0%, #2E2D37 55%, #1B1A20 100%)' }}>
       <div aria-hidden style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: 'linear-gradient(115deg, rgba(255,255,255,.13) 0%, rgba(255,255,255,0) 34%, rgba(255,255,255,0) 70%, rgba(255,255,255,.05) 100%)' }} />
-      <Sparkles color="#FFB3C1" />
+      <Sparkles color="#FFD0C8" />
       <div aria-hidden className="fx" style={{ ['--ps' as string]: on ? 'running' : 'paused', position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none' } as React.CSSProperties}>
         <div style={{ position: 'absolute', top: '-10%', bottom: '-10%', left: 0, width: '26%', background: 'linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.2) 50%, rgba(255,255,255,0) 100%)', animation: 'fxSweep 5.4s ease-in-out infinite', willChange: 'transform' }} />
         {['♪', '♫', '♪', '♫', '♪'].map((n, i) => (
-          <span key={i} style={{ position: 'absolute', left: `${40 + i * 11}%`, bottom: '8%', fontSize: u(40 + (i % 3) * 8), color: i % 2 ? '#FFD0DA' : '#D9CCFF', textShadow: '0 0 10px rgba(255,255,255,.6)', animation: `mkNote ${3.6 + (i % 3) * 0.7}s ease-out ${i * 0.8}s infinite`, ['--dx' as string]: `${(i % 2 ? 1 : -1) * (10 + i * 6)}px`, willChange: 'transform, opacity' } as React.CSSProperties}>{n}</span>
+          <span key={i} style={{ position: 'absolute', left: `${40 + i * 11}%`, bottom: '8%', fontSize: u(40 + (i % 3) * 8), color: i % 2 ? '#FFE0DA' : '#FFD6D6', textShadow: '0 0 10px rgba(255,255,255,.6)', animation: `mkNote ${3.6 + (i % 3) * 0.7}s ease-out ${i * 0.8}s infinite`, ['--dx' as string]: `${(i % 2 ? 1 : -1) * (10 + i * 6)}px`, willChange: 'transform, opacity' } as React.CSSProperties}>{n}</span>
         ))}
-        <div style={{ position: 'absolute', left: u(36), top: u(84), width: u(330), height: u(330), borderRadius: '50%', boxShadow: '0 0 46px 6px rgba(250,36,60,.55), 0 14px 30px rgba(0,0,0,.5)' }}>
+        <div style={{ position: 'absolute', left: u(36), top: u(84), width: u(330), height: u(330), borderRadius: '50%', boxShadow: '0 0 46px 6px rgba(255,107,107,.55), 0 14px 30px rgba(0,0,0,.5)' }}>
           <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: 'repeating-radial-gradient(circle at 50% 50%, #0C0A12 0 3px, #1D1A26 3px 6px)', border: '3px solid #2B2736', animation: 'fxSpin 5s linear infinite', willChange: 'transform' }}>
             <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: 'conic-gradient(from 20deg, rgba(255,255,255,0) 0deg, rgba(255,255,255,.22) 28deg, rgba(255,255,255,0) 70deg, rgba(255,255,255,0) 180deg, rgba(255,255,255,.16) 208deg, rgba(255,255,255,0) 250deg)' }} />
-            <div style={{ position: 'absolute', left: '50%', top: '50%', width: '34%', height: '34%', transform: 'translate(-50%,-50%)', borderRadius: '50%', background: 'linear-gradient(135deg, #FA243C, #A78BFA)', display: 'grid', placeItems: 'center', boxShadow: 'inset 0 0 0 3px rgba(255,255,255,.25)' }}>
+            <div style={{ position: 'absolute', left: '50%', top: '50%', width: '34%', height: '34%', transform: 'translate(-50%,-50%)', borderRadius: '50%', background: 'linear-gradient(135deg, #FF6B6B, #FFB4A2)', display: 'grid', placeItems: 'center', boxShadow: 'inset 0 0 0 3px rgba(255,255,255,.25)' }}>
               <svg width="52%" height="52%" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
             </div>
           </div>
         </div>
         <div style={{ position: 'absolute', right: u(40), bottom: u(30), height: u(76), display: 'flex', alignItems: 'flex-end', gap: u(8) }}>
           {bars.map((h, i) => (
-            <span key={i} style={{ width: u(10), height: '100%', borderRadius: 99, background: 'linear-gradient(180deg, #A78BFA, #FA243C)', transformOrigin: 'bottom', animation: `mkEq ${h}s ease-in-out ${i * 0.09}s infinite`, willChange: 'transform' }} />
+            <span key={i} style={{ width: u(10), height: '100%', borderRadius: 99, background: 'linear-gradient(180deg, #FFB4A2, #FF6B6B)', transformOrigin: 'bottom', animation: `mkEq ${h}s ease-in-out ${i * 0.09}s infinite`, willChange: 'transform' }} />
           ))}
         </div>
       </div>
@@ -510,8 +510,8 @@ function MusicSlide({ onOpen, on = true }: { onOpen: () => void; on?: boolean })
       <div style={{ position: 'absolute', left: u(410), right: u(36), top: u(112) }}>
         <div style={{ fontSize: u(62), fontWeight: 800, lineHeight: 1.08, color: '#fff', textShadow: '0 2px 14px rgba(0,0,0,.4)' }}>Dengerin Musik</div>
         <div style={{ fontSize: u(32), fontWeight: 500, color: 'rgba(255,255,255,.8)', marginTop: u(8) }}>Putar lagu sambil baca komik</div>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: u(12), marginTop: u(26), height: u(76), padding: `0 ${u(34)}px`, borderRadius: 99, background: '#fff', color: '#2A0F3A', fontWeight: 800, fontSize: u(33), boxShadow: '0 6px 18px rgba(0,0,0,.35)' }}>
-          <svg width={u(30)} height={u(30)} viewBox="0 0 24 24" fill="#FA243C"><path d="M6 4l14 8-14 8z" /></svg>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: u(12), marginTop: u(26), height: u(76), padding: `0 ${u(34)}px`, borderRadius: 99, background: '#fff', color: '#2E2D37', fontWeight: 800, fontSize: u(33), boxShadow: '0 6px 18px rgba(0,0,0,.35)' }}>
+          <svg width={u(30)} height={u(30)} viewBox="0 0 24 24" fill="#FF6B6B"><path d="M6 4l14 8-14 8z" /></svg>
           Putar sekarang
         </div>
       </div>

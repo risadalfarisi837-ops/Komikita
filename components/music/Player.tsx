@@ -596,7 +596,7 @@ export function Player() {
             initial={{ y: 100, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 100, opacity: 0 }}
-            className={`fixed ${NAV_HIDDEN.some(h => pathname.startsWith(h)) ? 'bottom-[calc(16px+env(safe-area-inset-bottom))]' : 'bottom-[84px]'} left-4 right-4 max-w-[448px] mx-auto z-50 bg-[#1C1C1E]/95 backdrop-blur-md rounded-full flex items-center p-2 pr-4 cursor-pointer shadow-2xl border border-white/10`}
+            className={`fixed ${NAV_HIDDEN.some(h => pathname.startsWith(h)) ? 'bottom-[calc(16px+env(safe-area-inset-bottom))]' : 'bottom-[84px]'} left-4 right-4 max-w-[448px] mx-auto z-50 bg-[#2E2D37]/95 backdrop-blur-md rounded-full flex items-center p-2 pr-4 cursor-pointer shadow-2xl border border-white/10`}
             onClick={() => setExpanded(true)}
           >
             <AnimatePresence mode="wait">
@@ -613,7 +613,7 @@ export function Player() {
                   <svg className="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 100 100">
                     <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="4" />
                     <circle 
-                      cx="50" cy="50" r="46" fill="none" stroke="#A78BFA" strokeWidth="4" 
+                      cx="50" cy="50" r="46" fill="none" stroke="#FF6B6B" strokeWidth="4" 
                       strokeDasharray={`${2 * Math.PI * 46}`}
                       strokeDashoffset={`${2 * Math.PI * 46 * (1 - (duration > 0 ? progress / duration : 0))}`}
                       strokeLinecap="round"
@@ -655,7 +655,7 @@ export function Player() {
                 onClick={handleLike}
                 className="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center text-white hover:bg-white/10 transition-colors"
               >
-                <Heart className={`w-5 h-5 ${isLiked ? 'fill-[#FA243C] text-[#FA243C]' : ''}`} />
+                <Heart className={`w-5 h-5 ${isLiked ? 'fill-[#FF6B6B] text-[#FF6B6B]' : ''}`} />
               </button>
             </div>
           </motion.div>
@@ -673,8 +673,8 @@ export function Player() {
             className="fixed inset-0 z-[100] flex flex-col p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:pb-8"
             style={{
               background: dominantColor 
-                ? `radial-gradient(circle at 50% -20%, color-mix(in srgb, ${dominantColor} 80%, #0A0A0A) 0%, #0A0A0A 80%)`
-                : '#0A0A0A'
+                ? `radial-gradient(circle at 50% -20%, color-mix(in srgb, ${dominantColor} 80%, #1B1A20) 0%, #1B1A20 80%)`
+                : '#1B1A20'
             }}
           >
             {/* Header */}
@@ -821,7 +821,7 @@ export function Player() {
                       <button 
                         onClick={toggleShuffle}
                         disabled={isGuest}
-                        className={cn("transition", isShuffle ? "text-[#A78BFA]" : "text-white/80 hover:text-white", isGuest && "opacity-30 cursor-not-allowed")}
+                        className={cn("transition", isShuffle ? "text-[#FF6B6B]" : "text-white/80 hover:text-white", isGuest && "opacity-30 cursor-not-allowed")}
                       >
                         <Shuffle className="w-6 h-6" />
                       </button>
@@ -840,7 +840,7 @@ export function Player() {
                       </button>
                       <button 
                         onClick={toggleRepeat}
-                        className={cn("transition relative", repeatMode !== 'off' ? "text-[#A78BFA]" : "text-white/80 hover:text-white")}
+                        className={cn("transition relative", repeatMode !== 'off' ? "text-[#FF6B6B]" : "text-white/80 hover:text-white")}
                       >
                         {repeatMode === 'one' ? <Repeat1 className="w-6 h-6" /> : <Repeat className="w-6 h-6" />}
                       </button>
@@ -870,7 +870,7 @@ export function Player() {
                       </button>
                       <button
                         onClick={() => setShowSleepTimer(!showSleepTimer)}
-                        className={cn("transition flex flex-col items-center gap-1 relative", sleepTimer ? "text-[#A78BFA]" : "text-white/80 hover:text-white")}
+                        className={cn("transition flex flex-col items-center gap-1 relative", sleepTimer ? "text-[#FF6B6B]" : "text-white/80 hover:text-white")}
                       >
                         <Timer className="w-5 h-5" />
                         <span className="text-[10px] uppercase tracking-wider">
@@ -911,7 +911,7 @@ export function Player() {
                             initial={{ opacity: 0, y: 10, scale: 0.95 }}
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                            className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 bg-[#1C1C1E] border border-white/10 rounded-2xl p-3 shadow-2xl w-56 z-50"
+                            className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 bg-[#2E2D37] border border-white/10 rounded-2xl p-3 shadow-2xl w-56 z-50"
                           >
                             <p className="text-white/50 text-xs font-semibold uppercase tracking-wider mb-2 text-center">Sleep Timer</p>
                             <div className="space-y-1">
@@ -956,7 +956,7 @@ export function Player() {
 
       {/* PiP Overlay - Matches exactly the mini player design (Picture 1) */}
       {isPipMode && Capacitor.isNativePlatform() && (
-        <div className="fixed inset-0 z-[999999] bg-[#1A1A1A] overflow-hidden flex items-center justify-between w-screen h-screen px-10">
+        <div className="fixed inset-0 z-[999999] bg-[#212027] overflow-hidden flex items-center justify-between w-screen h-screen px-10">
           {currentTrack && (
             <>
               <img 
@@ -983,7 +983,7 @@ export function Player() {
       )}
 
       {/* Desktop Player (Spotify style) */}
-      <div className="hidden fixed bottom-0 left-0 right-0 h-[90px] bg-black border-t border-zinc-800 z-50 items-center justify-between px-4">
+      <div className="hidden fixed bottom-0 left-0 right-0 h-[90px] bg-black border-t border-white/10 z-50 items-center justify-between px-4">
         {/* Left: Track Info */}
         <div className="flex items-center w-[30%] min-w-[180px]">
           <div className="relative w-14 h-14 rounded-md overflow-hidden shrink-0 group">
@@ -999,15 +999,15 @@ export function Player() {
             <span className="text-white text-sm font-medium hover:underline cursor-pointer truncate">
               {currentTrack.name}
             </span>
-            <span className="text-zinc-400 text-xs hover:underline cursor-pointer truncate">
+            <span className="text-[#A9A7B8] text-xs hover:underline cursor-pointer truncate">
               {artistName}
             </span>
           </div>
           <button 
             onClick={() => setIsLiked(!isLiked)}
-            className="ml-4 text-zinc-400 hover:text-white transition-colors"
+            className="ml-4 text-[#A9A7B8] hover:text-white transition-colors"
           >
-            <Heart className={cn("w-4 h-4", isLiked ? "fill-green-500 text-green-500" : "")} />
+            <Heart className={cn("w-4 h-4", isLiked ? "fill-[#FF6B6B] text-[#FF6B6B]" : "")} />
           </button>
         </div>
 
@@ -1016,11 +1016,11 @@ export function Player() {
           <div className="flex items-center gap-4">
             <button 
               onClick={toggleShuffle}
-              className={cn("text-zinc-400 hover:text-white transition", isShuffle && "text-green-500 hover:text-green-400")}
+              className={cn("text-[#A9A7B8] hover:text-white transition", isShuffle && "text-[#FF6B6B] hover:text-[#FF8E8E]")}
             >
               <Shuffle className="w-4 h-4" />
             </button>
-            <button onClick={playPrev} className="text-zinc-400 hover:text-white transition">
+            <button onClick={playPrev} className="text-[#A9A7B8] hover:text-white transition">
               <SkipBack className="w-5 h-5 fill-current" />
             </button>
             <button
@@ -1029,17 +1029,17 @@ export function Player() {
             >
               {isPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
             </button>
-            <button onClick={playNext} className="text-zinc-400 hover:text-white transition">
+            <button onClick={playNext} className="text-[#A9A7B8] hover:text-white transition">
               <SkipForward className="w-5 h-5 fill-current" />
             </button>
             <button 
               onClick={toggleRepeat}
-              className={cn("text-zinc-400 hover:text-white transition relative", repeatMode !== 'off' && "text-green-500 hover:text-green-400")}
+              className={cn("text-[#A9A7B8] hover:text-white transition relative", repeatMode !== 'off' && "text-[#FF6B6B] hover:text-[#FF8E8E]")}
             >
               {repeatMode === 'one' ? <Repeat1 className="w-4 h-4" /> : <Repeat className="w-4 h-4" />}
             </button>
           </div>
-          <div className="flex items-center w-full gap-2 text-[11px] text-zinc-400 font-medium">
+          <div className="flex items-center w-full gap-2 text-[11px] text-[#A9A7B8] font-medium">
             <span>{Math.floor(progress / 60)}:{(Math.floor(progress) % 60).toString().padStart(2, '0')}</span>
             <input 
               type="range" 
@@ -1047,7 +1047,7 @@ export function Player() {
               max={duration || 100} 
               value={progress} 
               onChange={handleSeek}
-              className="w-full h-1 bg-zinc-600 rounded-full appearance-none [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:rounded-full cursor-pointer hover:[&::-webkit-slider-thumb]:block group-hover:bg-green-500"
+              className="w-full h-1 bg-white/20 rounded-full appearance-none [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:rounded-full cursor-pointer hover:[&::-webkit-slider-thumb]:block group-hover:bg-[#FF6B6B]"
             />
             <span>{Math.floor(duration / 60)}:{(Math.floor(duration) % 60).toString().padStart(2, '0')}</span>
           </div>
@@ -1063,7 +1063,7 @@ export function Player() {
                 /* lirik belum ada di Komikita */
               }
             }}
-            className={`transition ${pathname === '/lyrics' ? 'text-green-500 hover:text-green-400' : 'text-zinc-400 hover:text-white'}`}
+            className={`transition ${pathname === '/lyrics' ? 'text-[#FF6B6B] hover:text-[#FF8E8E]' : 'text-[#A9A7B8] hover:text-white'}`}
             title="Lirik"
           >
             <Mic2 className="w-4 h-4" />
@@ -1078,7 +1078,7 @@ export function Player() {
                 setRightSidebarMode('info');
               }
             }}
-            className={`transition ${isRightSidebarOpen && rightSidebarMode === 'info' ? 'text-green-500 hover:text-green-400' : 'text-zinc-400 hover:text-white'}`}
+            className={`transition ${isRightSidebarOpen && rightSidebarMode === 'info' ? 'text-[#FF6B6B] hover:text-[#FF8E8E]' : 'text-[#A9A7B8] hover:text-white'}`}
             title="Now Playing View"
           >
             <PanelRight className="w-4 h-4" />
@@ -1093,21 +1093,21 @@ export function Player() {
                 setRightSidebarMode('queue');
               }
             }}
-            className={`transition ${isRightSidebarOpen && rightSidebarMode === 'queue' ? 'text-green-500 hover:text-green-400' : 'text-zinc-400 hover:text-white'}`}
+            className={`transition ${isRightSidebarOpen && rightSidebarMode === 'queue' ? 'text-[#FF6B6B] hover:text-[#FF8E8E]' : 'text-[#A9A7B8] hover:text-white'}`}
             title="Antrean"
           >
             <ListMusic className="w-4 h-4" />
           </button>
 
           <div className="flex items-center gap-2 w-24 group mr-2">
-            <Volume2 className="w-4 h-4 text-zinc-400 shrink-0" />
+            <Volume2 className="w-4 h-4 text-[#A9A7B8] shrink-0" />
             <input 
               type="range" 
               min={0} 
               max={100} 
               value={volume} 
               onChange={(e) => setVolume(Number(e.target.value))}
-              className="w-full h-1 bg-zinc-600 rounded-full appearance-none [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:rounded-full cursor-pointer group-hover:[&::-webkit-slider-thumb]:block"
+              className="w-full h-1 bg-white/20 rounded-full appearance-none [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:rounded-full cursor-pointer group-hover:[&::-webkit-slider-thumb]:block"
             />
           </div>
 
@@ -1124,7 +1124,7 @@ export function Player() {
                 alert('PiP tidak didukung di browser ini');
               }
             }}
-            className="text-zinc-400 hover:text-white transition"
+            className="text-[#A9A7B8] hover:text-white transition"
             title="Mini Player"
           >
             <PictureInPicture2 className="w-4 h-4" />
@@ -1142,7 +1142,7 @@ export function Player() {
                 alert('Fullscreen tidak didukung di browser ini');
               }
             }}
-            className="text-zinc-400 hover:text-white transition"
+            className="text-[#A9A7B8] hover:text-white transition"
             title="Layar Penuh"
           >
             <Maximize2 className="w-4 h-4" />

@@ -41,10 +41,10 @@ export default function MusikPage() {
   const tabs: { id: Tab; label: string }[] = [{ id: 'cari', label: 'Cari' }, { id: 'suka', label: 'Disukai' }, { id: 'riwayat', label: 'Riwayat' }];
 
   return (
-    <div className="min-h-screen bg-[#0A0A0A] text-white pb-36">
+    <div className="min-h-screen bg-[#1B1A20] text-white pb-36">
       {/* Menu bawah Komikita disembunyikan di halaman musik (cadangan, selain aturan di BottomNav) */}
       <style>{`nav { display: none !important; }`}</style>
-      <div className="sticky top-0 z-30 bg-gradient-to-b from-[#0A0A0A] via-[#0A0A0A]/95 to-transparent backdrop-blur-xl px-4 pt-4 pb-2">
+      <div className="sticky top-0 z-30 bg-gradient-to-b from-[#1B1A20] via-[#1B1A20]/95 to-transparent backdrop-blur-xl px-4 pt-4 pb-2">
         <div className="flex items-center gap-3 mb-3">
           <button onClick={() => router.back()} className="w-10 h-10 -ml-2 flex items-center justify-center rounded-full hover:bg-white/10"><ArrowLeft className="w-6 h-6" /></button>
           <h1 className="text-xl font-bold">Musik</h1>
@@ -52,7 +52,7 @@ export default function MusikPage() {
         <form onSubmit={(e) => { e.preventDefault(); search(q); }} className="relative">
           <SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/40" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari lagu atau artis…" enterKeyHint="search"
-            className="w-full bg-[#2A2A2A] text-white rounded-full py-2.5 pl-11 pr-10 focus:outline-none focus:ring-1 focus:ring-white/30 border border-white/5" />
+            className="w-full bg-[#2E2D37] text-white rounded-full py-2.5 pl-11 pr-10 focus:outline-none focus:ring-1 focus:ring-white/30 border border-white/5" />
           {q && <button type="button" onClick={() => setQ('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50"><X className="w-5 h-5" /></button>}
         </form>
         <div className="flex gap-2 mt-3 overflow-x-auto no-scrollbar">
@@ -65,7 +65,7 @@ export default function MusikPage() {
         </div>
         {tab === 'cari' && (
           <div className="flex gap-2 mt-2 overflow-x-auto no-scrollbar">
-            {MOODS.map(m => <button key={m} onClick={() => { setQ(m); search(m); }} className="whitespace-nowrap px-3 py-1.5 rounded-lg text-xs bg-[#1C1C1E] border border-white/5 text-white/80">{m}</button>)}
+            {MOODS.map(m => <button key={m} onClick={() => { setQ(m); search(m); }} className="whitespace-nowrap px-3 py-1.5 rounded-lg text-xs bg-[#2E2D37] border border-white/5 text-white/80">{m}</button>)}
           </div>
         )}
       </div>
