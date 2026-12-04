@@ -354,6 +354,12 @@ export function Player() {
   // Tombol play/pause berdasarkan kondisi player YouTUBE yang sebenarnya, bukan cuma state di store.
   // Dulu: setelah lagu habis / autoplay diblokir, store masih "playing" (ikon pause) padahal sunyi,
   // jadi tombol harus dipencet 2x (pause dulu, baru play).
+  // Setelah refresh: lagu & posisi terakhir dipulihkan dalam keadaan jeda (browser melarang autoplay tanpa sentuhan).
+  const resumeRef = useRef<{ id: string; t: number } | null>(null);
+  useEffect(() => {
+    const st = usePlayerStore.getState();
+    if (st.currentTrack && !st.isPlaying && st.progress > 2) resumeRef.current = { id: st.currentTrack.videoId, t: st.progress };
+  }, []);
   const handleTogglePlay = useCallback(() => {
     const p = playerRef.current;
     let st = -1;
@@ -361,6 +367,9 @@ export function Player() {
     const audible = st === 1 || st === 3; // PLAYING / BUFFERING
     if (!audible) {
       if (st === 0 && p) { try { p.seekTo(0, true); } catch { /* abaikan */ } } // lagu sudah habis: ulang dari awal
+      const r = resumeRef.current;
+      resumeRef.current = null;
+      if (r && p && usePlayerStore.getState().currentTrack?.videoId === r.id) { try { p.seekTo(r.t, true); } catch { /* abaikan */ } }
       setPlaying(true);
       try { p?.playVideo?.(); } catch { /* abaikan */ }
     } else {
@@ -576,7 +585,7 @@ export function Player() {
               height: '1',
               width: '1',
               playerVars: {
-                autoplay: 1,
+                autoplay: isPlaying ? 1 : 0,
                 controls: 0,
                 playsinline: 1,
                 origin: typeof window !== 'undefined' ? window.location.origin : 'https://www.youtube.com',

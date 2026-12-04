@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
 
 export interface Track {
   videoId: string;
@@ -58,6 +58,27 @@ interface PlayerState {
   setSleepTimer: (minutes: number | null) => void;
   setActiveMenuTrack: (track: Track | null) => void;
 }
+
+
+// Simpan ke localStorage dengan jeda 2 detik (progress berubah tiap detik, jangan tulis terus-menerus).
+// Langsung ditulis saat tab disembunyikan / halaman ditutup / di-refresh.
+const lazyStorage = createJSONStorage(() => {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let pending: [string, string] | null = null;
+  const flush = () => {
+    if (timer) { clearTimeout(timer); timer = null; }
+    if (pending) { try { localStorage.setItem(pending[0], pending[1]); } catch { /* penuh/diblokir */ } pending = null; }
+  };
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+  }
+  return {
+    getItem: (n: string) => (typeof window === 'undefined' ? null : localStorage.getItem(n)),
+    setItem: (n: string, v: string) => { pending = [n, v]; if (!timer) timer = setTimeout(flush, 2000); },
+    removeItem: (n: string) => { try { localStorage.removeItem(n); } catch { /* abaikan */ } },
+  };
+});
 
 export const usePlayerStore = create<PlayerState>()(
   persist(
@@ -379,8 +400,15 @@ export const usePlayerStore = create<PlayerState>()(
         playCounts: state.playCounts,
         volume: state.volume,
         isShuffle: state.isShuffle,
-        repeatMode: state.repeatMode
+        repeatMode: state.repeatMode,
+        // lagu terakhir: setelah refresh mini player tetap muncul (dalam keadaan jeda)
+        currentTrack: state.currentTrack,
+        queue: state.queueIndex >= 100 ? (state.currentTrack ? [state.currentTrack] : []) : state.queue.slice(0, 100),
+        queueIndex: state.queueIndex >= 100 ? 0 : state.queueIndex,
+        playContext: state.playContext,
+        progress: state.progress,
       }),
+      storage: lazyStorage,
     }
   )
 );
