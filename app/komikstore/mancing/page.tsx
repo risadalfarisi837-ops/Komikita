@@ -309,13 +309,15 @@ export default function MancingPage() {
     if (!bagRef.current.some((b) => set.has(b.id))) return 0;
     try {
       const r = await callApi('/api/econ', { op: 'sell', ids });
-      if (r.status !== 'ok') { warn('Gagal menjual, coba lagi'); return 0; }
+      if (r.status !== 'ok') { warn(r.status === 'tidak' ? 'Ikan tidak ditemukan di tas server. Muat ulang game lalu coba lagi.' : 'Gagal menjual, coba lagi'); return 0; }
       const gone = new Set<string>(Array.isArray(r.removed) ? r.removed : []);
       setBag(bagRef.current.filter((b) => !gone.has(b.id)));
       if (typeof r.crystal === 'number') setCrystal(r.crystal);
+      if (!(Number(r.total) > 0) && Number(r.rejected) > 0) warn('Ikan ditolak server (data tidak valid atau joranmu kurang kuat), jadi tidak dibayar.');
       return Number(r.total) || 0;
-    } catch {
-      warn('Gagal menjual, coba lagi');
+    } catch (e: any) {
+      const m = String(e?.message || '');
+      warn(m && m !== 'gagal' && m !== 'login' ? 'Gagal menjual: ' + m : 'Gagal menjual, coba lagi');
       return 0;
     }
   }, [warn, callApi]);

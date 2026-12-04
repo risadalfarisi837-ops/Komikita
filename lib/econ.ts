@@ -88,6 +88,10 @@ async function opSell(db: Db, uid: string, body: any): Promise<Result> {
   let paid: BagItem[] = [];
   let rejected = 0;
   const res = await db.ref(`users/${uid}/fishing/bag`).transaction((cur: any) => {
+    // Panggilan pertama sering null (data tas belum ada di cache server). Mengembalikan undefined di sini membatalkan
+    // transaksi sebelum data asli sempat dibaca, jadi jual ikan selalu gagal. Kembalikan null supaya Firebase mengulang
+    // dengan isi tas yang sebenarnya.
+    if (cur === null || cur === undefined) return null;
     total = 0; removed = []; paid = []; rejected = 0;
     const keep: BagItem[] = [];
     for (const it of readBag(cur)) {
