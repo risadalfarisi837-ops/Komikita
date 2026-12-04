@@ -119,8 +119,8 @@ function Header({ onSearch }: { onSearch: () => void }) {
           ) : (
             <div
               role="button" tabIndex={0} aria-label="Lihat profil"
-              onClick={() => { if (me?.uid) window.location.assign('/user?uid=' + encodeURIComponent(me.uid)); else router.push('/profile'); }}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (me?.uid) window.location.assign('/user?uid=' + encodeURIComponent(me.uid)); else router.push('/profile'); } }}
+              onClick={() => { if (me?.uid) router.push('/user?uid=' + encodeURIComponent(me.uid)); else router.push('/profile'); }}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (me?.uid) router.push('/user?uid=' + encodeURIComponent(me.uid)); else router.push('/profile'); } }}
               style={{ position: 'relative', width: u(126), height: u(126), cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}
             >
               {me?.photo ? (
@@ -173,7 +173,7 @@ function Header({ onSearch }: { onSearch: () => void }) {
             </>
           )}
         </div>
-        <button onClick={() => { window.location.assign('/notifikasi'); }} aria-label="Notifikasi" style={{ position: 'relative', flex: '0 0 auto', width: u(126), height: u(126), borderRadius: '50%', background: '#3B3B3E', border: 0, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <button onClick={() => { router.push('/notifikasi'); }} aria-label="Notifikasi" style={{ position: 'relative', flex: '0 0 auto', width: u(126), height: u(126), borderRadius: '50%', background: '#3B3B3E', border: 0, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <svg width={u(56)} height={u(56)} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 01-3.4 0" /></svg>
           {hasGift && <span style={{ position: 'absolute', top: 12, right: 13, width: 9, height: 9, borderRadius: '50%', background: ACCENT }} />}
         </button>
