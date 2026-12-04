@@ -236,3 +236,10 @@ html[data-scrolling] *, html[data-scrolling] *::before, html[data-scrolling] *::
 /* HP hemat: matikan animasi yang paling berat */
 html[data-perf="low"] .gvc-rays, html[data-perf="low"] .gvc-shine, html[data-perf="low"] .gvc-btn-on::after, html[data-perf="low"] .gvc-edge { animation: none; }
 @media (prefers-reduced-motion: reduce) { .gvc-card, .gvc-edge, .gvc-float, .gvc-lid, .gvc-rays, .gvc-star, .gvc-shine, .gvc-glow, .gvc-btn-on, .gvc-btn-on::after { animation: none; } }
+
+/* ── Kartu ajakan notifikasi ── */
+@keyframes ppIn { from { opacity: 0; transform: translate(-50%, 16px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes ppRing { 0%, 55%, 100% { transform: rotate(0); } 62% { transform: rotate(16deg); } 70% { transform: rotate(-14deg); } 78% { transform: rotate(10deg); } 86% { transform: rotate(-6deg); } }
+.pp-card { animation: ppIn .35s ease-out both; }
+.pp-bell { transform-origin: 50% 8%; animation: ppRing 2.6s ease-in-out 0.6s infinite; }
+@media (prefers-reduced-motion: reduce) { .pp-card, .pp-bell { animation: none; } .pp-card { transform: translateX(-50%); } }

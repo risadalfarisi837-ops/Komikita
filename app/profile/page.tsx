@@ -947,6 +947,18 @@ function agoPost(ts: number) {
   return d === 1 ? 'kemarin' : `${d} hari lalu`;
 }
 
+// Minta server mengirim push ke semua perangkat yang menyalakan notifikasi (cron jadi cadangan kalau gagal).
+async function notifyAnnouncement(id: string | null) {
+  if (!id) return;
+  try {
+    const { auth } = await getFirebase();
+    const user = auth.currentUser;
+    if (!user) return;
+    const token = await user.getIdToken();
+    await fetch('/api/push/announce', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ id }) });
+  } catch { /* abaikan */ }
+}
+
 function Announcements({ uid, role }: { uid: string; role: string }) {
   const staff = role === 'Developer' || role === 'Admin';
   const [posts, setPosts] = useState<PostItem[] | null>(null);
@@ -1006,7 +1018,8 @@ function Announcements({ uid, role }: { uid: string; role: string }) {
       const data: Record<string, any> = { uid, isi: b.slice(0, 1000), waktu: Date.now() };
       if (t) data.judul = t.slice(0, 100);
       if (g) data.gambar = g;
-      await db.ref('pengumuman').push(data);
+      const posted = await db.ref('pengumuman').push(data);
+      notifyAnnouncement(posted.key);
       setJudul(''); setIsi(''); setGambar(''); setOpen(false);
       await load();
     } catch (e: any) { alert('Gagal mengirim: ' + (e?.message || 'izin ditolak. Pastikan aturan Firebase sudah diperbarui.')); }

@@ -10,6 +10,7 @@ import GiftWatcher from '@/components/GiftWatcher';
 import PresenceTracker from '@/components/PresenceTracker';
 import NoPageZoom from '@/components/NoPageZoom';
 import PushSync from '@/components/PushSync';
+import PushPrompt from '@/components/PushPrompt';
 import PerfInit from '@/components/PerfInit';
 import ScrollPause from '@/components/ScrollPause';
 import { LevelSheetHost } from '@/components/LevelPill';
@@ -63,6 +64,7 @@ export default function RootLayout({children}: {children: React.ReactNode}) {
           <BottomNav />
           <RegisterSW />
           <PushSync />
+          <PushPrompt />
           <GiftWatcher />
           <PresenceTracker />
           <NoPageZoom />

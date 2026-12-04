@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createHash } from 'crypto';
 import { adminDb, adminMessaging } from '@/lib/firebase-admin';
 import { getDetail } from '@/lib/komikIndo';
+import { pushAnnouncement } from '@/lib/pushAnnounce';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -90,6 +91,24 @@ export async function GET(req: Request) {
     if (newest !== lastNews) await newsRef.set(newest); // pertama kali hanya dicatat, jangan banjir notifikasi
   }
 
+  // 2b) Pengumuman Dev/Admin dari profil (`pengumuman`): biasanya sudah dikirim instan lewat /api/push/announce,
+  // ini cadangan kalau saat itu gagal. Yang sudah terkirim ditandai, jadi tidak dobel.
+  let annSent = 0;
+  try {
+    const annRef = db.ref('pushState/annAt');
+    const lastAnn = Number((await annRef.get()).val()) || 0;
+    const posts = ((await db.ref('pengumuman').limitToLast(20).get()).val() || {}) as Record<string, any>;
+    const list = Object.entries(posts).filter(([, x]) => x && Number(x.waktu) > 0).sort((a, b) => Number(b[1].waktu) - Number(a[1].waktu));
+    if (list.length) {
+      const newest = Number(list[0][1].waktu);
+      if (lastAnn && newest > lastAnn) {
+        const fresh = list.filter(([, x]) => Number(x.waktu) > lastAnn).slice(0, 3).reverse();
+        for (const [pid, x] of fresh) { const r = await pushAnnouncement(pid, x); annSent += r.sent; }
+      }
+      if (newest !== lastAnn) await annRef.set(newest); // pertama kali hanya dicatat
+    }
+  } catch { /* cadangan saja: jangan gagalkan cron */ }
+
   // 3) Kirim, lalu buang token yang sudah mati
   let sent = 0;
   const dead = new Set<string>();
@@ -115,5 +134,5 @@ export async function GET(req: Request) {
     await db.ref('pushTokens').update(rm);
   }
 
-  return NextResponse.json({ success: true, subscribers: subs.length, checked, failed, sent, removed: dead.size });
+  return NextResponse.json({ success: true, subscribers: subs.length, checked, failed, sent, announcementsSent: annSent, removed: dead.size });
 }
