@@ -562,13 +562,6 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
       <GiftEffect show={!!gift} title={gift?.title} sub={gift?.sub} visual={gift?.visual} onDone={() => setGift(null)} />
       {toast && <ComicToast pos="inline" msg={toast.msg} kind={toast.type} />}
 
-      {/* Tab */}
-      <div style={{ display: 'flex', gap: 4, background: '#1F1E24', border: '1px solid rgba(255,255,255,.06)', borderRadius: 16, padding: 4, marginBottom: 16 }}>
-        {([['user', 'Per User'], ['global', 'Semua User']] as const).map(([k, l]) => (
-          <button key={k} onClick={() => setTab(k)} style={{ flex: 1, border: 0, borderRadius: 12, padding: '11px 0', fontSize: 14, fontWeight: 800, fontFamily: 'inherit', cursor: 'pointer', transition: 'background .2s', background: tab === k ? ACCENT : 'transparent', color: tab === k ? '#fff' : '#A9A7B8' }}>{l}</button>
-        ))}
-      </div>
-
       {tab === 'user' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           {/* 1. Pilih user */}
@@ -725,61 +718,7 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
         </div>
       )}
 
-      {tab === 'global' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', background: 'rgba(242,193,78,.08)', border: '1px solid rgba(242,193,78,.25)', borderRadius: 16, padding: '12px 14px', fontSize: 13, fontWeight: 700, color: '#E5C46A', lineHeight: 1.45 }}><span>⚠️</span><span>Hadiah ini dikirim ke semua user sekaligus dan tidak bisa dibatalkan.</span></div>
-          <div>
-            <label style={LABEL}>Jenis hadiah</label>
-            <div style={ROW}>
-              {GIFT_TYPES.map(([k, l]) => <button key={k} onClick={() => { setGType(k); setGVal(''); setGItemKey(''); setConfirmGlobal(false); }} style={chip(gType === k)}>{l}</button>)}
-            </div>
-          </div>
-          {isItemGift ? (
-            <div>
-              <label style={LABEL}>Pilih {DEV_ITEMS[gType as ItemCat].label.toLowerCase()}</label>
-              <select style={FIELD} value={gItemKey} onChange={e => { setGItemKey(e.target.value); setConfirmGlobal(false); }}>
-                <option value="">Pilih...</option>
-                {DEV_ITEMS[gType as ItemCat].items.map(i => <option key={i.key} value={i.key}>{i.nama}</option>)}
-              </select>
-            </div>
-          ) : (
-            <div>
-              <label style={LABEL}>{gType === 'koin' ? 'Jumlah crystal' : 'Jumlah XP musim ini'}</label>
-              <div style={{ ...ROW, marginBottom: 8 }}>
-                {GIFT_PRESETS[gType].map(n => <button key={n} onClick={() => { setGVal(String(n)); setConfirmGlobal(false); }} style={chip(gVal === String(n))}>{n.toLocaleString('id-ID')}</button>)}
-              </div>
-              <input style={FIELD} value={gVal} onChange={e => { setGVal(e.target.value); setConfirmGlobal(false); }} type="number" inputMode="numeric" placeholder="Atau ketik jumlah sendiri" />
-            </div>
-          )}
-          <div>
-            <label style={LABEL}>Alasan</label>
-            <div style={{ ...ROW, marginBottom: 8 }}>
-              {DEV_REASONS.map(r => <button key={r} onClick={() => setGMsg(r)} style={chip(gMsg === r)}>{r}</button>)}
-            </div>
-            <input style={FIELD} value={gMsg} onChange={e => setGMsg(e.target.value)} placeholder="Atau tulis sendiri" />
-          </div>
-          <div>
-            <label style={LABEL}>Pengirim</label>
-            <input style={FIELD} value={gSender} onChange={e => setGSender(e.target.value)} />
-          </div>
-
-          {!confirmGlobal ? (
-            <button onClick={askGlobal} disabled={saving} style={{ ...BTN, background: DANGER_BG, border: '1px solid rgba(255,92,92,.3)', color: '#FF7A7A', opacity: saving ? 0.5 : 1, marginTop: 4 }}>
-              {saving ? 'Mengirim...' : 'Kirim ke semua user'}
-            </button>
-          ) : (
-            <div style={{ background: '#2E2615', border: '1.5px solid #7A6322', borderRadius: 18, padding: 14, marginTop: 4 }}>
-              <div style={{ fontSize: 15, fontWeight: 800, color: GOLD, letterSpacing: -0.4 }}>
-                {isItemGift ? `Kirim ${DEV_ITEMS[gType as ItemCat].items.find(i => i.key === gItemKey)?.nama || ''} ke SEMUA user?` : `Kirim +${gVal} ${GIFT_UNIT[gType]} ke SEMUA user?`}
-              </div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: GOLD, opacity: 0.8, marginTop: 2 }}>{gMsg}</div>
-              <div style={{ display: 'flex', gap: 10, marginTop: 12 }}>
-                <button onClick={() => setConfirmGlobal(false)} style={{ ...BTN, flex: 1, width: 'auto', background: '#2E2D37', color: '#fff' }}>Batal</button>
-                <button onClick={sendGlobal} style={{ ...BTN, flex: 1, width: 'auto', background: GOLD, color: '#2E2615' }}>Ya, kirim</button>
-              </div>
-            </div>
-          )}
-
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 14 }}>
           <div style={{ borderTop: '1px solid rgba(255,255,255,.08)', paddingTop: 14, marginTop: 6 }}>
             <details><summary style={{ ...LABEL, cursor: 'pointer', margin: 0 }}>Perawatan Premium</summary><div style={{ marginTop: 10 }}>
             <div style={{ fontSize: 13, fontWeight: 700, color: '#A9A7B8', lineHeight: 1.4, marginBottom: 10 }}>Turunkan semua Premium yang masa aktifnya sudah habis jadi Member. Premium dari Panel Developer tanpa batas waktu tidak ikut diturunkan.</div>
@@ -792,8 +731,7 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
             <div style={{ fontSize: 13, fontWeight: 700, color: '#A9A7B8', lineHeight: 1.4, margin: '14px 0 10px' }}>Masukkan semua akun lama yang punya EXP ke peringkat musim ini (XP awal = EXP). Akun yang sudah ada di peringkat dilewati.</div>
             <button onClick={seedBoard} disabled={saving} style={{ ...BTN, background: ACCENT, color: '#fff', boxShadow: '0 6px 16px rgba(14,138,106,.28)', opacity: saving ? 0.5 : 1 }}>{saving ? 'Memproses...' : 'Isi peringkat dari akun lama'}</button></div></details>
           </div>
-        </div>
-      )}
+      </div>
     </Sheet>
   );
 }
