@@ -593,7 +593,7 @@ a{text-decoration:none;color:inherit} button{font-family:inherit;cursor:pointer}
             );
           })}
         </div>
-      ) : (
+      ) : chip === 'clan' ? (
       <div style={{ margin: `${U(1.6)} ${U(3.9)} 0`, display: 'flex', padding: U(1), borderRadius: U(4.2), border: '2px solid #2B2D33', background: '#16171A', gap: U(1) }}>
         {CHIPS.map((c) => {
           const on = c.k === chip;
@@ -602,7 +602,7 @@ a{text-decoration:none;color:inherit} button{font-family:inherit;cursor:pointer}
           );
         })}
       </div>
-      )}
+      ) : null}
       {!giv && chip !== 'clan' && (
         <div style={{ margin: `${U(1.6)} ${U(3.9)} 0`, display: 'flex', padding: U(0.9), borderRadius: U(4.2), border: '3px solid #34353B', background: '#16171A', gap: U(0.3) }}>
           {([['all', 'All Time'], ['30d', '30D'], ['7d', '7D']] as const).map(([k, label]) => {
