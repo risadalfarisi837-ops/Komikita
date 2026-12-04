@@ -1,4 +1,5 @@
 'use client';
+import { useRouter } from 'next/navigation';
 
 import ComicToast from '@/components/ComicToast';
 import { confirmDialog } from '@/components/Dialog';
@@ -1200,6 +1201,7 @@ function Announcements({ uid, role }: { uid: string; role: string }) {
 }
 
 export default function ProfilePage() {
+  const router = useRouter();
   const season = currentSeason();
   const mine = useUserStats((st) => st.season);
   const { favorites } = useFavorites();
@@ -1452,7 +1454,7 @@ export default function ProfilePage() {
       <div style={{ padding: '18px 16px 0' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <div style={{ flex: '0 0 auto' }}>
-            <AvatarWithBorder src={photoURL} size={44} borderKey={activeBorder || undefined} onClick={() => { window.location.assign('/user?uid=' + encodeURIComponent(user.uid)); }} />
+            <AvatarWithBorder src={photoURL} size={44} borderKey={activeBorder || undefined} onClick={() => { router.push('/user?uid=' + encodeURIComponent(user.uid)); }} />
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: 15, fontWeight: 800, letterSpacing: -0.4, lineHeight: 1.2 }}>

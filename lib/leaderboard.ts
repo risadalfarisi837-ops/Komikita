@@ -103,6 +103,19 @@ export async function pushSeasonScore(): Promise<void> {
     await ref.update({
       name, photo, points: s.points + bonus, chapters: s.chapters, streak: s.streak, night: s.night, prem, t: Date.now(),
     });
+    // Catat poin baca per hari (untuk papan Pembaca 30D / 7D). Dihitung dari selisih sejak sinkron terakhir.
+    try {
+      const lk = `rkLast:${cur}:${user.uid}`;
+      const raw = localStorage.getItem(lk);
+      const nowPts = s.points;
+      if (raw === null) localStorage.setItem(lk, String(nowPts));
+      else if (nowPts > Number(raw)) {
+        const d = new Date();
+        const ymd = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+        await ref.child('daily/' + ymd).transaction((c: any) => (Number(c) || 0) + (nowPts - Number(raw)));
+        localStorage.setItem(lk, String(nowPts));
+      } else if (nowPts < Number(raw)) localStorage.setItem(lk, String(nowPts));
+    } catch { /* aturan Firebase belum mengizinkan / offline: lewati */ }
   } catch {}
 }
 

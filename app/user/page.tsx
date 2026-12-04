@@ -160,7 +160,7 @@ function UserContent() {
     return () => { alive = false; };
   }, [uid, loadRel]);
 
-  const back = () => { if (window.history.length > 1) window.history.back(); else window.location.assign('/'); };
+  const back = () => { if (window.history.length > 1) window.history.back(); else router.push('/'); };
   const isMe = !!myUid && myUid === uid;
 
   const Wrap = ({ children }: { children: any }) => (
@@ -293,7 +293,7 @@ function UserContent() {
           {!isMe && (
             <div style={{ display: 'flex', gap: 10, padding: '22px 16px 0' }}>
               {!myUid || rel === null ? (
-                <button onClick={() => { if (!myUid) window.location.assign('/profile'); }} style={{ ...friendBtn, background: 'linear-gradient(180deg,#2F9BFF,#1E7FE8)' }}>
+                <button onClick={() => { if (!myUid) router.push('/profile'); }} style={{ ...friendBtn, background: 'linear-gradient(180deg,#2F9BFF,#1E7FE8)' }}>
                   <AddUserIcon /> Tambah Teman
                 </button>
               ) : rel === 'none' ? (

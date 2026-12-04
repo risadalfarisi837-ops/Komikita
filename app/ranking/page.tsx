@@ -58,7 +58,7 @@ const chipOf = (b: string): Chip => (b === 'premium' ? 'premium' : b === 'giveaw
 const boardParam = (k: Chip) => (k === 'level' ? 'reader' : k);
 
 // ───────────────────────── data ─────────────────────────
-type BRow = { uid: string; name: string; photo: string; value: number; points?: number };
+type BRow = { uid: string; name: string; photo: string; value: number; points?: number; win?: boolean };
 type Extra = { displayName?: string; photoURL?: string; role?: string; premiumUntil?: number; activeBorder?: string; activeWallpaper?: string; level?: number; adminLevel?: boolean; lencana?: string; shortId?: number };
 type Item = { r: BRow; rank: number };
 const XF = ['displayName', 'photoURL', 'role', 'premiumUntil', 'activeBorder', 'activeWallpaper', 'level', 'adminLevel', 'shortId'];
@@ -84,6 +84,36 @@ async function fetchExtras(uids: string[], put: (o: Record<string, Extra>) => vo
 
 async function loadRows(b: BoardId, tab: string, seasonId: number): Promise<BRow[]> {
   const { db } = await getFirebase();
+  if (b === 'reader' && (tab === '30d' || tab === '7d')) {
+    // 30D / 7D = poin baca yang dikumpulkan dalam rentang itu (dicatat per hari di leaderboard/s<id>/<uid>/daily)
+    const ymd = (t: number) => { const d = new Date(t); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+    const sinceT = Date.now() - (tab === '30d' ? 30 : 7) * 86400000;
+    const sinceY = ymd(sinceT);
+    const ids = Array.from(new Set([seasonId, currentSeason(new Date(sinceT)).id]));
+    const sum: Record<string, { name: string; photo: string; n: number }> = {};
+    for (const id of ids) {
+      let snap: any;
+      try { snap = await db.ref(`leaderboard/s${id}`).orderByChild('points').limitToLast(300).get(); } catch { continue; }
+      snap.forEach((c: any) => {
+        const v = c.val() || {};
+        const d = v.daily || {};
+        let n = 0;
+        for (const k in d) if (Number(k) >= sinceY) n += Number(d[k]) || 0;
+        if (n > 0) {
+          const uid = String(c.key);
+          const cur = sum[uid] || { name: v.name || 'User', photo: v.photo || '', n: 0 };
+          cur.n += n; sum[uid] = cur;
+        }
+      });
+    }
+    return Object.entries(sum).map(([uid, s2]) => ({ uid, name: s2.name, photo: s2.photo, value: s2.n, points: s2.n, win: true })).sort((a, b2) => b2.value - a.value).slice(0, 100);
+  }
+  if (b === 'premium' && (tab === '30d' || tab === '7d')) {
+    // 30D / 7D = hari Premium yang dibeli dalam rentang itu (dihitung di server dari riwayat pembayaran)
+    const r = await fetch('/api/ranking/premium?p=' + tab);
+    const d = await r.json();
+    return (d.rows || []).map((x: any) => ({ uid: String(x.uid), name: 'User', photo: '', value: Number(x.value) || 0 }));
+  }
   if (b === 'reader') {
     const u = await getUser();
     if (u) await pushSeasonScore(); // sinkronkan poin lokal dulu
@@ -218,6 +248,7 @@ const POD = {
 // Nilai utama yang tampil (XP / Level / hari Premium) — label & satuan sama seperti sebelumnya
 function valueOf(r: BRow, e: Extra | undefined, chip: Chip, board: BoardId): ReactNode {
   const unit = (t: string) => <span style={{ fontSize: '0.5em', fontWeight: 700, opacity: 0.8, marginLeft: '0.25em' }}>{t}</span>;
+  if (board === 'reader' && r.win) return <>{nf(r.value)}{unit('poin')}</>;
   if (board === 'premium') return <>{r.value}{unit('hari')}</>;
   if (board === 'giveaway') return <>{fmtC(r.value)}{unit('hari')}</>;
   return e?.adminLevel ? 'Lv ?' : e?.level !== undefined ? 'Lv ' + nf(Number(e.level) || 1) : 'Lv –';
@@ -461,7 +492,7 @@ function RankingInner() {
   const board: BoardId = chip === 'level' ? 'reader' : chip;
   const theme = THEMES[board];
   const giv = board === 'giveaway';
-  const key = giv ? 'giveaway:' + gtab : board;
+  const key = board === 'clan' ? board : board + ':' + gtab;
   const cur = data[key];
 
   useEffect(() => {
@@ -470,7 +501,7 @@ function RankingInner() {
     (async () => {
       let rows: BRow[] = [];
       let err = '';
-      try { rows = await loadRows(board, giv ? gtab : 'Semua', season.id); } catch (e: any) { err = e?.message || 'Gagal memuat peringkat'; }
+      try { rows = await loadRows(board, gtab, season.id); } catch (e: any) { err = e?.message || 'Gagal memuat peringkat'; }
       if (!alive) return;
       // 10 teratas (podium + layar pertama) dimuat dulu supaya nama & foto tidak berkedip
       await fetchExtras(rows.slice(0, 10).map((r) => r.uid), putEx, exRef.current);
@@ -487,7 +518,7 @@ function RankingInner() {
 
   // urutan tampilan: Premium / Giveaway = urutan dari server, Level = urut level tertinggi
   let ranked: Item[] = rows.map((r, i) => ({ r, rank: i + 1 }));
-  if (chip === 'level') {
+  if (chip === 'level' && gtab === 'all') {
     ranked = [...ranked]
       .sort((a, b) => {
         const lv = (u: string) => (ex[u]?.adminLevel ? Number.MAX_SAFE_INTEGER : Number(ex[u]?.level) || 0);
@@ -524,7 +555,11 @@ function RankingInner() {
   };
   const goBack = () => { if (window.history.length > 1) router.back(); else router.push('/'); };
 
-  const emptyMsg: ReactNode = board === 'premium'
+  const emptyMsg: ReactNode = gtab !== 'all' && board === 'premium'
+    ? <>Belum ada pembelian Premium<br />dalam {gtab === '30d' ? '30' : '7'} hari terakhir.</>
+    : gtab !== 'all' && board === 'reader'
+      ? <>Poin harian dicatat mulai sekarang,<br />jadi periode ini terisi pelan-pelan.</>
+      : board === 'premium'
     ? <>Belum ada pengguna Premium aktif.<br />Jadi yang pertama lewat menu Premium.</>
     : board === 'giveaway'
       ? <>Belum ada yang membagikan giveaway.<br />Buat giveaway Premium lewat Chat Global.</>
@@ -567,6 +602,16 @@ a{text-decoration:none;color:inherit} button{font-family:inherit;cursor:pointer}
           );
         })}
       </div>
+      )}
+      {!giv && chip !== 'clan' && (
+        <div style={{ margin: `${U(1.6)} ${U(3.9)} 0`, display: 'flex', padding: U(0.9), borderRadius: U(4.2), border: '3px solid #34353B', background: '#16171A', gap: U(0.3) }}>
+          {([['all', 'All Time'], ['30d', '30D'], ['7d', '7D']] as const).map(([k, label]) => {
+            const on = k === gtab;
+            return (
+              <button key={k} onClick={() => setGtab(k)} style={{ flex: 1, height: U(7.7), borderRadius: U(3.4), border: 0, fontSize: F(3.4, 14), fontWeight: 700, background: on ? theme.accent : 'transparent', color: on ? theme.accentText : '#74747C' }}>{label}</button>
+            );
+          })}
+        </div>
       )}
 
       {chip === 'clan' ? (
