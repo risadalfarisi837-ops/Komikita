@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Home, Compass, Search, User } from 'lucide-react';
 
 import BottomNav from '@/components/BottomNav';
+import { Player as MusikPlayer } from '@/components/music/Player';
 import RegisterSW from '@/components/RegisterSW';
 import PageScale from '@/components/PageScale';
 import GiftWatcher from '@/components/GiftWatcher';
@@ -62,6 +63,7 @@ export default function RootLayout({children}: {children: React.ReactNode}) {
           </main>
 
           <BottomNav />
+          <MusikPlayer />
           <RegisterSW />
           <PushSync />
           <PushPrompt />

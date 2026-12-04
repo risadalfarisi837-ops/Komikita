@@ -815,7 +815,33 @@ function SkeletonHome() {
 }
 
 // ─── Halaman utama ───────────────────────────────────────────────────────────
+
+// ─── Banner Musik: satu-satunya pintu masuk ke fitur musik (/musik) ──────────
+function MusicBanner() {
+  const u = useU();
+  const router = useRouter();
+  return (
+    <div style={{ padding: `${u(40)}px ${u(48)}px 0` }}>
+      <button onClick={() => router.push('/musik')} style={{
+        width: '100%', textAlign: 'left', position: 'relative', overflow: 'hidden', border: `1px solid rgba(255,255,255,.14)`, borderRadius: 20,
+        padding: `${u(34)}px ${u(40)}px`, color: '#fff', display: 'flex', alignItems: 'center', gap: u(30),
+        background: 'radial-gradient(85% 140% at 0% 0%, #FA243C 0%, rgba(250,36,60,0) 62%), radial-gradient(80% 120% at 100% 100%, #A78BFA 0%, rgba(167,139,250,0) 70%), linear-gradient(155deg, #2A1030 0%, #14101C 100%)',
+      }}>
+        <div style={{ width: u(130), height: u(130), borderRadius: u(30), background: 'rgba(255,255,255,.14)', display: 'grid', placeItems: 'center', flex: 'none' }}>
+          <svg width={u(70)} height={u(70)} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
+        </div>
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <div style={{ ...ell, fontSize: u(46), fontWeight: 800 }}>Dengerin Musik</div>
+          <div style={{ ...ell, fontSize: u(28), color: 'rgba(255,255,255,.7)', marginTop: 2 }}>Putar lagu sambil baca komik</div>
+        </div>
+        <svg width={u(40)} height={u(40)} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"><polyline points="9 6 15 12 9 18" /></svg>
+      </button>
+    </div>
+  );
+}
+
 const HeroM = memo(Hero);
+const MusicBannerM = memo(MusicBanner);
 const PremiumCardM = memo(PremiumCard);
 const ContinueReadingM = memo(ContinueReading);
 const GenreSectionM = memo(GenreSection);
@@ -925,6 +951,7 @@ export default function Home() {
         ) : (
           <>
             <HeroM onGlow={setGlow} />
+            <MusicBannerM />
             <PremiumCardM />
             <ContinueReadingM />
             <GlobalChatBar />
