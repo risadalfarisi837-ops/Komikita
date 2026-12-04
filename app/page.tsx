@@ -682,23 +682,6 @@ const LatestList = memo(function LatestList({ items }: { items: any[] }) {
 });
 
 // ─── Kartu Premium (strip biru: pill Premium + harga + panah) ────────────────
-function PremiumCard() {
-  const u = useU();
-  return (
-    <Link href="/premium" style={{ position: 'relative', overflow: 'hidden', margin: `${u(44)}px ${u(42)}px 0`, padding: `${u(31)}px ${u(33)}px`, borderRadius: u(48), border: `${Math.max(1, u(2.5))}px solid #2C4E78`, background: 'linear-gradient(90deg, #1B3558 0%, #1F4068 60%, #1B3558 100%)', display: 'flex', alignItems: 'center', gap: u(32) }}>
-      <span aria-hidden style={{ position: 'absolute', right: -18, top: -30, width: 130, height: 130, background: 'rgba(16,38,68,.55)', transform: 'rotate(35deg)' }} />
-      <span style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: u(14), background: '#2196F3', color: '#fff', fontWeight: 700, fontSize: u(40), height: u(83), padding: `0 ${u(34)}px`, borderRadius: u(26), whiteSpace: 'nowrap', boxSizing: 'border-box' }}>
-        <svg width={u(56)} height={u(56)} viewBox="0 0 24 24" fill="#FFC53D"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z" /></svg>
-        Premium
-      </span>
-      <span style={{ position: 'relative', flex: 1, minWidth: 0, fontSize: u(38), fontWeight: 500, color: '#C3CBD6', lineHeight: 1.25 }}>
-        Mulai <b style={{ color: '#fff', fontWeight: 700 }}>Rp5.000</b>, buka semua fitur
-      </span>
-      <svg style={{ position: 'relative', flex: '0 0 auto' }} width={u(44)} height={u(44)} viewBox="0 0 24 24" fill="none" stroke="#3B8BFF" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
-    </Link>
-  );
-}
-
 // ─── Terpopuler: kolom berisi 3 peringkat, geser ke samping ──────────────────
 const Ranked = memo(function Ranked({ items }: { items: any[] }) {
   const cols: any[][] = [];
@@ -816,33 +799,39 @@ function SkeletonHome() {
 
 // ─── Halaman utama ───────────────────────────────────────────────────────────
 
-// ─── Banner Musik: satu-satunya pintu masuk ke fitur musik (/musik) ──────────
-function MusicBanner() {
+// ─── Kartu promo gabungan: Musik + Premium (gaya Premium, satu kartu dua baris) ──────────
+function PromoCard() {
   const u = useU();
-  const router = useRouter();
+  const chev = (c: string) => <svg style={{ position: 'relative', flex: '0 0 auto' }} width={u(44)} height={u(44)} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>;
+  const pill = (bg: string): React.CSSProperties => ({ position: 'relative', display: 'flex', alignItems: 'center', gap: u(14), background: bg, color: '#fff', fontWeight: 700, fontSize: u(40), height: u(83), width: u(250), justifyContent: 'center', borderRadius: u(26), whiteSpace: 'nowrap', boxSizing: 'border-box', flex: '0 0 auto' });
+  const txt: React.CSSProperties = { position: 'relative', flex: 1, minWidth: 0, fontSize: u(38), fontWeight: 500, color: '#C3CBD6', lineHeight: 1.25 };
+  const row: React.CSSProperties = { position: 'relative', display: 'flex', alignItems: 'center', gap: u(32), padding: `${u(28)}px ${u(33)}px` };
   return (
-    <div style={{ padding: `${u(40)}px ${u(48)}px 0` }}>
-      <button onClick={() => router.push('/musik')} style={{
-        width: '100%', textAlign: 'left', position: 'relative', overflow: 'hidden', border: `1px solid rgba(255,255,255,.14)`, borderRadius: 20,
-        padding: `${u(34)}px ${u(40)}px`, color: '#fff', display: 'flex', alignItems: 'center', gap: u(30),
-        background: 'radial-gradient(85% 140% at 0% 0%, #FA243C 0%, rgba(250,36,60,0) 62%), radial-gradient(80% 120% at 100% 100%, #A78BFA 0%, rgba(167,139,250,0) 70%), linear-gradient(155deg, #2A1030 0%, #14101C 100%)',
-      }}>
-        <div style={{ width: u(130), height: u(130), borderRadius: u(30), background: 'rgba(255,255,255,.14)', display: 'grid', placeItems: 'center', flex: 'none' }}>
-          <svg width={u(70)} height={u(70)} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
-        </div>
-        <div style={{ minWidth: 0, flex: 1 }}>
-          <div style={{ ...ell, fontSize: u(46), fontWeight: 800 }}>Dengerin Musik</div>
-          <div style={{ ...ell, fontSize: u(28), color: 'rgba(255,255,255,.7)', marginTop: 2 }}>Putar lagu sambil baca komik</div>
-        </div>
-        <svg width={u(40)} height={u(40)} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"><polyline points="9 6 15 12 9 18" /></svg>
-      </button>
+    <div style={{ position: 'relative', overflow: 'hidden', margin: `${u(44)}px ${u(42)}px 0`, borderRadius: u(48), border: `${Math.max(1, u(2.5))}px solid #2C4E78`, background: 'linear-gradient(90deg, #1B3558 0%, #1F4068 60%, #1B3558 100%)' }}>
+      <span aria-hidden style={{ position: 'absolute', right: -18, top: -30, width: 130, height: 130, background: 'rgba(16,38,68,.55)', transform: 'rotate(35deg)' }} />
+      <Link href="/musik" style={row}>
+        <span style={pill('#7C5CFF')}>
+          <svg width={u(50)} height={u(50)} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2.3} strokeLinecap="round" strokeLinejoin="round"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
+          Musik
+        </span>
+        <span style={txt}>Putar <b style={{ color: '#fff', fontWeight: 700 }}>lagu</b> sambil baca komik</span>
+        {chev('#A78BFA')}
+      </Link>
+      <div style={{ position: 'relative', height: 1, margin: `0 ${u(33)}px`, background: 'rgba(255,255,255,.1)' }} />
+      <Link href="/premium" style={row}>
+        <span style={pill('#2196F3')}>
+          <svg width={u(50)} height={u(50)} viewBox="0 0 24 24" fill="#FFC53D"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z" /></svg>
+          Premium
+        </span>
+        <span style={txt}>Mulai <b style={{ color: '#fff', fontWeight: 700 }}>Rp5.000</b>, buka semua fitur</span>
+        {chev('#3B8BFF')}
+      </Link>
     </div>
   );
 }
 
 const HeroM = memo(Hero);
-const MusicBannerM = memo(MusicBanner);
-const PremiumCardM = memo(PremiumCard);
+const PromoCardM = memo(PromoCard);
 const ContinueReadingM = memo(ContinueReading);
 const GenreSectionM = memo(GenreSection);
 const OriginSectionM = memo(OriginSection);
@@ -951,8 +940,7 @@ export default function Home() {
         ) : (
           <>
             <HeroM onGlow={setGlow} />
-            <MusicBannerM />
-            <PremiumCardM />
+            <PromoCardM />
             <ContinueReadingM />
             <GlobalChatBar />
 
