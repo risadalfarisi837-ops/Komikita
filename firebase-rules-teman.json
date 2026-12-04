@@ -1,0 +1,43 @@
+{
+  "friends": {
+    ".read": "auth != null",
+    "$uid": {
+      "$f": {
+        ".write": "auth != null && ((auth.uid === $uid && (!newData.exists() || root.child('friendReq').child($uid).child($f).exists())) || (auth.uid === $f && (!newData.exists() || root.child('friendReq').child($f).child($uid).exists())))"
+      }
+    }
+  },
+  "friendReq": {
+    "$to": {
+      ".read": "auth != null && auth.uid === $to",
+      "$from": {
+        ".write": "auth != null && $from !== $to && ((auth.uid === $from && (!newData.exists() || !data.exists())) || (auth.uid === $to && !newData.exists()))"
+      }
+    }
+  },
+  "friendSent": {
+    "$from": {
+      ".read": "auth != null && auth.uid === $from",
+      "$to": {
+        ".write": "auth != null && $from !== $to && (auth.uid === $from || (auth.uid === $to && !newData.exists()))"
+      }
+    }
+  },
+  "dm": {
+    "$chat": {
+      ".read": "auth != null && ($chat.beginsWith(auth.uid + '_') || $chat.endsWith('_' + auth.uid))",
+      "$mid": {
+        ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid && root.child('friends').child(auth.uid).child($chat.replace(auth.uid, '').replace('_', '')).exists() && root.child('friends').child($chat.replace(auth.uid, '').replace('_', '')).child(auth.uid).exists()",
+        ".validate": "newData.hasChildren(['uid', 'teks', 'waktu']) && newData.child('teks').isString() && newData.child('teks').val().length <= 255"
+      }
+    }
+  },
+  "dmList": {
+    "$uid": {
+      ".read": "auth != null && auth.uid === $uid",
+      "$o": {
+        ".write": "auth != null && (auth.uid === $uid || (auth.uid === $o && root.child('friends').child($uid).child($o).exists() && root.child('friends').child($o).child($uid).exists()))"
+      }
+    }
+  }
+}
