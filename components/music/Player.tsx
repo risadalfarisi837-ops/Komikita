@@ -605,7 +605,7 @@ export function Player() {
             initial={{ y: 100, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 100, opacity: 0 }}
-            className={`fixed ${NAV_HIDDEN.some(h => pathname.startsWith(h)) ? 'bottom-[calc(16px+env(safe-area-inset-bottom))]' : 'bottom-[84px]'} left-4 right-4 max-w-[448px] mx-auto z-50 bg-white/[0.09] backdrop-blur-2xl rounded-full flex items-center p-2 pr-4 cursor-pointer shadow-2xl border border-white/10`}
+            className={`fixed ${NAV_HIDDEN.some(h => pathname.startsWith(h)) ? 'bottom-[calc(16px+env(safe-area-inset-bottom))]' : 'bottom-[84px]'} left-4 right-4 max-w-[448px] mx-auto z-50 bg-[#2E2D37] rounded-full flex items-center p-2 pr-4 cursor-pointer shadow-2xl border border-white/10`}
             onClick={() => setExpanded(true)}
           >
             <AnimatePresence mode="wait">
