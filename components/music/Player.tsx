@@ -622,7 +622,7 @@ export function Player() {
                   <svg className="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 100 100">
                     <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="4" />
                     <circle 
-                      cx="50" cy="50" r="46" fill="none" stroke="#FF6B6B" strokeWidth="4" 
+                      cx="50" cy="50" r="46" fill="none" stroke="#1DB954" strokeWidth="4" 
                       strokeDasharray={`${2 * Math.PI * 46}`}
                       strokeDashoffset={`${2 * Math.PI * 46 * (1 - (duration > 0 ? progress / duration : 0))}`}
                       strokeLinecap="round"
@@ -664,7 +664,7 @@ export function Player() {
                 onClick={handleLike}
                 className="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center text-white hover:bg-white/10 transition-colors"
               >
-                <Heart className={`w-5 h-5 ${isLiked ? 'fill-[#FF6B6B] text-[#FF6B6B]' : ''}`} />
+                <Heart className={`w-5 h-5 ${isLiked ? 'fill-[#1DB954] text-[#1DB954]' : ''}`} />
               </button>
             </div>
           </motion.div>
@@ -830,7 +830,7 @@ export function Player() {
                       <button 
                         onClick={toggleShuffle}
                         disabled={isGuest}
-                        className={cn("transition", isShuffle ? "text-[#FF6B6B]" : "text-white/80 hover:text-white", isGuest && "opacity-30 cursor-not-allowed")}
+                        className={cn("transition", isShuffle ? "text-[#1DB954]" : "text-white/80 hover:text-white", isGuest && "opacity-30 cursor-not-allowed")}
                       >
                         <Shuffle className="w-6 h-6" />
                       </button>
@@ -849,7 +849,7 @@ export function Player() {
                       </button>
                       <button 
                         onClick={toggleRepeat}
-                        className={cn("transition relative", repeatMode !== 'off' ? "text-[#FF6B6B]" : "text-white/80 hover:text-white")}
+                        className={cn("transition relative", repeatMode !== 'off' ? "text-[#1DB954]" : "text-white/80 hover:text-white")}
                       >
                         {repeatMode === 'one' ? <Repeat1 className="w-6 h-6" /> : <Repeat className="w-6 h-6" />}
                       </button>
@@ -879,7 +879,7 @@ export function Player() {
                       </button>
                       <button
                         onClick={() => setShowSleepTimer(!showSleepTimer)}
-                        className={cn("transition flex flex-col items-center gap-1 relative", sleepTimer ? "text-[#FF6B6B]" : "text-white/80 hover:text-white")}
+                        className={cn("transition flex flex-col items-center gap-1 relative", sleepTimer ? "text-[#1DB954]" : "text-white/80 hover:text-white")}
                       >
                         <Timer className="w-5 h-5" />
                         <span className="text-[10px] uppercase tracking-wider">
@@ -1016,7 +1016,7 @@ export function Player() {
             onClick={() => setIsLiked(!isLiked)}
             className="ml-4 text-[#A9A7B8] hover:text-white transition-colors"
           >
-            <Heart className={cn("w-4 h-4", isLiked ? "fill-[#FF6B6B] text-[#FF6B6B]" : "")} />
+            <Heart className={cn("w-4 h-4", isLiked ? "fill-[#1DB954] text-[#1DB954]" : "")} />
           </button>
         </div>
 
@@ -1025,7 +1025,7 @@ export function Player() {
           <div className="flex items-center gap-4">
             <button 
               onClick={toggleShuffle}
-              className={cn("text-[#A9A7B8] hover:text-white transition", isShuffle && "text-[#FF6B6B] hover:text-[#FF8E8E]")}
+              className={cn("text-[#A9A7B8] hover:text-white transition", isShuffle && "text-[#1DB954] hover:text-[#1ED760]")}
             >
               <Shuffle className="w-4 h-4" />
             </button>
@@ -1043,7 +1043,7 @@ export function Player() {
             </button>
             <button 
               onClick={toggleRepeat}
-              className={cn("text-[#A9A7B8] hover:text-white transition relative", repeatMode !== 'off' && "text-[#FF6B6B] hover:text-[#FF8E8E]")}
+              className={cn("text-[#A9A7B8] hover:text-white transition relative", repeatMode !== 'off' && "text-[#1DB954] hover:text-[#1ED760]")}
             >
               {repeatMode === 'one' ? <Repeat1 className="w-4 h-4" /> : <Repeat className="w-4 h-4" />}
             </button>
@@ -1056,7 +1056,7 @@ export function Player() {
               max={duration || 100} 
               value={progress} 
               onChange={handleSeek}
-              className="w-full h-1 bg-white/20 rounded-full appearance-none [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:rounded-full cursor-pointer hover:[&::-webkit-slider-thumb]:block group-hover:bg-[#FF6B6B]"
+              className="w-full h-1 bg-white/20 rounded-full appearance-none [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:rounded-full cursor-pointer hover:[&::-webkit-slider-thumb]:block group-hover:bg-[#1DB954]"
             />
             <span>{Math.floor(duration / 60)}:{(Math.floor(duration) % 60).toString().padStart(2, '0')}</span>
           </div>
@@ -1072,7 +1072,7 @@ export function Player() {
                 /* lirik belum ada di Komikita */
               }
             }}
-            className={`transition ${pathname === '/lyrics' ? 'text-[#FF6B6B] hover:text-[#FF8E8E]' : 'text-[#A9A7B8] hover:text-white'}`}
+            className={`transition ${pathname === '/lyrics' ? 'text-[#1DB954] hover:text-[#1ED760]' : 'text-[#A9A7B8] hover:text-white'}`}
             title="Lirik"
           >
             <Mic2 className="w-4 h-4" />
@@ -1087,7 +1087,7 @@ export function Player() {
                 setRightSidebarMode('info');
               }
             }}
-            className={`transition ${isRightSidebarOpen && rightSidebarMode === 'info' ? 'text-[#FF6B6B] hover:text-[#FF8E8E]' : 'text-[#A9A7B8] hover:text-white'}`}
+            className={`transition ${isRightSidebarOpen && rightSidebarMode === 'info' ? 'text-[#1DB954] hover:text-[#1ED760]' : 'text-[#A9A7B8] hover:text-white'}`}
             title="Now Playing View"
           >
             <PanelRight className="w-4 h-4" />
@@ -1102,7 +1102,7 @@ export function Player() {
                 setRightSidebarMode('queue');
               }
             }}
-            className={`transition ${isRightSidebarOpen && rightSidebarMode === 'queue' ? 'text-[#FF6B6B] hover:text-[#FF8E8E]' : 'text-[#A9A7B8] hover:text-white'}`}
+            className={`transition ${isRightSidebarOpen && rightSidebarMode === 'queue' ? 'text-[#1DB954] hover:text-[#1ED760]' : 'text-[#A9A7B8] hover:text-white'}`}
             title="Antrean"
           >
             <ListMusic className="w-4 h-4" />

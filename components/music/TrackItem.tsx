@@ -26,15 +26,15 @@ export function TrackItem({ track, queue, onRemove }: { track: Track; queue?: Tr
         {isCurrent && isPlaying && (
           <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
             <div className="flex gap-0.5 items-end h-3">
-              <div className="w-1 bg-[#FF6B6B] animate-[bounce_1s_infinite_0ms]" />
-              <div className="w-1 bg-[#FF6B6B] animate-[bounce_1s_infinite_200ms]" />
-              <div className="w-1 bg-[#FF6B6B] animate-[bounce_1s_infinite_400ms]" />
+              <div className="w-1 bg-[#1DB954] animate-[bounce_1s_infinite_0ms]" />
+              <div className="w-1 bg-[#1DB954] animate-[bounce_1s_infinite_200ms]" />
+              <div className="w-1 bg-[#1DB954] animate-[bounce_1s_infinite_400ms]" />
             </div>
           </div>
         )}
       </div>
       <div className="ml-4 flex-1 min-w-0 border-b border-white/5 pb-3 group-hover:border-transparent transition-colors">
-        <MarqueeText text={track.name} className={`font-medium ${isCurrent ? 'text-[#FF6B6B]' : 'text-white'}`} />
+        <MarqueeText text={track.name} className={`font-medium ${isCurrent ? 'text-[#1DB954]' : 'text-white'}`} />
         <MarqueeText text={artistName} className="text-sm text-[#A9A7B8] mt-0.5" />
       </div>
       <div className="flex items-center">

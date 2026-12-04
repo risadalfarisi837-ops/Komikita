@@ -57,7 +57,7 @@ function SortableTrackItem({
       className={cn(
         "flex items-center gap-3 p-3 rounded-xl bg-white/5 border border-white/5 transition-colors",
         isDragging && "opacity-50 shadow-2xl bg-white/10 z-50",
-        isCurrent && "border-[#FF6B6B]/50 bg-[#FF6B6B]/10"
+        isCurrent && "border-[#1DB954]/50 bg-[#1DB954]/10"
       )}
     >
       <div 
@@ -76,7 +76,7 @@ function SortableTrackItem({
         )}
       </div>
       <div className="flex-1 min-w-0">
-        <MarqueeText text={track.name} className={cn("font-medium", isCurrent ? "text-[#FF6B6B]" : "text-white")} />
+        <MarqueeText text={track.name} className={cn("font-medium", isCurrent ? "text-[#1DB954]" : "text-white")} />
         <MarqueeText text={artistName} className="text-sm text-white/50 mt-0.5" />
       </div>
     </div>
