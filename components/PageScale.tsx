@@ -13,6 +13,5 @@ const SCALED_PAGES = ['/', '/schedule', '/history', '/riwayat', '/profile', '/ko
 export default function PageScale({ children }: { children: ReactNode }) {
   const path = usePathname();
   if (!SCALED_PAGES.includes(path)) return <>{children}</>;
-  if (UI_SCALE === 1) return <>{children}</>;
   return <div className="ui-scale" style={{ zoom: UI_SCALE }}>{children}</div>;
 }
