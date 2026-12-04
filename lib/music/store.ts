@@ -21,6 +21,7 @@ interface PlayerState {
   queueIndex: number;
   isPlaying: boolean;
   isExpanded: boolean;
+  isBubble: boolean; // mode gelembung (mengambang, bisa digeser)
   isRightSidebarOpen: boolean;
   rightSidebarMode: 'info' | 'queue' | 'leaderboard';
   volume: number;
@@ -44,6 +45,8 @@ interface PlayerState {
   togglePlay: () => void;
   setPlaying: (playing: boolean) => void;
   setExpanded: (expanded: boolean) => void;
+  setBubble: (bubble: boolean) => void;
+  stopPlayer: () => void; // tutup pemutar: hentikan lagu & hapus mini player/gelembung
   toggleRightSidebar: () => void;
   setRightSidebarMode: (mode: 'info' | 'queue' | 'leaderboard') => void;
   setProgress: (progress: number) => void;
@@ -88,6 +91,7 @@ export const usePlayerStore = create<PlayerState>()(
       queueIndex: -1,
       isPlaying: false,
       isExpanded: false,
+      isBubble: false,
       isRightSidebarOpen: true,
       rightSidebarMode: 'info',
       volume: 100,
@@ -308,6 +312,19 @@ export const usePlayerStore = create<PlayerState>()(
       togglePlay: () => set((state) => ({ isPlaying: !state.isPlaying })),
       setPlaying: (playing) => set({ isPlaying: playing }),
       setExpanded: (expanded) => set({ isExpanded: expanded }),
+      setBubble: (bubble) => set({ isBubble: bubble }),
+      stopPlayer: () => set({
+        currentTrack: null,
+        queue: [],
+        originalQueue: [],
+        queueIndex: -1,
+        isPlaying: false,
+        progress: 0,
+        duration: 0,
+        isExpanded: false,
+        sleepTimer: null,
+        activeMenuTrack: null,
+      }),
       toggleRightSidebar: () => set((state) => ({ isRightSidebarOpen: !state.isRightSidebarOpen })),
       setRightSidebarMode: (mode) => set({ rightSidebarMode: mode }),
       setProgress: (progress) => set({ progress }),
@@ -401,6 +418,7 @@ export const usePlayerStore = create<PlayerState>()(
         volume: state.volume,
         isShuffle: state.isShuffle,
         repeatMode: state.repeatMode,
+        isBubble: state.isBubble,
         // lagu terakhir: setelah refresh mini player tetap muncul (dalam keadaan jeda)
         currentTrack: state.currentTrack,
         queue: state.queueIndex >= 100 ? (state.currentTrack ? [state.currentTrack] : []) : state.queue.slice(0, 100),

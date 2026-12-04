@@ -8,7 +8,7 @@ import { Capacitor } from '@capacitor/core';
 import { PiPPlugin } from '@/lib/music/pip';
 import { BackgroundMode } from '@anuradev/capacitor-background-mode';
 import { motion, AnimatePresence } from 'motion/react';
-import { Play, Pause, SkipForward, SkipBack, Heart, ChevronDown, ListMusic, Mic2, Shuffle, Repeat, Repeat1, Maximize2, MoreVertical, ListPlus, User, Minimize2, MoreHorizontal, Volume2, Timer, PictureInPicture2, PanelRight } from 'lucide-react';
+import { Play, Pause, SkipForward, SkipBack, Heart, ChevronDown, ListMusic, Mic2, Shuffle, Repeat, Repeat1, Maximize2, MoreVertical, ListPlus, User, Minimize2, MoreHorizontal, Volume2, Timer, PictureInPicture2, PanelRight, X } from 'lucide-react';
 import { cn, getHighResImage } from '@/lib/utils';
 import Image from 'next/image';
 import { useRouter, usePathname } from 'next/navigation';
@@ -30,6 +30,9 @@ export function Player() {
   const togglePlay = usePlayerStore((state) => state.togglePlay);
   const setPlaying = usePlayerStore((state) => state.setPlaying);
   const setExpanded = usePlayerStore((state) => state.setExpanded);
+  const isBubble = usePlayerStore((state) => state.isBubble);
+  const setBubble = usePlayerStore((state) => state.setBubble);
+  const stopPlayer = usePlayerStore((state) => state.stopPlayer);
   const setProgress = usePlayerStore((state) => state.setProgress);
   const setDuration = usePlayerStore((state) => state.setDuration);
   const playNext = usePlayerStore((state) => state.playNext);
@@ -66,6 +69,7 @@ export function Player() {
   const isGuest = Boolean(partyRoomId && !isPartyHost);
   
   const playerRef = useRef<any>(null);
+  const bubbleBoundsRef = useRef<HTMLDivElement>(null);
   const lyricsContainerRef = useRef<HTMLDivElement>(null);
   
   usePartySync(playerRef);
@@ -214,6 +218,15 @@ export function Player() {
     }, 300);
     return () => clearTimeout(timeoutId);
   }, [currentTrack?.videoId]);
+
+  // Pemutar ditutup (currentTrack kosong): langsung lepas video supaya suara benar-benar berhenti
+  useEffect(() => {
+    if (!currentTrack) {
+      try { playerRef.current?.pauseVideo?.(); } catch { /* abaikan */ }
+      playerRef.current = null;
+      setActiveVideoId(null);
+    }
+  }, [currentTrack]);
 
   // Smooth scroll lyrics
   useEffect(() => {
@@ -568,6 +581,11 @@ export function Player() {
     }
   };
 
+  const handleClosePlayer = () => {
+    try { playerRef.current?.pauseVideo?.(); } catch { /* abaikan */ }
+    stopPlayer();
+  };
+
   if (!currentTrack || pathname.startsWith('/auth')) return null;
 
   // Jika dataSaver aktif, load resolusi gambar rendah (200px), jika tidak high-res (800px)
@@ -600,7 +618,7 @@ export function Player() {
 
       {/* Mini Player */}
       <AnimatePresence>
-        {!isExpanded && (
+        {!isExpanded && !isBubble && (
           <motion.div
             initial={{ y: 100, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
@@ -666,10 +684,65 @@ export function Player() {
               >
                 <Heart className={`w-5 h-5 ${isLiked ? 'fill-[#1DB954] text-[#1DB954]' : ''}`} />
               </button>
+              <div className="flex flex-col gap-1">
+                <button
+                  onClick={(e) => { e.stopPropagation(); setBubble(true); }}
+                  aria-label="Mode gelembung"
+                  className="w-7 h-7 rounded-full bg-white/10 flex items-center justify-center text-white/80 hover:bg-white/20 transition-colors"
+                >
+                  <Minimize2 className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  onClick={(e) => { e.stopPropagation(); handleClosePlayer(); }}
+                  aria-label="Tutup pemutar"
+                  className="w-7 h-7 rounded-full bg-white/10 flex items-center justify-center text-white/80 hover:bg-red-500/70 hover:text-white transition-colors"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Mode Gelembung: bulat mengambang, bisa digeser ke mana saja */}
+      {isBubble && !isExpanded && (
+        <div ref={bubbleBoundsRef} className="fixed inset-0 z-[60] pointer-events-none">
+          <motion.div
+            drag
+            dragConstraints={bubbleBoundsRef}
+            dragMomentum={false}
+            dragElastic={0}
+            whileDrag={{ scale: 1.08 }}
+            initial={{ scale: 0.6, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            onTap={() => setExpanded(true)}
+            className="pointer-events-auto absolute right-4 bottom-[110px] w-16 h-16 rounded-full bg-[#2E2D37] border border-white/15 shadow-2xl cursor-pointer touch-none select-none"
+          >
+            <svg className="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="5" />
+              <circle
+                cx="50" cy="50" r="46" fill="none" stroke="#1DB954" strokeWidth="5"
+                strokeDasharray={`${2 * Math.PI * 46}`}
+                strokeDashoffset={`${2 * Math.PI * 46 * (1 - (duration > 0 ? progress / duration : 0))}`}
+                strokeLinecap="round"
+                className="transition-all duration-1000 ease-linear"
+              />
+            </svg>
+            <div className={cn("absolute inset-1.5 rounded-full overflow-hidden", isPlaying && "animate-[spin_12s_linear_infinite]")}>
+              <Image unoptimized draggable={false} src={thumbnail} alt={currentTrack.name} fill sizes="64px" className="object-cover pointer-events-none" />
+            </div>
+            <button
+              onPointerDownCapture={(e) => e.stopPropagation()}
+              onClick={(e) => { e.stopPropagation(); handleClosePlayer(); }}
+              aria-label="Tutup pemutar"
+              className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-[#1B1A20] border border-white/20 flex items-center justify-center text-white hover:bg-red-500 transition-colors"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </motion.div>
+        </div>
+      )}
 
       {/* Expanded Player */}
       <AnimatePresence>
@@ -691,7 +764,22 @@ export function Player() {
               <button onClick={() => setExpanded(false)} className="p-2 -ml-2 text-white">
                 <ChevronDown className="w-8 h-8" />
               </button>
-              <div className="flex gap-4" />
+              <div className="flex gap-2">
+                <button
+                  onClick={() => { setBubble(!isBubble); setExpanded(false); }}
+                  aria-label={isBubble ? 'Mode bar' : 'Mode gelembung'}
+                  className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-white/20 transition-colors"
+                >
+                  {isBubble ? <Maximize2 className="w-5 h-5" /> : <Minimize2 className="w-5 h-5" />}
+                </button>
+                <button
+                  onClick={handleClosePlayer}
+                  aria-label="Tutup pemutar"
+                  className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-red-500/70 transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
             </div>
 
             {/* Content Area */}
