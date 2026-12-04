@@ -17,6 +17,8 @@ import { QueueList } from './QueueList';
 import { MarqueeText } from './MarqueeText';
 import { usePartySync } from '@/lib/music/usePartySync';
 
+const NAV_HIDDEN = ['/musik', '/chapter', '/manga', '/search', '/notifikasi', '/profile/edit', '/ranking', '/premium', '/misi', '/komikstore', '/dev', '/download'];
+
 export function Player() {
   const router = useRouter();
   const pathname = usePathname();
@@ -576,7 +578,7 @@ export function Player() {
             initial={{ y: 100, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 100, opacity: 0 }}
-            className="fixed bottom-[84px] left-4 right-4 max-w-[448px] mx-auto z-50 bg-[#1C1C1E]/95 backdrop-blur-md rounded-full flex items-center p-2 pr-4 cursor-pointer shadow-2xl border border-white/10"
+            className={`fixed ${NAV_HIDDEN.some(h => pathname.startsWith(h)) ? 'bottom-[calc(16px+env(safe-area-inset-bottom))]' : 'bottom-[84px]'} left-4 right-4 max-w-[448px] mx-auto z-50 bg-[#1C1C1E]/95 backdrop-blur-md rounded-full flex items-center p-2 pr-4 cursor-pointer shadow-2xl border border-white/10`}
             onClick={() => setExpanded(true)}
           >
             <AnimatePresence mode="wait">
@@ -601,7 +603,7 @@ export function Player() {
                     />
                   </svg>
                   <div className="absolute inset-1 rounded-full overflow-hidden">
-                    <Image src={thumbnail} alt={currentTrack.name} fill sizes="(max-width: 640px) 100vw, 500px" className="object-cover" />
+                    <Image unoptimized src={thumbnail} alt={currentTrack.name} fill sizes="(max-width: 640px) 100vw, 500px" className="object-cover" />
                   </div>
                 </div>
 
@@ -746,7 +748,7 @@ export function Player() {
                     transition={{ type: 'spring', damping: 20, stiffness: 100 }}
                     className="w-full aspect-square rounded-xl overflow-hidden shadow-2xl mx-auto max-w-[360px]"
                   >
-                    <Image src={thumbnail} alt={currentTrack.name} width={500} height={500} className="w-full h-full object-cover" />
+                    <Image unoptimized src={thumbnail} alt={currentTrack.name} width={500} height={500} className="w-full h-full object-cover" />
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -967,7 +969,7 @@ export function Player() {
         {/* Left: Track Info */}
         <div className="flex items-center w-[30%] min-w-[180px]">
           <div className="relative w-14 h-14 rounded-md overflow-hidden shrink-0 group">
-            <Image src={thumbnail} alt={currentTrack.name} fill className="object-cover" />
+            <Image unoptimized src={thumbnail} alt={currentTrack.name} fill className="object-cover" />
             <button 
               onClick={() => setExpanded(true)} // Or link to expand RightSidebar
               className="absolute top-1 right-1 bg-black/60 rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"

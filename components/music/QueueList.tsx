@@ -68,7 +68,7 @@ function SortableTrackItem({
         <GripVertical className="w-5 h-5" />
       </div>
       <div className="relative w-12 h-12 rounded-lg overflow-hidden shrink-0">
-        <Image src={thumbnail} alt={track.name} fill sizes="48px" className="object-cover" />
+        <Image unoptimized src={thumbnail} alt={track.name} fill sizes="48px" className="object-cover" />
         {isCurrent && (
           <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
             <Play className="w-5 h-5 text-white fill-current" />

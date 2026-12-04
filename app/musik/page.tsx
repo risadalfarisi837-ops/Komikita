@@ -41,7 +41,7 @@ export default function MusikPage() {
   const tabs: { id: Tab; label: string }[] = [{ id: 'cari', label: 'Cari' }, { id: 'suka', label: 'Disukai' }, { id: 'riwayat', label: 'Riwayat' }];
 
   return (
-    <div className="min-h-screen bg-[#0A0A0A] text-white pb-52">
+    <div className="min-h-screen bg-[#0A0A0A] text-white pb-36">
       <div className="sticky top-0 z-30 bg-gradient-to-b from-[#0A0A0A] via-[#0A0A0A]/95 to-transparent backdrop-blur-xl px-4 pt-4 pb-2">
         <div className="flex items-center gap-3 mb-3">
           <button onClick={() => router.back()} className="w-10 h-10 -ml-2 flex items-center justify-center rounded-full hover:bg-white/10"><ArrowLeft className="w-6 h-6" /></button>

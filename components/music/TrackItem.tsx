@@ -22,7 +22,7 @@ export function TrackItem({ track, queue, onRemove }: { track: Track; queue?: Tr
       onClick={() => playTrack(track, queue)}
     >
       <div className="relative w-12 h-12 rounded-md overflow-hidden shrink-0">
-        <Image src={thumbnail} alt={track.name} fill sizes="48px" className="object-cover" />
+        <Image unoptimized src={thumbnail} alt={track.name} fill sizes="48px" className="object-cover" />
         {isCurrent && isPlaying && (
           <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
             <div className="flex gap-0.5 items-end h-3">
