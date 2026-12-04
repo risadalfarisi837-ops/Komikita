@@ -175,6 +175,8 @@ function AvatarWithBorder({
 }
 
 // ─── Panel Developer ──────────────────────────────────────────────────────────
+const ACCENT = 'linear-gradient(135deg,#17B891,#0E8A6A)';
+const DANGER_BG = 'rgba(255,92,92,.12)';
 // Semua aksi pakai pilihan (chip / dropdown / daftar user) biar nggak perlu ngetik UID manual.
 const DEV_ITEMS = {
   border:    { label: 'Border', owned: 'ownedBorders',    active: 'activeBorder',    items: Object.entries(BORDER_CATALOG).map(([key, v]) => ({ key, nama: v.nama })) },
@@ -527,15 +529,15 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
     setSaving(false);
   };
 
-  /*dev-ringkas*/ const FIELD: React.CSSProperties = { width: '100%', boxSizing: 'border-box', background: '#1F1E24', border: '1px solid rgba(255,255,255,.08)', borderRadius: 12, padding: '11px 13px', color: '#fff', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', outline: 'none' };
+  /*dev-ringkas*/ const FIELD: React.CSSProperties = { width: '100%', boxSizing: 'border-box', background: '#1F1E24', border: '1px solid rgba(255,255,255,.08)', borderRadius: 14, padding: '12px 14px', color: '#fff', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', outline: 'none' };
   const LABEL: React.CSSProperties = { display: 'block', fontSize: 12.5, fontWeight: 700, color: '#A9A7B8', margin: '0 0 6px 2px' };
-  const BTN: React.CSSProperties = { width: '100%', border: 0, borderRadius: 12, padding: '12px 0', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' };
+  const BTN: React.CSSProperties = { width: '100%', border: 0, borderRadius: 14, padding: '13px 0', fontSize: 14, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' };
   const ROW: React.CSSProperties = { display: 'flex', gap: 8, flexWrap: 'wrap' };
   // Dropdown (native select): tap untuk buka daftar yang bisa di-scroll
   const FIELD_BASE: React.CSSProperties = { ...FIELD };
   delete FIELD_BASE.background;
   const SEL: React.CSSProperties = { ...FIELD_BASE, backgroundColor: '#16151A', backgroundImage: "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238F8D9B' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M6 9l6 6 6-6'/></svg>\")", backgroundRepeat: 'no-repeat', backgroundPosition: 'right 12px center', appearance: 'none', WebkitAppearance: 'none', paddingRight: 34, colorScheme: 'dark', cursor: 'pointer' };
-  const chip = (on: boolean): React.CSSProperties => ({ border: 0, borderRadius: 99, padding: '7px 12px', fontSize: 13, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap', background: on ? '#0E8A6A' : '#1F1E24', color: on ? '#fff' : '#B5B3C0' });
+  const chip = (on: boolean): React.CSSProperties => ({ border: 0, borderRadius: 99, padding: '7px 12px', fontSize: 13, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap', background: on ? ACCENT : '#1F1E24', color: on ? '#fff' : '#B5B3C0' });
 
   const ql = q.trim().replace('#', '').toLowerCase();
   const matches = (users || []).filter(u => !ql || u.name.toLowerCase().includes(ql) || u.uid.toLowerCase().startsWith(ql) || formatShortId((u as any).shortId, u.uid).replace('#', '').includes(ql.replace(/^#/, ''))).slice(0, 6);
@@ -561,9 +563,9 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
       {toast && <ComicToast pos="inline" msg={toast.msg} kind={toast.type} />}
 
       {/* Tab */}
-      <div style={{ display: 'flex', gap: 4, background: '#1F1E24', borderRadius: 14, padding: 4, marginBottom: 14 }}>
-        {([['user', 'User'], ['global', 'Semua']] as const).map(([k, l]) => (
-          <button key={k} onClick={() => setTab(k)} style={{ flex: 1, border: 0, borderRadius: 11, padding: '10px 0', fontSize: 14, fontWeight: 800, fontFamily: 'inherit', cursor: 'pointer', background: tab === k ? '#2E2D37' : 'transparent', color: tab === k ? '#fff' : '#A9A7B8' }}>{l}</button>
+      <div style={{ display: 'flex', gap: 4, background: '#1F1E24', border: '1px solid rgba(255,255,255,.06)', borderRadius: 16, padding: 4, marginBottom: 16 }}>
+        {([['user', 'Per User'], ['global', 'Semua User']] as const).map(([k, l]) => (
+          <button key={k} onClick={() => setTab(k)} style={{ flex: 1, border: 0, borderRadius: 12, padding: '11px 0', fontSize: 14, fontWeight: 800, fontFamily: 'inherit', cursor: 'pointer', transition: 'background .2s', background: tab === k ? ACCENT : 'transparent', color: tab === k ? '#fff' : '#A9A7B8' }}>{l}</button>
         ))}
       </div>
 
@@ -578,7 +580,7 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
             </div>
 
             {q && (
-              <div style={{ marginTop: 8, background: '#1F1E24', borderRadius: 14, overflow: 'hidden' }}>
+              <div style={{ marginTop: 8, background: '#1F1E24', border: '1px solid rgba(255,255,255,.06)', borderRadius: 16, overflow: 'hidden' }}>
                 {matches.length === 0 && <div style={{ padding: 14, fontSize: 14, fontWeight: 700, color: '#A9A7B8' }}>{loadingUsers ? 'Memuat...' : 'User tidak ditemukan.'}</div>}
                 {matches.map(u => (
                   <button key={u.uid} onClick={() => pick(u)} style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', border: 0, borderTop: '1px solid rgba(255,255,255,.06)', background: 'none', color: '#fff', padding: '10px 12px', fontFamily: 'inherit', cursor: 'pointer', textAlign: 'left' }}>
@@ -593,17 +595,17 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
             )}
 
             {!q && target && tData && (
-              <div style={{ marginTop: 8, background: '#1F1E24', borderRadius: 16, padding: 12 }}>
+              <div style={{ marginTop: 10, background: 'linear-gradient(160deg,#2A2931,#1A191F)', border: '1px solid rgba(255,255,255,.07)', borderRadius: 20, padding: 14 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <Avatar src={tData.photoURL || target.photo} size={40} />
+                  <span style={{ padding: 2, borderRadius: '50%', background: ACCENT, display: 'flex' }}><Avatar src={tData.photoURL || target.photo} size={44} /></span>
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div style={{ fontSize: 15, fontWeight: 800, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tData.displayName || target.name}{target.uid === uid ? ' (kamu)' : ''}</div>
                     <div style={{ fontSize: 12, fontWeight: 700, color: '#A9A7B8', fontFamily: 'monospace', letterSpacing: 1 }}>{getShortUid(target.uid)}</div>
                   </div>
                 </div>
-                <div style={{ display: 'flex', marginTop: 10, textAlign: 'center' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 6, marginTop: 12, textAlign: 'center' }}>
                   {[['Crystal', (Number(tData.koin) || 0).toLocaleString('id-ID')], ['Gems', (Number(tData.gems) || 0).toLocaleString('id-ID')], ['Level', String(Number(tData.level) || 1)], ['EXP', (Number(tData.exp) || 0).toLocaleString('id-ID')], ['Role', tData.role || 'Member']].map(([l, v], i) => (
-                    <div key={l} style={{ flex: 1, minWidth: 0, borderLeft: i ? '1px solid rgba(255,255,255,.08)' : 'none' }}>
+                    <div key={l} data-i={i} style={{ minWidth: 0, background: '#16151A', borderRadius: 12, padding: '9px 2px' }}>
                       <div style={{ fontSize: 14, fontWeight: 800, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', padding: '0 2px' }}>{v}</div>
                       <div style={{ fontSize: 11, fontWeight: 700, color: '#A9A7B8' }}>{l}</div>
                     </div>
@@ -614,7 +616,10 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
           </div>
 
           {/* 2. Aksi: satu kartu, semua pilihan lewat dropdown */}
-          <div style={{ background: '#1F1E24', borderRadius: 16, padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ background: '#1F1E24', border: '1px solid rgba(255,255,255,.06)', borderRadius: 20, padding: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 800 }}>
+              <span style={{ width: 4, height: 16, borderRadius: 2, background: ACCENT }} />Aksi untuk user ini
+            </div>
             <div style={{ display: 'flex', gap: 8 }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <label style={LABEL}>Aksi</label>
@@ -636,12 +641,12 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
               <>
                 <div style={{ display: 'flex', gap: 6, overflowX: 'auto', scrollbarWidth: 'none', margin: '0 -2px', padding: '0 2px' }}>
                   {DEV_PRESETS[act as 'koin' | 'gems' | 'poin' | 'level'].map(n => (
-                    <button key={n} onClick={() => setAmount(String(n))} style={{ ...chip(amount === String(n)), flex: '0 0 auto', background: amount === String(n) ? '#0E8A6A' : '#16151A' }}>{n.toLocaleString('id-ID')}</button>
+                    <button key={n} onClick={() => setAmount(String(n))} style={{ ...chip(amount === String(n)), flex: '0 0 auto', background: amount === String(n) ? ACCENT : '#16151A' }}>{n.toLocaleString('id-ID')}</button>
                   ))}
                 </div>
                 <input style={{ ...FIELD_BASE, backgroundColor: '#16151A' }} value={amount} onChange={e => setAmount(e.target.value)} type="number" inputMode="numeric" placeholder="Atau ketik jumlah sendiri" />
                 {msgField}
-                <button onClick={applyNumber} disabled={saving || !target} style={{ ...BTN, background: '#0E8A6A', color: '#fff', opacity: saving || !target ? 0.5 : 1 }}>
+                <button onClick={applyNumber} disabled={saving || !target} style={{ ...BTN, background: ACCENT, color: '#fff', boxShadow: '0 6px 16px rgba(14,138,106,.28)', opacity: saving || !target ? 0.5 : 1 }}>
                   {saving ? 'Memproses...' : `${modeLabel} ${amount || '…'} ${DEV_UNIT[act as 'koin' | 'gems' | 'poin' | 'level']}`}
                 </button>
               </>
@@ -663,7 +668,7 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
                 <div style={{ fontSize: 13, fontWeight: 700, color: '#A9A7B8', lineHeight: 1.4 }}>{target ? premInfo : 'Pilih user dulu.'}</div>
                 <div style={{ display: 'flex', gap: 6, overflowX: 'auto', scrollbarWidth: 'none', margin: '0 -2px', padding: '0 2px' }}>
                   {[1, 7, 14, 30, 90, 180, 365].map(n => (
-                    <button key={n} onClick={() => setAmount(String(n))} style={{ ...chip(amount === String(n)), flex: '0 0 auto', background: amount === String(n) ? '#0E8A6A' : '#16151A' }}>{n} hari</button>
+                    <button key={n} onClick={() => setAmount(String(n))} style={{ ...chip(amount === String(n)), flex: '0 0 auto', background: amount === String(n) ? ACCENT : '#16151A' }}>{n} hari</button>
                   ))}
                 </div>
                 <input style={{ ...FIELD_BASE, backgroundColor: '#16151A' }} value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9]/g, ''))} type="number" inputMode="numeric" min={0} placeholder={mode === 'set' ? 'Jumlah hari dari sekarang (0 = matikan premium)' : 'Jumlah hari'} />
@@ -681,7 +686,7 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
                 {rolePick === 'Komikita Premium' && (
                   <input style={{ ...FIELD_BASE, backgroundColor: '#16151A' }} value={premDays} onChange={e => setPremDays(e.target.value.replace(/[^0-9]/g, ''))} type="number" inputMode="numeric" min={1} placeholder="Jumlah hari (kosongkan = tanpa batas waktu)" />
                 )}
-                <button onClick={applyRole} disabled={saving || !target} style={{ ...BTN, background: '#0E8A6A', color: '#fff', opacity: saving || !target ? 0.5 : 1 }}>
+                <button onClick={applyRole} disabled={saving || !target} style={{ ...BTN, background: ACCENT, color: '#fff', boxShadow: '0 6px 16px rgba(14,138,106,.28)', opacity: saving || !target ? 0.5 : 1 }}>
                   {saving ? 'Memproses...' : `Jadikan ${rolePick}${rolePick === 'Komikita Premium' && Number(premDays) > 0 ? ' +' + Math.floor(Number(premDays)) + ' hari' : ''}`}
                 </button>
               </>
@@ -700,7 +705,7 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
                 </div>
                 {msgField}
                 <div style={{ display: 'flex', gap: 10 }}>
-                  <button onClick={() => applyItem(true)} disabled={saving || !target} style={{ ...BTN, flex: 1, width: 'auto', background: '#0E8A6A', color: '#fff', opacity: saving || !target ? 0.5 : 1 }}>Beri</button>
+                  <button onClick={() => applyItem(true)} disabled={saving || !target} style={{ ...BTN, flex: 1, width: 'auto', background: ACCENT, color: '#fff', boxShadow: '0 6px 16px rgba(14,138,106,.28)', opacity: saving || !target ? 0.5 : 1 }}>Beri</button>
                   <button onClick={() => applyItem(false)} disabled={saving || !target} style={{ ...BTN, flex: 1, width: 'auto', background: 'rgba(255,92,92,.12)', color: '#FF7A7A', opacity: saving || !target ? 0.5 : 1 }}>Cabut</button>
                 </div>
               </>
@@ -722,7 +727,7 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
 
       {tab === 'global' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ fontSize: 14, fontWeight: 700, color: '#A9A7B8', lineHeight: 1.4 }}>Hadiah ini dikirim ke semua user sekaligus dan tidak bisa dibatalkan.</div>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', background: 'rgba(242,193,78,.08)', border: '1px solid rgba(242,193,78,.25)', borderRadius: 16, padding: '12px 14px', fontSize: 13, fontWeight: 700, color: '#E5C46A', lineHeight: 1.45 }}><span>⚠️</span><span>Hadiah ini dikirim ke semua user sekaligus dan tidak bisa dibatalkan.</span></div>
           <div>
             <label style={LABEL}>Jenis hadiah</label>
             <div style={ROW}>
@@ -759,7 +764,7 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
           </div>
 
           {!confirmGlobal ? (
-            <button onClick={askGlobal} disabled={saving} style={{ ...BTN, background: 'rgba(255,92,92,.12)', color: '#FF7A7A', opacity: saving ? 0.5 : 1, marginTop: 4 }}>
+            <button onClick={askGlobal} disabled={saving} style={{ ...BTN, background: DANGER_BG, border: '1px solid rgba(255,92,92,.3)', color: '#FF7A7A', opacity: saving ? 0.5 : 1, marginTop: 4 }}>
               {saving ? 'Mengirim...' : 'Kirim ke semua user'}
             </button>
           ) : (
@@ -785,7 +790,7 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
             <div style={{ fontSize: 13, fontWeight: 700, color: '#A9A7B8', lineHeight: 1.4, marginBottom: 10 }}>Hapus akun yang tidak aktif lebih dari {ACTIVE_DAYS} hari dari peringkat musim ini.</div>
             <button onClick={cleanBoard} disabled={saving} style={{ ...BTN, background: '#1F1E24', color: '#fff', opacity: saving ? 0.5 : 1 }}>Bersihkan akun tidak aktif</button>
             <div style={{ fontSize: 13, fontWeight: 700, color: '#A9A7B8', lineHeight: 1.4, margin: '14px 0 10px' }}>Masukkan semua akun lama yang punya EXP ke peringkat musim ini (XP awal = EXP). Akun yang sudah ada di peringkat dilewati.</div>
-            <button onClick={seedBoard} disabled={saving} style={{ ...BTN, background: '#0E8A6A', color: '#fff', opacity: saving ? 0.5 : 1 }}>{saving ? 'Memproses...' : 'Isi peringkat dari akun lama'}</button></div></details>
+            <button onClick={seedBoard} disabled={saving} style={{ ...BTN, background: ACCENT, color: '#fff', boxShadow: '0 6px 16px rgba(14,138,106,.28)', opacity: saving ? 0.5 : 1 }}>{saving ? 'Memproses...' : 'Isi peringkat dari akun lama'}</button></div></details>
           </div>
         </div>
       )}
@@ -866,32 +871,45 @@ function TemanPanel({ open, onClose, uid, db }: { open: boolean; onClose: () => 
   };
 
   const FIELD: React.CSSProperties = { width: '100%', boxSizing: 'border-box', background: '#1F1E24', border: '1px solid rgba(255,255,255,.08)', borderRadius: 12, padding: '11px 13px', color: '#fff', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', outline: 'none' };
-  const chip = (on: boolean): React.CSSProperties => ({ border: 0, borderRadius: 99, padding: '8px 14px', fontSize: 13, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap', background: on ? '#0E8A6A' : '#1F1E24', color: on ? '#fff' : '#C9C7D3' });
+  const chip = (on: boolean): React.CSSProperties => ({ border: 0, borderRadius: 99, padding: '8px 14px', fontSize: 13, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap', background: on ? ACCENT : '#1F1E24', color: on ? '#fff' : '#C9C7D3' });
+
+  const curColor = cur === 'koin' ? 'linear-gradient(135deg,#6C7BFF,#8F5CFF)' : 'linear-gradient(135deg,#FF6FA5,#FF8A5C)';
+  const nAmount = Math.floor(Number(amount)) || 0;
+  const seg = (on: boolean): React.CSSProperties => ({ flex: 1, border: 0, borderRadius: 12, padding: '11px 0', fontSize: 14, fontWeight: 800, fontFamily: 'inherit', cursor: 'pointer', transition: 'background .2s', background: on ? ACCENT : 'transparent', color: on ? '#fff' : '#A9A7B8' });
+  const tile = (label: string, value: number, grad: string, active: boolean): React.ReactNode => (
+    <div style={{ flex: 1, minWidth: 0, background: '#1F1E24', border: active ? '1px solid rgba(23,184,145,.55)' : '1px solid rgba(255,255,255,.06)', borderRadius: 18, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 10 }}>
+      <span style={{ width: 34, height: 34, borderRadius: 11, background: grad, flexShrink: 0, boxShadow: '0 4px 12px rgba(0,0,0,.3)' }} />
+      <div style={{ minWidth: 0 }}>
+        <div style={{ fontSize: 12, fontWeight: 700, color: '#A9A7B8' }}>{label}</div>
+        <div style={{ fontSize: 18, fontWeight: 800, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{value.toLocaleString('id-ID')}</div>
+      </div>
+    </div>
+  );
 
   return (
     <Sheet open={open} onClose={onClose} title="Panel Teman">
       <GiftEffect show={!!gift} title={gift?.title} sub={gift?.sub} visual={gift?.visual} onDone={() => setGift(null)} />
       {toast && <ComicToast pos="inline" msg={toast.msg} kind={toast.type} />}
       <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
-        <div style={{ flex: 1, background: '#1F1E24', borderRadius: 14, padding: '10px 12px' }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: '#A9A7B8' }}>Crystal</div>
-          <div style={{ fontSize: 18, fontWeight: 800 }}>{bal.koin.toLocaleString('id-ID')}</div>
-        </div>
-        <div style={{ flex: 1, background: '#1F1E24', borderRadius: 14, padding: '10px 12px' }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: '#A9A7B8' }}>Gems</div>
-          <div style={{ fontSize: 18, fontWeight: 800 }}>{bal.gems.toLocaleString('id-ID')}</div>
-        </div>
+        {tile('Crystal', bal.koin, 'linear-gradient(135deg,#6C7BFF,#8F5CFF)', cur === 'koin')}
+        {tile('Gems', bal.gems, 'linear-gradient(135deg,#FF6FA5,#FF8A5C)', cur === 'gems')}
       </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button onClick={() => setCur('koin')} style={chip(cur === 'koin')}>Crystal</button>
-          <button onClick={() => setCur('gems')} style={chip(cur === 'gems')}>Gems</button>
+      <div style={{ background: 'linear-gradient(160deg,#2A2931,#1A191F)', border: '1px solid rgba(255,255,255,.07)', borderRadius: 20, padding: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 800 }}>
+          <span style={{ width: 4, height: 16, borderRadius: 2, background: curColor }} />Tambah saldo ke akunmu
         </div>
-        <input style={FIELD} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9]/g, ''))} placeholder={'Jumlah ' + nama + ' (maks ' + TEMAN_MAX.toLocaleString('id-ID') + ')'} />
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          {presets.map((v) => <button key={v} onClick={() => setAmount(String(v))} style={chip(amount === String(v))}>{v.toLocaleString('id-ID')}</button>)}
+        <div style={{ display: 'flex', gap: 4, background: '#16151A', borderRadius: 14, padding: 4 }}>
+          <button onClick={() => setCur('koin')} style={seg(cur === 'koin')}>Crystal</button>
+          <button onClick={() => setCur('gems')} style={seg(cur === 'gems')}>Gems</button>
         </div>
-        <button onClick={add} disabled={saving} style={{ width: '100%', border: 0, borderRadius: 12, padding: '12px 0', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', background: '#0E8A6A', color: '#fff', opacity: saving ? 0.6 : 1 }}>{saving ? 'Memproses...' : 'Tambah ' + nama}</button>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
+          {presets.map((v) => (
+            <button key={v} onClick={() => setAmount(String(v))} style={{ border: amount === String(v) ? '1px solid transparent' : '1px solid rgba(255,255,255,.06)', borderRadius: 12, padding: '10px 0', fontSize: 13, fontWeight: 800, fontFamily: 'inherit', cursor: 'pointer', background: amount === String(v) ? ACCENT : '#16151A', color: amount === String(v) ? '#fff' : '#C9C7D3' }}>{v.toLocaleString('id-ID')}</button>
+          ))}
+        </div>
+        <input style={{ ...FIELD, backgroundColor: '#16151A', textAlign: 'center', fontSize: 16, fontWeight: 800 }} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9]/g, ''))} placeholder={'Atau ketik jumlah (maks ' + TEMAN_MAX.toLocaleString('id-ID') + ')'} />
+        {nAmount > 0 && <div style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#A9A7B8' }}>Saldo {nama} jadi <b style={{ color: '#fff' }}>{((cur === 'koin' ? bal.koin : bal.gems) + nAmount).toLocaleString('id-ID')}</b></div>}
+        <button onClick={add} disabled={saving} style={{ width: '100%', border: 0, borderRadius: 14, padding: '14px 0', fontSize: 15, fontWeight: 800, fontFamily: 'inherit', cursor: 'pointer', background: ACCENT, color: '#fff', boxShadow: '0 6px 16px rgba(14,138,106,.28)', opacity: saving ? 0.6 : 1 }}>{saving ? 'Memproses...' : 'Tambah ' + (nAmount > 0 ? nAmount.toLocaleString('id-ID') + ' ' : '') + nama}</button>
       </div>
     </Sheet>
   );
@@ -900,10 +918,14 @@ function TemanPanel({ open, onClose, uid, db }: { open: boolean; onClose: () => 
 function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode }) {
   if (!open) return null;
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,.65)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }} onClick={onClose}>
-      <div onClick={e => e.stopPropagation()} style={{ background: CARD, borderRadius: '24px 24px 0 0', width: '100%', maxWidth: 480, maxHeight: '85vh', overflowY: 'auto', padding: '12px 16px 36px', border: '1px solid rgba(255,255,255,.06)' }}>
-        <div style={{ width: 40, height: 4, background: '#444', borderRadius: 2, margin: '0 auto 14px' }} />
-        <div style={{ fontSize: 16, fontWeight: 800, textAlign: 'center', marginBottom: 12, letterSpacing: -0.5 }}>{title}</div>
+    <div style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,.7)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }} onClick={onClose}>
+      <style>{'@keyframes kkSheetUp{from{transform:translateY(36px);opacity:0}to{transform:none;opacity:1}}'}</style>
+      <div onClick={e => e.stopPropagation()} style={{ background: 'linear-gradient(180deg,#2E2D37,#26252D)', borderRadius: '28px 28px 0 0', width: '100%', maxWidth: 480, maxHeight: '88vh', overflowY: 'auto', padding: '10px 16px 36px', border: '1px solid rgba(255,255,255,.07)', borderBottom: 0, boxShadow: '0 -12px 40px rgba(0,0,0,.5)', animation: 'kkSheetUp .22s ease-out' }}>
+        <div style={{ width: 42, height: 5, background: '#4A4955', borderRadius: 3, margin: '0 auto 12px' }} />
+        <div style={{ position: 'relative', textAlign: 'center', marginBottom: 14, paddingBottom: 12, borderBottom: '1px solid rgba(255,255,255,.07)' }}>
+          <div style={{ fontSize: 17, fontWeight: 800, letterSpacing: -0.4 }}>{title}</div>
+          <button onClick={onClose} aria-label="Tutup" style={{ position: 'absolute', right: 0, top: -4, width: 32, height: 32, borderRadius: '50%', border: 0, background: '#1F1E24', color: '#C8C6D2', fontSize: 18, lineHeight: 1, cursor: 'pointer', fontFamily: 'inherit' }}>×</button>
+        </div>
         {children}
       </div>
     </div>
