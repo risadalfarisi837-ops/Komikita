@@ -351,6 +351,24 @@ export function Player() {
     }
   }, [setPlaying, setDuration, playNext]);
 
+  // Tombol play/pause berdasarkan kondisi player YouTUBE yang sebenarnya, bukan cuma state di store.
+  // Dulu: setelah lagu habis / autoplay diblokir, store masih "playing" (ikon pause) padahal sunyi,
+  // jadi tombol harus dipencet 2x (pause dulu, baru play).
+  const handleTogglePlay = useCallback(() => {
+    const p = playerRef.current;
+    let st = -1;
+    try { st = p?.getPlayerState?.() ?? -1; } catch { /* abaikan */ }
+    const audible = st === 1 || st === 3; // PLAYING / BUFFERING
+    if (!audible) {
+      if (st === 0 && p) { try { p.seekTo(0, true); } catch { /* abaikan */ } } // lagu sudah habis: ulang dari awal
+      setPlaying(true);
+      try { p?.playVideo?.(); } catch { /* abaikan */ }
+    } else {
+      setPlaying(false);
+      try { p?.pauseVideo?.(); } catch { /* abaikan */ }
+    }
+  }, [setPlaying]);
+
   const onError = useCallback(async (event: any) => {
     const error = event.data;
     console.error("YouTube Player Error:", error);
@@ -626,7 +644,7 @@ export function Player() {
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  if (!isGuest) togglePlay();
+                  if (!isGuest) handleTogglePlay();
                 }}
                 disabled={isGuest}
                 className={cn("w-10 h-10 rounded-full border border-white/10 flex items-center justify-center text-white transition-colors", isGuest ? "opacity-30 cursor-not-allowed" : "hover:bg-white/10")}
@@ -811,7 +829,7 @@ export function Player() {
                         <SkipBack className="w-10 h-10 fill-current" />
                       </button>
                       <button
-                        onClick={togglePlay}
+                        onClick={handleTogglePlay}
                         disabled={isGuest}
                         className={cn("w-20 h-20 flex items-center justify-center bg-white text-black rounded-full transition-transform", isGuest ? "opacity-30 cursor-not-allowed" : "hover:scale-105")}
                       >
@@ -1006,7 +1024,7 @@ export function Player() {
               <SkipBack className="w-5 h-5 fill-current" />
             </button>
             <button
-              onClick={togglePlay}
+              onClick={handleTogglePlay}
               className="w-8 h-8 flex items-center justify-center bg-white text-black rounded-full hover:scale-105 transition"
             >
               {isPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
