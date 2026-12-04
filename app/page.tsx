@@ -535,8 +535,8 @@ function Hero({ onGlow }: { onGlow?: (id: string) => void }) {
     return rows.length > 0 ? { t, rows } : null;
   }).filter(Boolean) as { t: BoardTheme; rows: BoardRow[] }[];
 
-  const total = boardSlides.length + (ready ? 1 : 0); // + slide Musik
-  const slideIds = [...boardSlides.map(({ t }) => t.id as string), ...(ready ? ['musik'] : [])];
+  const total = boardSlides.length + (ready ? 1 : 0); // + slide Musik (paling depan)
+  const slideIds = [...(ready ? ['musik'] : []), ...boardSlides.map(({ t }) => t.id as string)]; // slide Musik di paling depan
   const slideKey = slideIds.join('|');
   useEffect(() => { onGlow?.(slideIds[active] || ''); }, [active, slideKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -578,10 +578,10 @@ function Hero({ onGlow }: { onGlow?: (id: string) => void }) {
     <div style={{ padding: `${u(47)}px ${u(48)}px 0` }}>
       {!ready && total === 0 && <div style={{ aspectRatio: '984 / 446', borderRadius: 20, background: 'linear-gradient(90deg,#2E2D37 25%,#33323B 50%,#2E2D37 75%)', backgroundSize: '200% 100%', animation: 'shimmer 1.5s infinite linear' }} />}
       <div ref={ref} onScroll={onScroll} onTouchStart={() => { lastTouch.current = Date.now(); }} className="no-scrollbar" style={{ position: 'relative', display: 'flex', gap: 12, overflowX: 'auto', scrollSnapType: 'x mandatory', borderRadius: 20 }}>
+        {ready && <MusicSlide on={active === 0} onOpen={() => router.push('/musik')} />}
         {boardSlides.map(({ t, rows }, i) => (
-          <BoardSlide key={t.id} theme={t} rows={rows} on={i === active} onOpen={() => router.push(t.href)} />
+          <BoardSlide key={t.id} theme={t} rows={rows} on={i + (ready ? 1 : 0) === active} onOpen={() => router.push(t.href)} />
         ))}
-        {ready && <MusicSlide on={active === boardSlides.length} onOpen={() => router.push('/musik')} />}
       </div>
     </div>
     {total > 1 && (
