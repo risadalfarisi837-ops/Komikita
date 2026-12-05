@@ -10,6 +10,7 @@ import PageScale from '@/components/PageScale';
 import GiftWatcher from '@/components/GiftWatcher';
 import PresenceTracker from '@/components/PresenceTracker';
 import NoPageZoom from '@/components/NoPageZoom';
+import { FIT_VIEWPORT_JS } from '@/lib/fitViewport';
 import PushSync from '@/components/PushSync';
 import PushPrompt from '@/components/PushPrompt';
 import PerfInit from '@/components/PerfInit';
@@ -55,6 +56,8 @@ export default function RootLayout({children}: {children: React.ReactNode}) {
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Roboto:wght@400;500;700;900&family=Plus+Jakarta+Sans:wght@500;700;800&family=Bangers&family=Comic+Neue:wght@700;900&display=swap" />
       </head>
       <body className="font-sans bg-[#1B1A20] text-white flex flex-col min-h-screen items-center" suppressHydrationWarning>
+        {/* Pas-kan lebar viewport untuk HP yang lebih lebar dari 448 dp (lihat lib/fitViewport.ts) */}
+        <script dangerouslySetInnerHTML={{ __html: FIT_VIEWPORT_JS }} />
         <div className="w-full max-w-md bg-[#1B1A20] relative shadow-sm overflow-x-hidden flex flex-col">
           
           <main className="w-full relative pb-28">
