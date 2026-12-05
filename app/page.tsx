@@ -845,6 +845,7 @@ function SkeletonHome() {
 
 // ─── Halaman utama ───────────────────────────────────────────────────────────
 
+const HeroM = memo(Hero);
 const ContinueReadingM = memo(ContinueReading);
 const GenreSectionM = memo(GenreSection);
 const OriginSectionM = memo(OriginSection);
