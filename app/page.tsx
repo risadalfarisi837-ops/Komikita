@@ -17,6 +17,8 @@ import AdminBadge from '@/components/AdminBadge';
 import StreamerBadge from '@/components/StreamerBadge';
 import TemanBadge from '@/components/TemanBadge';
 import { formatShortId } from '@/lib/utils';
+import { PREMIUM_PLANS } from '@/lib/premiumPlans';
+import { rp } from '@/lib/payment';
 import { ClanRibbon, EmblemDot } from '@/components/clan/ClanBadge';
 import ClanTag from '@/components/clan/ClanTag';
 import { useU } from '@/components/useU';
@@ -734,7 +736,7 @@ const PremiumStrip = memo(function PremiumStrip() {
       <span style={{ display: 'flex', alignItems: 'center', gap: 6, background: '#1E90FF', borderRadius: 14, padding: '8px 14px', fontSize: 17, fontWeight: 800 }}>
         <svg width="22" height="18" viewBox="0 0 24 20" fill="#FFC53D"><path d="M2 6l5 4 5-8 5 8 5-4-2 12H4z" /></svg>Premium
       </span>
-      <span style={{ flex: 1, fontSize: 15, color: '#CBD3E6' }}>Mulai <b style={{ color: '#fff' }}>Rp12.000</b>, bonus Crystal</span>
+      <span style={{ flex: 1, fontSize: 15, color: '#CBD3E6' }}>Mulai <b style={{ color: '#fff' }}>{rp(PREMIUM_PLANS[0].harga)}</b>, bonus Crystal</span>
       <span style={{ fontSize: 22, color: '#3B9BFF' }}>›</span>
     </Link>
   );

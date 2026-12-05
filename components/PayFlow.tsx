@@ -71,7 +71,7 @@ export default function PayFlow({ mode }: { mode: 'premium' | 'topup' }) {
     <div style={{ position: 'fixed', inset: 0, zIndex: 60, background: BG, color: '#fff', overflowY: 'auto', fontFamily: "'Montserrat', sans-serif" }}>
       <div style={{ maxWidth: 448, margin: '0 auto', padding: '0 20px calc(110px + env(safe-area-inset-bottom, 0px))' }}>
         <button onClick={() => router.back()} aria-label="Kembali" style={{ marginTop: 'calc(14px + env(safe-area-inset-top, 0px))', width: 52, height: 52, borderRadius: 26, border: 0, background: '#0A0C10', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ArrowLeft size={24} /></button>
-        <h1 style={{ margin: '34px 0 6px', fontSize: 36, fontWeight: 800, letterSpacing: -1 }}>{isPrem ? 'Wibuku Premium' : 'Top Up'}</h1>
+        <h1 style={{ margin: '34px 0 6px', fontSize: 36, fontWeight: 800, letterSpacing: -1 }}>{isPrem ? 'Komikita Premium' : 'Top Up'}</h1>
         <p style={{ margin: '0 0 20px', fontSize: 15, color: MUTED }}>{isPrem ? 'Pilih paket premium kamu, tenang ini bukan berlangganan' : 'Pilih jumlah Gems atau Crystal yang mau dibeli'}</p>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, background: PANEL, border: `1px solid ${LINE}`, borderRadius: 24, padding: '16px 18px' }}>
