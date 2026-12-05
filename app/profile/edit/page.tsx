@@ -37,6 +37,23 @@ function resizeToDataUrl(file: File, max = 192): Promise<string> {
   });
 }
 
+// Foto profil disimpan sebagai LINK (Cloudinary), bukan base64 di database, supaya Firebase tidak cepat penuh.
+// Perlu env NEXT_PUBLIC_CLOUDINARY_CLOUD + NEXT_PUBLIC_CLOUDINARY_PRESET (upload preset mode Unsigned).
+// Kalau env belum diisi, otomatis balik ke cara lama (base64 kecil) supaya fitur tetap jalan.
+const CLD_CLOUD = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD || '';
+const CLD_PRESET = process.env.NEXT_PUBLIC_CLOUDINARY_PRESET || '';
+async function uploadAvatar(dataUrl: string): Promise<string> {
+  const fd = new FormData();
+  fd.append('file', dataUrl);
+  fd.append('upload_preset', CLD_PRESET);
+  fd.append('folder', 'komikita/avatar');
+  const res = await fetch(`https://api.cloudinary.com/v1_1/${CLD_CLOUD}/image/upload`, { method: 'POST', body: fd });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok || !j.secure_url) throw new Error(j?.error?.message || 'Upload foto gagal');
+  // Minta Cloudinary menyajikan versi persegi 256px yang ringan (format & kualitas otomatis)
+  return String(j.secure_url).replace('/upload/', '/upload/c_fill,g_face,w_256,h_256,f_auto,q_auto/');
+}
+
 export default function EditProfilPage() {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -52,6 +69,7 @@ export default function EditProfilPage() {
   const [orig, setOrig] = useState({ name: '', photo: '' });
   const [equippedId, setEquippedId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [err, setErr] = useState('');
 
   useEffect(() => { setMounted(true); setEquippedId(loadEquipped()); }, []);
@@ -86,14 +104,24 @@ export default function EditProfilPage() {
   const trimmed = name.trim();
   const dirty = trimmed !== orig.name || photo !== orig.photo;
   const valid = trimmed.length >= 2 && trimmed.length <= MAX_NAME;
-  const canSave = dirty && valid && !saving && !!uid;
+  const canSave = dirty && valid && !saving && !uploading && !!uid;
 
   const pickFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     e.target.value = '';
     if (!f) return;
     setErr('');
-    try { setPhoto(await resizeToDataUrl(f)); } catch (x: any) { setErr(x.message || 'Gagal memuat foto'); }
+    if (!CLD_CLOUD || !CLD_PRESET) {
+      // Cadangan: tanpa Cloudinary, simpan base64 kecil seperti sebelumnya
+      try { setPhoto(await resizeToDataUrl(f)); } catch (x: any) { setErr(x.message || 'Gagal memuat foto'); }
+      return;
+    }
+    setUploading(true);
+    try {
+      const small = await resizeToDataUrl(f, 384); // dikecilkan dulu di HP supaya upload cepat & hemat kuota
+      setPhoto(await uploadAvatar(small));
+    } catch (x: any) { setErr(x.message || 'Gagal upload foto, coba lagi'); }
+    finally { setUploading(false); }
   };
 
   const save = async () => {
@@ -179,7 +207,7 @@ export default function EditProfilPage() {
           {/* Tombol simpan */}
           <div style={{ position: 'fixed', left: '50%', transform: 'translateX(-50%)', bottom: 0, width: 'min(100%, 448px)', padding: '12px 16px calc(14px + env(safe-area-inset-bottom, 0px))', background: 'linear-gradient(180deg, rgba(27,26,32,0), #1B1A20 40%)', zIndex: 40 }}>
             <button onClick={save} disabled={!canSave} style={{ width: '100%', height: 62, borderRadius: 31, border: 0, background: canSave ? CORAL : '#6F3A40', color: canSave ? '#fff' : '#9A7479', fontSize: 23, fontWeight: 800, letterSpacing: -0.6 }}>
-              {saving ? 'Menyimpan...' : 'Simpan perubahan'}
+              {saving ? 'Menyimpan...' : uploading ? 'Mengunggah foto...' : 'Simpan perubahan'}
             </button>
           </div>
         </>
