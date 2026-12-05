@@ -11,7 +11,7 @@ import { weekKey } from '@/lib/clanMath';
 const DAYS = ['S', 'S', 'R', 'K', 'J', 'S', 'M'];
 const REWARD = CHECKIN_REWARD;
 const todayIdx = () => (new Date(Date.now() + 7 * 3600000).getUTCDay() + 6) % 7; // hari WIB, sama dengan server
-const label = (r: { c?: number; t?: number }) => [r.c ? '+' + r.c + ' Crystal' : '', r.t ? '+' + r.t + ' Token' : ''].filter(Boolean).join(' & ');
+const label = (r: { c?: number; t?: number; e?: number }) => [r.c ? '+' + r.c + ' Crystal' : '', r.t ? '+' + r.t + ' Token' : '', r.e ? '+' + r.e + ' EXP' : ''].filter(Boolean).join(' & ');
 
 function Star({ size, style }: { size: number; style: any }) {
   return (

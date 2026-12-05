@@ -155,11 +155,10 @@ export async function addProfileExp(amount: number): Promise<void> {
     const base = db.ref(`users/${user.uid}`);
     // Hanya menyentuh anak exp dan level. Jangan menulis seluruh node users/<uid>: itu sempat
     // mengosongkan premiumUntil sesaat di perangkat dan memicu animasi "Premium aktif!" berulang.
-    const [lv, ex] = await Promise.all([base.child('level').get(), base.child('exp').get()]);
-    const lvl = Number(lv.val()) || 1;
-    const rawExp = ex.val();
-    const curExp = rawExp !== null && Number.isFinite(Number(rawExp)) ? Number(rawExp) : (lvl - 1) * EXP_PER_LEVEL;
-    const exp = curExp + amount;
-    await base.update({ exp, level: Math.floor(exp / EXP_PER_LEVEL) + 1 });
-  } catch {}
+    const lvl = Math.max(1, Number((await base.child('level').get()).val()) || 1);
+    // Transaksi supaya dua chapter yang dibuka berdekatan tidak saling menimpa (EXP hilang).
+    const tx = await base.child('exp').transaction((cur: any) => (cur !== null && Number.isFinite(Number(cur)) ? Number(cur) : (lvl - 1) * EXP_PER_LEVEL) + amount);
+    const exp = Number(tx.snapshot.val());
+    if (tx.committed && Number.isFinite(exp)) await base.child('level').set(Math.floor(exp / EXP_PER_LEVEL) + 1);
+  } catch (e) { console.error('[addProfileExp] gagal menambah EXP', e); }
 }

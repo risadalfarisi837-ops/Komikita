@@ -40,10 +40,10 @@ const CompassIcon = ({ color, filled }: IconProps) => (
     <polygon points="16 8 14 14 8 16 10 10 16 8" fill={filled ? color : 'none'} />
   </svg>
 );
-const ClockIcon = ({ color }: IconProps) => (
-  <svg {...svg} stroke={color} strokeWidth={2}>
-    <circle cx="12" cy="12" r="9.5" />
-    <path d="M12 6.5V12l3.5 2" />
+const BellIcon = ({ color, filled }: IconProps) => (
+  <svg {...svg} fill={filled ? color : 'none'} stroke={color} strokeWidth={2}>
+    <path d="M6 9a6 6 0 0112 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z" />
+    <path d="M10 20a2 2 0 004 0" />
   </svg>
 );
 const LibraryIcon = ({ color }: IconProps) => (
@@ -63,7 +63,7 @@ const PersonIcon = ({ color }: IconProps) => (
 const links = [
   { href: '/',          Icon: HomeIcon,    label: 'Beranda' },
   { href: '/schedule',  Icon: CompassIcon, label: 'Jelajah' },
-  { href: '/riwayat',   Icon: ClockIcon,   label: 'Riwayat' },
+  { href: '/update',    Icon: BellIcon,    label: 'Update' },
   { href: '/history',   Icon: LibraryIcon, label: 'Koleksi' },
   { href: '/profile',   Icon: PersonIcon,  label: 'Profil' },
 ];

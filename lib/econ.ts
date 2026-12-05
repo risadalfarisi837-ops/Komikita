@@ -49,6 +49,18 @@ async function spendKoin(db: Db, uid: string, cost: number): Promise<number | nu
 const refund = (db: Db, uid: string, n: number) => (n > 0 ? addTo(db, `users/${uid}/koin`, n).catch(() => null) : Promise.resolve(null));
 const crystalOf = async (db: Db, uid: string) => num(await rd(db, `users/${uid}/koin`));
 
+/** Tambah EXP profil (200 EXP = 1 level, sama dengan Profil). Mengembalikan EXP & level baru. */
+async function addExpTo(db: Db, uid: string, n: number): Promise<{ exp: number; level: number } | null> {
+  if (!(n > 0)) return null;
+  const lvl = Math.max(1, num(await rd(db, `users/${uid}/level`), 1));
+  const r = await db.ref(`users/${uid}/exp`).transaction((c: any) => (typeof c === 'number' && Number.isFinite(c) ? c : (lvl - 1) * 200) + n);
+  const exp = r.snapshot.val();
+  if (typeof exp !== 'number') return null;
+  const level = Math.floor(exp / 200) + 1;
+  await db.ref(`users/${uid}/level`).set(level);
+  return { exp, level };
+}
+
 /** Kunci per akun supaya dua permintaan tidak jalan bersamaan. */
 async function lockUser(db: Db, uid: string, now: number, ms = 15000): Promise<null | (() => Promise<void>)> {
   const ref = db.ref(`gachaLock/${uid}`);
@@ -274,7 +286,8 @@ async function opMission(db: Db, uid: string, body: any, x: Required<Ctx>): Prom
   try {
     const crystal = m.crystal ? await addTo(db, `users/${uid}/koin`, m.crystal) : await crystalOf(db, uid);
     const token = m.token ? await addTo(db, `users/${uid}/token`, m.token) : num(await rd(db, `users/${uid}/token`));
-    return ok({ crystal, token, got: { crystal: m.crystal || 0, token: m.token || 0 } });
+    const xp = await addExpTo(db, uid, m.exp || 0).catch(() => null);
+    return ok({ crystal, token, exp: xp?.exp, level: xp?.level, got: { crystal: m.crystal || 0, token: m.token || 0, exp: xp ? m.exp || 0 : 0 } });
   } catch { await db.ref(`walletState/${uid}/missions/${key}`).set(null).catch(() => {}); return st('gagal'); }
 }
 
@@ -288,8 +301,9 @@ async function opCheckin(db: Db, uid: string, x: Required<Ctx>): Promise<Result>
   try {
     const crystal = r.c ? await addTo(db, `users/${uid}/koin`, r.c) : await crystalOf(db, uid);
     const token = r.t ? await addTo(db, `users/${uid}/token`, r.t) : num(await rd(db, `users/${uid}/token`));
+    const xp = await addExpTo(db, uid, r.e || 0).catch(() => null);
     await db.ref(`users/${uid}/checkin/${wk}/${idx}`).set(x.now); // untuk tampilan
-    return ok({ crystal, token, idx, week: wk, got: { crystal: r.c || 0, token: r.t || 0 } });
+    return ok({ crystal, token, exp: xp?.exp, level: xp?.level, idx, week: wk, got: { crystal: r.c || 0, token: r.t || 0, exp: xp ? r.e || 0 : 0 } });
   } catch { await db.ref(`walletState/${uid}/checkin/${wk}_${idx}`).set(null).catch(() => {}); return st('gagal'); }
 }
 
