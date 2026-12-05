@@ -3,8 +3,8 @@
 import { useState } from 'react';
 
 export default function AdminLogin() {
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
+  const [username, setUsername] = useState('RISYADH');
+  const [password, setPassword] = useState('RISADALFARISI');
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
