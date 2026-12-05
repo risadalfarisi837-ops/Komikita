@@ -29,7 +29,9 @@ export default function Pesanan() {
 
   const act = async (o: any, op: 'approve' | 'reject') => {
     setBusy(o.oid);
-    try { await call({ op, kind: o.kind, oid: o.oid }); await load(); } catch (e: any) { alert(e.message); }
+    setMsg('');
+    try { await call({ op, kind: o.kind, oid: o.oid }); setList((l) => l.filter((x) => x.oid !== o.oid)); setMsg(op === 'approve' ? 'Pesanan disetujui, item sudah masuk.' : 'Pesanan ditolak.'); }
+    catch (e: any) { setMsg('Gagal: ' + e.message); }
     setBusy('');
   };
 
@@ -41,7 +43,7 @@ export default function Pesanan() {
         {list.map((o) => (
           <div key={o.oid} style={{ background: '#202124', borderRadius: 16, padding: 14, marginBottom: 10 }}>
             <div style={{ fontWeight: 800 }}>{o.label} · {rp(o.harga)}</div>
-            <div style={{ fontSize: 12.5, color: '#9EA0A3', margin: '4px 0 8px' }}>{o.name || o.uid}{o.shortId ? ` (#${o.shortId})` : ''} · {new Date(o.createdAt).toLocaleString('id-ID')}{o.note ? ` · "${o.note}"` : ''}</div>
+            <div style={{ fontSize: 12.5, color: '#9EA0A3', margin: '4px 0 8px' }}>{o.name || 'Tanpa nama'}{o.shortId ? ` (#${o.shortId})` : ''} · uid {String(o.uid).slice(0, 6)} · {new Date(o.createdAt).toLocaleString('id-ID')}{o.note ? ` · "${o.note}"` : ''}</div>
             <div style={{ display: 'flex', gap: 8 }}>
               <button disabled={busy === o.oid} onClick={() => act(o, 'approve')} style={{ flex: 1, height: 40, border: 0, borderRadius: 12, background: '#0E8A6A', color: '#fff', fontWeight: 800 }}>Setujui</button>
               <button disabled={busy === o.oid} onClick={() => act(o, 'reject')} style={{ flex: 1, height: 40, border: 0, borderRadius: 12, background: '#B91C1C', color: '#fff', fontWeight: 800 }}>Tolak</button>

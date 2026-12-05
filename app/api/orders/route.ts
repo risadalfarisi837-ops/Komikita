@@ -67,9 +67,13 @@ export async function POST(req: Request) {
       if (!oid) return json({ error: 'oid kosong' }, 400);
       const ref = db.ref(`${node(kind)}/${oid}`);
       const target = op === 'approve' ? 'approved' : 'rejected';
-      const tx = await ref.transaction((c: any) => (c && c.status === 'pending' ? { ...c, status: target, doneAt: Date.now(), doneBy: uid } : undefined));
-      if (!tx.committed) return json({ error: 'Pesanan tidak ditemukan / sudah diproses' }, 409);
-      const o = tx.snapshot.val();
+      const cur0 = (await ref.get()).val();
+      if (!cur0 || cur0.status !== 'pending') return json({ error: 'Pesanan tidak ditemukan / sudah diproses' }, 409);
+      // transaksi pada status saja; nilai awal bisa null (belum ada di cache), jadi null dikembalikan agar server mengulang dengan nilai asli
+      const tx = await ref.child('status').transaction((c: any) => (c === null ? c : c === 'pending' ? target : undefined));
+      if (!tx.committed || tx.snapshot.val() !== target) return json({ error: 'Pesanan sudah diproses' }, 409);
+      await ref.update({ doneAt: Date.now(), doneBy: uid });
+      const o = { ...cur0, status: target };
       if (op === 'approve') {
         try {
           if (kind === 'premium') {
