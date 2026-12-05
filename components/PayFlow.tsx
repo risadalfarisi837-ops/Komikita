@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, X } from 'lucide-react';
 import { getFirebase } from '@/lib/firebase-client';
 import { PREMIUM_PLANS, hematPersen } from '@/lib/premiumPlans';
+import { CONTACT_WA } from '@/lib/site';
 import { PAY_NUMBER, QRIS_IMAGE, QRIS_NAME, TOPUP_PACKS, rp } from '@/lib/payment';
 
 const BG = '#0F1218', PANEL = '#181D27', ITEM = '#141922', LINE = '#262D3B', MUTED = '#9AA3B5', BLUE = '#1E90FF';
@@ -34,6 +35,7 @@ export default function PayFlow({ mode }: { mode: 'premium' | 'topup' }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [orders, setOrders] = useState<any[]>([]);
+  const [wa, setWa] = useState('');
 
   const opts: Opt[] = isPrem
     ? PREMIUM_PLANS.map((p) => ({ id: p.id, title: p.nama, sub: `${p.hari} hari premium`, harga: p.harga, badge: p.best ? 'Best' : undefined, hemat: hematPersen(p), crystal: p.crystal }))
@@ -59,13 +61,16 @@ export default function PayFlow({ mode }: { mode: 'premium' | 'topup' }) {
     if (!pick) return;
     setBusy(true); setMsg('');
     try {
-      await call({ op: 'create', kind: mode, item: pick.id, note });
-      setMsg('Pesanan terkirim. Item masuk setelah pembayaranmu dicek.');
+      const r = await call({ op: 'create', kind: mode, item: pick.id, note });
+      const label = isPrem ? `Premium ${pick.title}` : pick.title;
+      const teks = `Halo, aku sudah bayar ${label} (${rp(pick.harga)}) di Komikita.\nAkun: ${me?.name || '-'}${me?.shortId ? '#' + me.shortId : ''}\nKode pesanan: ${r.oid}\nBukti bayar aku kirim di chat ini.`;
+      setWa(`${CONTACT_WA}?text=${encodeURIComponent(teks)}`);
+      setMsg('Pesanan terkirim. Kirim bukti bayar lewat WhatsApp biar cepat dicek.');
       setNote(''); load();
     } catch (e: any) { setMsg(e.message); }
     setBusy(false);
   };
-  const closePop = () => { setOpen(false); setMsg(''); };
+  const closePop = () => { setOpen(false); setMsg(''); setWa(''); };
 
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 60, background: BG, color: '#fff', overflowY: 'auto', fontFamily: "'Montserrat', sans-serif" }}>
@@ -137,6 +142,7 @@ export default function PayFlow({ mode }: { mode: 'premium' | 'topup' }) {
             <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="Catatan (nama pengirim, opsional)" style={{ width: '100%', boxSizing: 'border-box', background: ITEM, border: `1px solid ${LINE}`, borderRadius: 14, padding: '12px 14px', color: '#fff', fontSize: 14, outline: 'none' }} />
             <button onClick={kirim} disabled={busy} style={{ width: '100%', marginTop: 12, height: 48, borderRadius: 24, border: 0, background: BLUE, color: '#fff', fontWeight: 800, fontSize: 15, opacity: busy ? 0.6 : 1 }}>{busy ? 'Mengirim...' : 'Saya sudah bayar'}</button>
             {msg && <p style={{ fontSize: 13, color: '#CBD3E6', margin: '10px 0 0' }}>{msg}</p>}
+            {wa && <a href={wa} target="_blank" rel="noopener noreferrer" style={{ display: 'block', marginTop: 10, height: 48, lineHeight: '48px', borderRadius: 24, background: '#25D366', color: '#062B14', fontWeight: 800, fontSize: 15, textDecoration: 'none' }}>Kirim bukti ke WhatsApp</a>}
           </div>
         </div>
       )}

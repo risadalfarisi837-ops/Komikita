@@ -608,6 +608,13 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
             )}
           </div>
 
+          {userData?.role === 'Developer' && (
+            <a href="/pesanan" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#1F1E24', border: '1px solid rgba(255,255,255,.06)', borderRadius: 20, padding: '14px 16px', color: '#fff', textDecoration: 'none', fontSize: 14, fontWeight: 800 }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span style={{ width: 4, height: 16, borderRadius: 2, background: '#0E8A6A' }} />Pesanan Masuk (Premium / Top Up)</span>
+              <span style={{ color: '#A9A7B8' }}>›</span>
+            </a>
+          )}
+
           {/* 2. Aksi: satu kartu, semua pilihan lewat dropdown */}
           <div style={{ background: '#1F1E24', border: '1px solid rgba(255,255,255,.06)', borderRadius: 20, padding: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 800 }}>
