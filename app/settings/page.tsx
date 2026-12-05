@@ -302,9 +302,10 @@ export default function SettingsPage() {
               </div>
             </div>
 
-            {user && !isPremium && (
+            {user && (
               <Section title="Akun">
-                <Row title="Jadi Premium" chevron onClick={() => say('Fitur Premium segera hadir.')} />
+                {!isPremium && <Row title="Jadi Premium" chevron href="/premium" />}
+                <Row title="Top Up Gems & Crystal" chevron href="/topup" />
               </Section>
             )}
 

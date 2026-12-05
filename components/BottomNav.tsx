@@ -72,7 +72,7 @@ function BottomNavInner() {
   const pathname = usePathname();
   const photoURL = useFirebasePhoto();
 
-  if (pathname.startsWith('/musik') || pathname.startsWith('/chapter') || pathname.startsWith('/manga') || pathname.startsWith('/search') || pathname.startsWith('/notifikasi') || pathname.startsWith('/profile/edit') || pathname.startsWith('/ranking') || pathname.startsWith('/premium') || pathname.startsWith('/misi') || pathname.startsWith('/komikstore/clan') || pathname.startsWith('/dev') || pathname.startsWith('/admin') || pathname.startsWith('/download')) return null;
+  if (pathname.startsWith('/musik') || pathname.startsWith('/chapter') || pathname.startsWith('/manga') || pathname.startsWith('/search') || pathname.startsWith('/notifikasi') || pathname.startsWith('/profile/edit') || pathname.startsWith('/ranking') || pathname.startsWith('/premium') || pathname.startsWith('/topup') || pathname.startsWith('/pesanan') || pathname.startsWith('/misi') || pathname.startsWith('/komikstore/clan') || pathname.startsWith('/dev') || pathname.startsWith('/admin') || pathname.startsWith('/download')) return null;
 
   return (
     <nav
