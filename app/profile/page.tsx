@@ -184,8 +184,8 @@ const DEV_ITEMS = {
   effect:    { label: 'Effect', owned: 'ownedEffects',    active: 'activeEffect',    items: Object.entries(EFFECT_CATALOG).map(([key, v]) => ({ key, nama: v.nama })) },
 } as const;
 type ItemCat = keyof typeof DEV_ITEMS;
-type DevUser = { uid: string; name: string; photo: string; level: number; koin: number; role: string };
-const DEV_ACTS = [['koin', 'Crystal'], ['gems', 'Gems'], ['poin', 'XP'], ['level', 'Level'], ['premium', 'Premium'], ['role', 'Role'], ['item', 'Item'], ['reset', 'Reset']] as const;
+type DevUser = { uid: string; name: string; photo: string; level: number; koin: number; role: string; shortId?: number | null };
+const DEV_ACTS = [['koin', 'Crystal'], ['gems', 'Gems'], ['poin', 'XP'], ['level', 'Level'], ['premium', 'Premium'], ['role', 'Role'], ['item', 'Item'], ['id', 'ID'], ['reset', 'Reset']] as const;
 type DevAct = typeof DEV_ACTS[number][0];
 const DEV_MODES = [['add', 'Tambah'], ['sub', 'Kurangi'], ['set', 'Set jadi']] as const;
 type DevMode = typeof DEV_MODES[number][0];
@@ -222,6 +222,7 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
   const [premDays, setPremDays]         = useState('');
   const [itemCat, setItemCat]           = useState<ItemCat>('border');
   const [itemKey, setItemKey]           = useState('');
+  const [newId, setNewId]               = useState('');
 
   // Tab: Semua user
   const [gType, setGType]   = useState<GType>('koin');
@@ -244,7 +245,7 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
       const arr: DevUser[] = [];
       snap.forEach((c: any) => {
         const v = c.val() || {};
-        arr.push({ uid: String(c.key), name: v.displayName || 'User', photo: v.photoURL || '', level: Number(v.level) || 1, koin: Number(v.koin) || 0, role: v.role || 'Member' });
+        arr.push({ uid: String(c.key), name: v.displayName || 'User', photo: v.photoURL || '', level: Number(v.level) || 1, koin: Number(v.koin) || 0, role: v.role || 'Member', shortId: v.shortId } as DevUser);
       });
       setUsers(arr);
     } catch (e: any) { showToast('Gagal memuat user: ' + e.message, 'error'); }
@@ -485,6 +486,24 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
     run(() => ({ role: rolePick }), 'Role diubah jadi ' + rolePick + '.');
   };
 
+  // Ganti ID akun (shortId, tampil sebagai #0007). Dicek dulu supaya tidak kembar dengan akun lain.
+  const applyShortId = async () => {
+    if (!target) { showToast('Pilih user dulu.', 'error'); return; }
+    const n = Math.floor(Number(newId));
+    if (!n || n < 1 || n > 9999999) { showToast('ID harus angka 1 sampai 9999999.', 'error'); return; }
+    if (Number(tData?.shortId) === n) { showToast('User ini sudah pakai ID itu.', 'error'); return; }
+    setSaving(true);
+    try {
+      const snap = await db.ref('users').orderByChild('shortId').equalTo(n).limitToFirst(3).get();
+      let pemakai = '';
+      snap.forEach((c: any) => { if (String(c.key) !== target.uid && !pemakai) pemakai = (c.val() || {}).displayName || String(c.key); });
+      if (pemakai) { showToast('ID #' + String(n).padStart(4, '0') + ' sudah dipakai ' + pemakai + '.', 'error'); setSaving(false); return; }
+    } catch (e: any) { showToast('Gagal cek ID: ' + e.message, 'error'); setSaving(false); return; }
+    setSaving(false);
+    run(() => ({ shortId: n }), 'ID ' + (target.name || 'user') + ' jadi #' + String(n).padStart(4, '0') + '.');
+    setNewId('');
+  };
+
   const applyItem = (give: boolean) => {
     if (!itemKey) { showToast('Pilih item dulu.', 'error'); return; }
     const c = DEV_ITEMS[itemCat];
@@ -623,7 +642,7 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
             <div style={{ display: 'flex', gap: 8 }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <label style={LABEL}>Aksi</label>
-                <select style={SEL} value={act} onChange={e => { setAct(e.target.value as DevAct); setAmount(''); }}>
+                <select style={SEL} value={act} onChange={e => { setAct(e.target.value as DevAct); setAmount(''); setNewId(''); }}>
                   {DEV_ACTS.map(([k, l]) => <option key={k} value={k}>{k === 'poin' ? 'XP musim' : l}</option>)}
                 </select>
               </div>
@@ -708,6 +727,18 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
                   <button onClick={() => applyItem(true)} disabled={saving || !target} style={{ ...BTN, flex: 1, width: 'auto', background: ACCENT, color: '#fff', boxShadow: '0 6px 16px rgba(14,138,106,.28)', opacity: saving || !target ? 0.5 : 1 }}>Beri</button>
                   <button onClick={() => applyItem(false)} disabled={saving || !target} style={{ ...BTN, flex: 1, width: 'auto', background: 'rgba(255,92,92,.12)', color: '#FF7A7A', opacity: saving || !target ? 0.5 : 1 }}>Cabut</button>
                 </div>
+              </>
+            )}
+
+            {act === 'id' && (
+              <>
+                <div style={{ fontSize: 13, fontWeight: 700, color: '#A9A7B8', lineHeight: 1.4 }}>
+                  {target ? 'ID sekarang: ' + formatShortId(tData?.shortId, target.uid) : 'Pilih user dulu.'}
+                </div>
+                <input style={{ ...FIELD_BASE, backgroundColor: '#16151A' }} value={newId} onChange={e => setNewId(e.target.value.replace(/[^0-9]/g, '').slice(0, 7))} type="number" inputMode="numeric" min={1} placeholder="ID baru, mis. 7777 atau 1" />
+                <button onClick={applyShortId} disabled={saving || !target || !newId} style={{ ...BTN, background: ACCENT, color: '#fff', boxShadow: '0 6px 16px rgba(14,138,106,.28)', opacity: saving || !target || !newId ? 0.5 : 1 }}>
+                  {saving ? 'Memproses...' : `Ganti ID jadi #${newId ? newId.padStart(4, '0') : '…'}`}
+                </button>
               </>
             )}
 
