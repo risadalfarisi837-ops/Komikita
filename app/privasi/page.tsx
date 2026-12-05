@@ -20,9 +20,6 @@ export default function Page() {
           'Menjaga keamanan layanan dan mencegah kecurangan atau penyalahgunaan.',
           'Kami tidak menjual data pribadimu, dan Komikita tidak menampilkan iklan.',
         ] },
-        { h: 'Pembayaran', p: [
-          'Pembayaran diproses oleh penyedia pembayaran pihak ketiga (Midtrans, termasuk QRIS). Data kartu, e-wallet, atau rekening kamu diproses oleh mereka dan tidak disimpan oleh Komikita. Kami hanya menyimpan catatan pesanan (paket, nominal, status).',
-        ] },
         { h: 'Penyimpanan dan layanan pihak ketiga', p: [
           'Data akun dan aktivitas disimpan di Firebase (Google). Web dijalankan di Vercel. Konten komik berasal dari sumber pihak ketiga dan dimuat langsung dari sana.',
         ] },

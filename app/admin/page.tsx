@@ -289,50 +289,6 @@ function Users({ open }: { open: (uid: string) => void }) {
   );
 }
 
-// ───────── Transaksi ─────────
-function Orders({ open }: { open: (uid: string) => void }) {
-  const [rows, setRows] = useState<any[] | null>(null);
-  const [can, setCan] = useState(false);
-  const [f, setF] = useState('all');
-  const [q, setQ] = useState('');
-  const [err, setErr] = useState('');
-  const [busyId, setBusyId] = useState('');
-  const load = useCallback(async () => { try { const r = await api('/api/admin/orders'); setRows(r.rows); setCan(r.canRecheck); setErr(''); } catch (e: any) { setErr(e.message); setRows([]); } }, []);
-  useEffect(() => { load(); }, [load]);
-  const recheck = async (id: string) => {
-    setBusyId(id);
-    try { const r: any = await post('/api/admin/orders', { id }); alert(r.status === 'paid' ? 'Sudah lunas, saldo dimasukkan.' : r.status === 'failed' ? 'Pembayaran gagal/kedaluwarsa.' : 'Midtrans belum mencatat pembayaran.' + (r.note ? ' (' + r.note + ')' : '')); await load(); } catch (e: any) { alert(e.message); } finally { setBusyId(''); }
-  };
-  const shown = (rows || []).filter((o) => (f === 'all' || o.status === f) && (!q.trim() || (o.name + ' ' + o.id + ' ' + o.label).toLowerCase().includes(q.trim().toLowerCase())));
-  return (
-    <div>
-      <div className="mb-3 flex gap-2">
-        <select className={inp} value={f} onChange={(e) => setF(e.target.value)}>
-          <option value="all" className="bg-[#14161c]">Semua</option><option value="paid" className="bg-[#14161c]">Lunas</option><option value="pending" className="bg-[#14161c]">Menunggu</option><option value="failed" className="bg-[#14161c]">Gagal</option>
-        </select>
-        <input className={inp + ' min-w-0 flex-1'} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama / order / paket" />
-        <button onClick={load} className={btn + ' bg-white/10'}>Muat ulang</button>
-      </div>
-      {err && <div className="mb-2 text-sm text-red-300">{err}</div>}
-      {!rows && <div className="text-sm text-white/50">Memuat…</div>}
-      {rows && shown.length === 0 && !err && <div className="text-sm text-white/50">Tidak ada pesanan.</div>}
-      <div className="flex flex-col gap-2">
-        {shown.map((o) => (
-          <div key={o.id} className="rounded-xl bg-white/5 p-3">
-            <div className="flex items-center justify-between gap-2">
-              <button onClick={() => o.uid && open(o.uid)} className="min-w-0 truncate text-left text-sm font-bold">{o.name || 'Tanpa nama'}</button>
-              <StatusPill s={o.status} />
-            </div>
-            <div className="mt-0.5 text-xs text-white/70">{o.label} · {rp(o.rupiah)}</div>
-            <div className="mt-0.5 text-[10px] text-white/40">{dt(o.createdAt)}{o.paidAt ? ' · lunas ' + dt(o.paidAt) : ''} · {o.id}</div>
-            {o.status === 'pending' && can && <button disabled={busyId === o.id} onClick={() => recheck(o.id)} className={btn + ' mt-2 bg-sky-500'}>{busyId === o.id ? 'Mengecek…' : 'Cek ulang ke Midtrans'}</button>}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 // ───────── Pengumuman ─────────
 function Announcements() {
   const [rows, setRows] = useState<any[] | null>(null);
@@ -430,7 +386,6 @@ function Logs() {
 const TABS = [
   { k: 'ringkasan', t: 'Ringkasan', i: '📊' },
   { k: 'pengguna', t: 'Pengguna', i: '👥' },
-  { k: 'transaksi', t: 'Transaksi', i: '💳' },
   { k: 'pengumuman', t: 'Pengumuman', i: '📣' },
   { k: 'clan', t: 'Clan', i: '🛡️' },
   { k: 'log', t: 'Log', i: '📜' },
@@ -472,7 +427,6 @@ export default function AdminPage() {
       </div>
       {tab === 'ringkasan' && <Overview onOpenUser={setUid} />}
       {tab === 'pengguna' && <Users key={bump} open={setUid} />}
-      {tab === 'transaksi' && <Orders open={setUid} />}
       {tab === 'pengumuman' && <Announcements />}
       {tab === 'clan' && <Clans />}
       {tab === 'log' && <Logs />}

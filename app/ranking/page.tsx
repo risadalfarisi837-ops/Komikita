@@ -718,7 +718,6 @@ a{text-decoration:none;color:inherit} button{font-family:inherit;cursor:pointer}
                   • Perpanjang Premium untuk naik peringkat<br />
                   • Hanya akun yang aktif membaca musim ini yang tampil
                 </div>
-                <Link href="/premium" style={{ display: 'block', textAlign: 'center', marginTop: 18, background: theme.accent, color: theme.accentText, fontWeight: 800, fontSize: 16, padding: '13px 0', borderRadius: 99 }}>Lihat paket Premium</Link>
               </>
             )}
           </div>

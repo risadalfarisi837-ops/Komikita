@@ -11,15 +11,9 @@ import { Sprite } from './ShopSprites';
 import type { SpriteKey } from './ShopSprites';
 import { ROD_BANNER_POOL, ROD_BANNER_PRICE, ROD_MYTHIC_PITY } from '@/lib/rodGacha';
 import GachaConfirm from './GachaConfirm';
-import ShopTopUp from './ShopTopUp';
-import ShopPay from './ShopPay';
-import { PROMO_PACKS, packLocked } from '@/lib/promoPacks';
-import type { PromoPackId } from '@/lib/promoPacks';
 import type { LimitedDrop } from '@/lib/limitedGacha';
 import type { NatalDrop } from '@/lib/natalGacha';
 import type { GayaDrop } from '@/lib/gayaGacha';
-import type { QrOrder, TopUpPoll } from '@/lib/topupPacks';
-import type { TopUpCurrency } from './ShopTopUp';
 
 export type ShopTab = 'toko' | 'bajulimited' | 'gachanatal' | 'gacha' | 'gachagaya' | 'gacharumah' | 'gaya' | 'pet' | 'aksesoris' | 'setaksesoris' | 'pass' | 'tas';
 
@@ -41,20 +35,8 @@ interface Props {
   pity: number;
   starterClaimed: boolean;
   onClaimStarter: () => void;
-  onAddGems?: () => void;
-  /** Buka langsung jendela top up (dari tombol + di HUD). */
-  initialTopup?: 'crystal' | 'gems' | null;
-  onPack?: (id: 'monthly' | 'monsun' | 'kenalan' | 'buah' | 'perdana' | 'lanjut' | 'bekal') => void;
-  /** Opsional: waktu berakhir Paket Lanjut (ms). Kosong = akhir bulan. */
-  lanjutEndsAt?: number;
-  /** Dipanggil saat paket top up dibeli (Gems atau Crystal). */
-  onTopUp?: (currency: TopUpCurrency, packId: string, amount: number, bonus: number, rupiah: number) => string | QrOrder | void | Promise<string | QrOrder | void>;
-  onTopUpPoll?: (orderId: string) => Promise<TopUpPoll>;
-  onTopUpPaid?: () => void;
   freeBaitClaimed?: boolean;
   onClaimBait?: () => void;
-  promoBought?: Record<string, number>;
-  onPromoPaid?: () => void;
   onOpenLimited?: (n: 1 | 5) => Promise<LimitedDrop[] | 'kurang' | 'gagal'>;
   /** Dev: buka peti Baju Limited tanpa potong Gems. */
   limitedFree?: boolean;
@@ -77,16 +59,7 @@ interface Props {
 }
 
 const BROWN = '#5a3b1e';
-const rupiah = (n: number) => 'Rp' + Math.round(n).toLocaleString('id-ID');
 
-// harga paket uang asli (tampilan; pembayaran dihubungkan lewat onPack)
-export const PRICE_MONTHLY = 99000;
-export const PRICE_MONSUN = 129000;
-export const PRICE_KENALAN = 5000;
-export const PRICE_BUAH = 15000;
-export const PRICE_PERDANA = 29000;
-export const PRICE_LANJUT = 99000;
-export const PRICE_BEKAL = 49000; // harga tidak terlihat di video, sesuaikan
 
 // ---------- ikon piksel ----------
 export function GemIcon({ size }: { size: number }) {
@@ -331,8 +304,6 @@ export default function ShopScreen(p: Props) {
   const [rbBusy, setRbBusy] = useState(false);
   const [rbAsk, setRbAsk] = useState<1 | 5 | null>(null); // konfirmasi sebelum buka Gacha Rod
   const [rbNote, setRbNote] = useState('');
-  const [topup, setTopup] = useState<TopUpCurrency | null>((p.initialTopup as TopUpCurrency | null | undefined) ?? null);
-  const [payPack, setPayPack] = useState<PromoPackId | null>(null);
   const sideRef = useRef<HTMLDivElement>(null);
 
   const btn3d = (bg: string, edge: string, color: string): CSSProperties => ({
@@ -341,15 +312,11 @@ export default function ShopScreen(p: Props) {
   });
   const GOLD = btn3d('linear-gradient(180deg,#ffd45a,#f5a623)', '#c47f10', '#4a2f00');
   const BLUE = btn3d('linear-gradient(180deg,#3b8cf0,#1f64cc)', '#164b9c', '#fff');
-  const SKY = btn3d('linear-gradient(180deg,#63d3ff,#2aa6f2)', '#1a78b8', '#fff');
 
   const monthly = RODS.find((r) => r.monthly);
   const leftMs = Math.max(0, new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1).getTime() - Date.now());
   const leftD = Math.floor(leftMs / 86400000);
   const leftH = Math.floor((leftMs % 86400000) / 3600000);
-  const lanjutMs = p.lanjutEndsAt ? Math.max(0, p.lanjutEndsAt - Date.now()) : leftMs;
-  const lanjutD = Math.floor(lanjutMs / 86400000);
-  const lanjutH = Math.floor((lanjutMs % 86400000) / 3600000);
   const rays = (a: string, b: string) => `repeating-conic-gradient(from 0deg at 50% 50%, ${a} 0 8deg, ${b} 8deg 16deg)`;
 
   const soon = (title: string, desc: string) => (
@@ -382,16 +349,10 @@ export default function ShopScreen(p: Props) {
     <div style={{ textAlign: 'center', background: '#e1f6df', border: `${px(2.5)}px solid #86dc86`, color: '#1f7a30', fontWeight: 800, fontSize: px(19), borderRadius: px(10), padding: `${px(5)}px 0` }}>{label}</div>
   );
 
-  const buyAction = (id: PromoPackId) => {
-    const pk = PROMO_PACKS[id];
-    if (packLocked(pk, p.promoBought?.[id])) return doneBtn(pk.limit === 'minggu' ? '✓ Minggu depan' : pk.limit === 'bulan' ? '✓ Bulan depan' : '✓ Sudah dibeli');
-    return priceBtn(rupiah(pk.rupiah), () => setPayPack(id));
-  };
-
 
   const promo = (
     <div>
-      {monthly && (
+      {monthly && rods.includes(monthly.id) && (
         <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: px(14), borderRadius: px(18), border: `${px(3)}px solid #f2b73a`, background: 'repeating-linear-gradient(72deg, rgba(120,160,255,.28) 0 1.5px, transparent 1.5px 16px), linear-gradient(180deg,#14337a,#0b1f52)', boxShadow: `0 ${px(4)}px 0 #c9993a`, padding: `${px(8)}px ${px(14)}px ${px(8)}px ${px(10)}px`, minHeight: px(88), boxSizing: 'border-box' }}>
           <span style={{ width: px(76), height: px(76), flex: 'none', borderRadius: px(10), border: `${px(2)}px solid #8aa6e8`, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', background: `radial-gradient(circle at 50% 50%, #23366a 0 20%, transparent 21%), ${rays('#3a5a98', '#223a6e')}` }}>
             <PixelRod id={monthly.id} size={px(70)} animate />
@@ -406,11 +367,7 @@ export default function ShopScreen(p: Props) {
             </div>
           </div>
           <div style={{ flex: 'none', paddingRight: px(2) }}>
-            {rods.includes(monthly.id) ? (
-              <div style={{ background: '#e1f5e6', border: `${px(2.5)}px solid #9ad8ae`, color: '#1f7a3c', fontWeight: 800, fontSize: px(22), borderRadius: px(14), padding: `${px(12)}px ${px(26)}px` }}>✓ Punyamu</div>
-            ) : (
-              <button onClick={() => setPayPack('monthly')} disabled={buying === monthly.id} style={{ ...SKY, fontSize: px(24), padding: `${px(12)}px ${px(28)}px`, borderRadius: px(12), boxShadow: `0 ${px(4)}px 0 #1a78b8`, opacity: buying === monthly.id ? 0.6 : 1 }}>{rupiah(PRICE_MONTHLY)}</button>
-            )}
+            <div style={{ background: '#e1f5e6', border: `${px(2.5)}px solid #9ad8ae`, color: '#1f7a3c', fontWeight: 800, fontSize: px(22), borderRadius: px(14), padding: `${px(12)}px ${px(26)}px` }}>✓ Punyamu</div>
           </div>
         </div>
       )}
@@ -419,18 +376,6 @@ export default function ShopScreen(p: Props) {
         <PackCard title="Umpan Gratis" note="Sekali sehari"
           items={<Slot n={10}><Sprite k="worm" size={px(24)} /></Slot>}
           action={p.freeBaitClaimed === false ? priceBtn('Ambil gratis', p.onClaimBait) : doneBtn('✓ Besok lagi')} />
-        <PackCard title="Paket Perdana" note="Sekali per akun"
-          items={<><Slot n={3000}><PermataIcon size={px(32)} /></Slot>{monthly ? <Slot><PixelRod id={monthly.id} size={px(40)} /></Slot> : null}</>}
-          action={buyAction('perdana')} />
-        <PackCard title="Paket Lanjut" note={`Sisa ${lanjutD} hari ${lanjutH} jam`}
-          items={<><Slot n={6000}><PermataIcon size={px(32)} /></Slot><Slot><Sprite k="ticket" size={px(22)} /></Slot><Slot n={10}><FeatherIcon size={px(32)} /></Slot></>}
-          action={buyAction('lanjut')} />
-        <PackCard title="Paket Musim Buah" note="Sekali per akun"
-          items={<><Slot><FruitIcon size={px(32)} /></Slot><Slot n={10}><FeatherIcon size={px(32)} /></Slot></>}
-          action={buyAction('buah')} />
-        <PackCard title="Bekal Mingguan" note="Sekali per minggu"
-          items={<><Slot n={6000}><PermataIcon size={px(32)} /></Slot><Slot n={300}><StarIcon size={px(32)} /></Slot></>}
-          action={buyAction('bekal')} />
       </div>
     </div>
   );
@@ -454,7 +399,7 @@ export default function ShopScreen(p: Props) {
     try {
       const r = await p.onOpenRodBanner(n);
       if (Array.isArray(r)) { /* hasil ditampilkan oleh animasi buka peti */ }
-      else if (r === 'kurang') setRbNote('Permata kurang, top up dulu');
+      else if (r === 'kurang') setRbNote('Permata kurang');
       else setRbNote('Gagal membuka peti, coba lagi');
     } catch { setRbNote('Gagal membuka peti, coba lagi'); }
     setRbBusy(false);
@@ -591,9 +536,6 @@ export default function ShopScreen(p: Props) {
           </span>
           <span style={chipHdr}>
             <PermataIcon size={px(30)} />{formatNum(gems)}
-            <button onClick={() => (p.onAddGems ? p.onAddGems() : setTopup('gems'))} aria-label="Top up Gems" style={{ width: px(26), height: px(26), borderRadius: '50%', border: 0, background: 'radial-gradient(circle at 35% 30%,#58e89a,#1fa85a)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
-              <svg width={px(14)} height={px(14)} viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="#fff" strokeWidth="4" strokeLinecap="round" /></svg>
-            </button>
           </span>
           <button onClick={p.onClose} aria-label="Tutup" style={{ width: px(52), height: px(46), borderRadius: px(12), border: 0, background: 'linear-gradient(180deg,#ee5a4a,#d0392b)', boxShadow: `0 ${px(3)}px 0 #a02a20`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
             <svg width={px(26)} height={px(26)} viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" /></svg>
@@ -632,8 +574,6 @@ export default function ShopScreen(p: Props) {
           px={px} font={font} onCancel={() => setRbAsk(null)} onConfirm={() => { const n = rbAsk; setRbAsk(null); openRb(n); }}
         />
       )}
-      {payPack && <ShopPay px={px} font={font} packId={payPack} onClose={() => setPayPack(null)} onPaid={p.onPromoPaid} />}
-      {topup && <ShopTopUp px={px} font={font} initial={topup} gems={gems} crystal={crystal} gemIcon={(z) => <PermataIcon size={z} />} crystalIcon={(z) => <CrystalIcon size={z} />} onClose={() => setTopup(null)} onBuy={p.onTopUp} onPoll={p.onTopUpPoll} onPaid={p.onTopUpPaid} />}
     </div>
   );
 }

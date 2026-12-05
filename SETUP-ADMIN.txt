@@ -5,7 +5,7 @@ DASHBOARD ADMIN (login nama + password)
    ADMIN_PASS    = password panjang, minimal 8 karakter (disarankan 16+)
    ADMIN_SECRET  = teks acak panjang (penanda cookie sesi), beda dari password
    ADMIN_AUTHOR_UID (opsional) = UID akun Developer-mu, supaya pengumuman dari dashboard tampil dengan nama dan foto akunmu
-   Pastikan FIREBASE_SERVICE_ACCOUNT sudah ada (sudah dipakai fitur top up).
+   Pastikan FIREBASE_SERVICE_ACCOUNT sudah ada.
 2) Redeploy (env baru hanya terbaca setelah deploy ulang).
 3) Buka /admin -> otomatis ke /admin/login. Masuk dengan ADMIN_USER dan ADMIN_PASS.
 
@@ -17,4 +17,4 @@ Keamanan:
 - Jangan tulis password di kode atau di GitHub, cukup di Vercel.
 
 Isi dashboard: Ringkasan (akun, online, pendapatan, grafik 7 hari), Pengguna (cari, ubah role, Gems/Crystal,
-Premium, kirim pesan, blokir akun), Transaksi (cek ulang ke Midtrans), Pengumuman (kirim + push, hapus), Clan, Log aktivitas.
+Premium, kirim pesan, blokir akun), Pengumuman (kirim + push, hapus), Clan, Log aktivitas.

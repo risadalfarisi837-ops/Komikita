@@ -21,8 +21,7 @@ import { sanitizeNatal } from '@/lib/natalGacha';
 import type { NatalDrop } from '@/lib/natalGacha';
 import { sanitizeGaya } from '@/lib/gayaGacha';
 import type { GayaDrop } from '@/lib/gayaGacha';
-import type { QrOrder, TopUpPoll } from '@/lib/topupPacks';
-import { FREE_BAIT, dayKey, sanitizePromoBought } from '@/lib/promoPacks';
+import { FREE_BAIT, dayKey } from '@/lib/promoPacks';
 import { nameRoleOf } from '@/lib/premium';
 import { canUpgradeSkill, sanitizeSkills, skillBonus } from '@/lib/fishingSkills';
 import type { SkillLv } from '@/lib/fishingSkills';
@@ -65,7 +64,6 @@ export default function MancingPage() {
   const [starter, setStarter] = useState(false);
   const [freeBaitDay, setFreeBaitDay] = useState('');
   const [baits, setBaits] = useState<Record<string, number>>({});
-  const [promoBought, setPromoBought] = useState<Record<string, number>>({});
   // layar muat: 0 bangunin pulau, 1 nyambung, 2 baca peta, 3 nyiapin, 4 masuk (urutan sama seperti tampilan acuan)
   const [stage, setStage] = useState(0);
   const [pct, setPct] = useState(0);
@@ -144,7 +142,6 @@ export default function MancingPage() {
           freeBaitRef.current = typeof v.fishing?.freeBait === 'string' ? v.fishing.freeBait : '';
           setFreeBaitDay(freeBaitRef.current);
           setBaits(sanitizeBaits(v.fishing?.baits));
-          setPromoBought(sanitizePromoBought(v.fishing?.promo));
           starterRef.current = !!v.fishing?.starter;
           setStarter(starterRef.current);
           limitedRef.current = sanitizeLimited(v.fishing?.limited);
@@ -568,7 +565,6 @@ export default function MancingPage() {
       setGems(typeof v.gems === 'number' ? v.gems : 0);
       if (v.fishing) {
         setRods(sanitizeRods(v.fishing.rods));
-        setPromoBought(sanitizePromoBought(v.fishing.promo));
       }
     } catch { /* abaikan */ }
   }, []);
@@ -577,43 +573,6 @@ export default function MancingPage() {
     document.addEventListener('visibilitychange', h);
     window.addEventListener('focus', h);
     return () => { document.removeEventListener('visibilitychange', h); window.removeEventListener('focus', h); };
-  }, [refreshWallet]);
-
-  // top up: server membuat transaksi Midtrans, lalu kita arahkan ke halaman bayar
-  const onTopUp = useCallback(async (currency: 'gems' | 'crystal', packId: string): Promise<string | QrOrder | void> => {
-    try {
-      const user = fb.current?.auth?.currentUser;
-      if (!user) return 'Login dulu untuk top up';
-      const token = await user.getIdToken();
-      const res = await fetch('/api/topup/create', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-        body: JSON.stringify({ currency, packId }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.qrUrl) return { orderId: data.orderId, qrUrl: data.qrUrl, rupiah: Number(data.rupiah) || 0, expiresAt: data.expiresAt };
-      if (res.status === 503) return isDevRef.current ? (data.error || 'Server belum diatur (lihat SETUP-MIDTRANS.txt)') : 'Top up belum aktif, coba lagi nanti';
-      return data.error || 'Gagal membuat pembayaran';
-    } catch { return 'Gagal membuat pembayaran, cek koneksi'; }
-  }, []);
-
-  // cek status QRIS (server menanyakan ke Midtrans dan menambah saldo kalau lunas)
-  const onTopUpPoll = useCallback(async (orderId: string): Promise<TopUpPoll> => {
-    try {
-      const user = fb.current?.auth?.currentUser;
-      if (!user) return 'pending';
-      const res = await fetch('/api/topup/status?orderId=' + encodeURIComponent(orderId), { headers: { Authorization: 'Bearer ' + (await user.getIdToken()) } });
-      const data = await res.json().catch(() => ({}));
-      return data.status === 'paid' || data.status === 'failed' ? data.status : 'pending';
-    } catch { return 'pending'; }
-  }, []);
-
-  // balik dari halaman bayar (Midtrans menambah ?order_id=...): saldo masuk lewat webhook, jadi cek ulang beberapa kali
-  useEffect(() => {
-    if (typeof window === 'undefined' || !new URLSearchParams(window.location.search).get('order_id')) return;
-    let n = 0;
-    const timer = setInterval(() => { refreshWallet(); if (++n >= 8) clearInterval(timer); }, 3000);
-    return () => clearInterval(timer);
   }, [refreshWallet]);
 
   const LABELS = ['Lagi bangunin pulaunya...', 'Nyambung ke pulau...', 'Baca peta pulau...', 'Lagi nyiapin pulau...', 'Masuk ke pulau...'];
@@ -626,7 +585,7 @@ export default function MancingPage() {
   return (
     <>
       <FishingGame
-        name={name} photo={photo} crystal={crystal} gems={gems} onTopUp={onTopUp} onTopUpPoll={onTopUpPoll} onTopUpPaid={refreshWallet} onPromoPaid={refreshWallet} freeBaitClaimed={freeBaitDay !== dayKey()} baits={baits} onClaimBait={onClaimBait} promoBought={promoBought} onOpenLimited={onOpenLimited} limitedPity={limited.pity} onOpenRodBanner={onOpenRodBanner} rodBannerPity={rodBannerPity} onOpenNatal={onOpenNatal} natalPity={natal.pity} natalOwned={natal.owned} onOpenGaya={onOpenGaya} gayaPity={gaya.pity} gayaOwned={gaya.owned} limitedOwned={limited.owned} xp={xp} bag={bag}
+        name={name} photo={photo} crystal={crystal} gems={gems} freeBaitClaimed={freeBaitDay !== dayKey()} baits={baits} onClaimBait={onClaimBait} onOpenLimited={onOpenLimited} limitedPity={limited.pity} onOpenRodBanner={onOpenRodBanner} rodBannerPity={rodBannerPity} onOpenNatal={onOpenNatal} natalPity={natal.pity} natalOwned={natal.owned} onOpenGaya={onOpenGaya} gayaPity={gaya.pity} gayaOwned={gaya.owned} limitedOwned={limited.owned} xp={xp} bag={bag}
         rods={rods} equippedRod={equippedRod} rodLv={rodLv} onUpgradeRod={onUpgradeRod} skills={skills} onSkillUp={onSkillUp} onSkillReset={onSkillReset} dev={isDev} gift={isTeman} role={nameRole} onDevGive={onDevGive} onDevPity={onDevPity}
         onCatch={onCatch} onSetXp={onSetXp} outfit={outfit} onSaveOutfit={onSaveOutfit} onSell={onSell} tank={tank} onTankMove={onTankMove} onBuyRod={onBuyRod} onBuyBait={onBuyBait} onUseBait={onUseBait} onEquipRod={onEquipRod} onGacha={onGacha}
         room={room} pity={pity} caught={caught} best={best} bookClaimed={bookClaimed} onClaimBook={onClaimBook} daily={daily} onClaimDaily={onClaimDaily} starterClaimed={starter} onClaimStarter={onClaimStarter}

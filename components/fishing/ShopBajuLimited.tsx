@@ -133,7 +133,7 @@ export default function ShopBajuLimited({ px, font, gems, onOpen, free, banner, 
       const r = await onOpen(n);
       // hasil ditampilkan oleh animasi buka peti di layar game (LimitedSpin)
       if (Array.isArray(r)) { /* ok */ }
-      else if (r === 'kurang') setNote('Gems kurang, top up dulu');
+      else if (r === 'kurang') setNote('Gems kurang');
       else setNote('Gagal membuka peti, coba lagi');
     } catch { setNote('Gagal membuka peti, coba lagi'); }
     setBusy(false);

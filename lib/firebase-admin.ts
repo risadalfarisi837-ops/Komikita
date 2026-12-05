@@ -1,4 +1,4 @@
-// Firebase Admin (server saja). Dipakai route /api/topup/*. Jangan di-import dari komponen klien.
+// Firebase Admin (server saja). Dipakai route /api/*. Jangan di-import dari komponen klien.
 import { cert, getApp, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getDatabase } from 'firebase-admin/database';

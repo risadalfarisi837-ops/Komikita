@@ -845,25 +845,6 @@ function SkeletonHome() {
 
 // ─── Halaman utama ───────────────────────────────────────────────────────────
 
-function PremiumCard() {
-  const u = useU();
-  return (
-    <Link href="/premium" style={{ position: 'relative', overflow: 'hidden', margin: `${u(44)}px ${u(42)}px 0`, padding: `${u(31)}px ${u(33)}px`, borderRadius: u(48), border: `${Math.max(1, u(2.5))}px solid #2C4E78`, background: 'linear-gradient(90deg, #1B3558 0%, #1F4068 60%, #1B3558 100%)', display: 'flex', alignItems: 'center', gap: u(32) }}>
-      <span aria-hidden style={{ position: 'absolute', right: -18, top: -30, width: 130, height: 130, background: 'rgba(16,38,68,.55)', transform: 'rotate(35deg)' }} />
-      <span style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: u(14), background: '#2196F3', color: '#fff', fontWeight: 700, fontSize: u(40), height: u(83), padding: `0 ${u(34)}px`, borderRadius: u(26), whiteSpace: 'nowrap', boxSizing: 'border-box' }}>
-        <svg width={u(56)} height={u(56)} viewBox="0 0 24 24" fill="#FFC53D"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z" /></svg>
-        Premium
-      </span>
-      <span style={{ position: 'relative', flex: 1, minWidth: 0, fontSize: u(38), fontWeight: 500, color: '#C3CBD6', lineHeight: 1.25 }}>
-        Mulai <b style={{ color: '#fff', fontWeight: 700 }}>Rp5.000</b>, buka semua fitur
-      </span>
-      <svg style={{ position: 'relative', flex: '0 0 auto' }} width={u(44)} height={u(44)} viewBox="0 0 24 24" fill="none" stroke="#3B8BFF" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
-    </Link>
-  );
-}
-
-const HeroM = memo(Hero);
-const PremiumCardM = memo(PremiumCard);
 const ContinueReadingM = memo(ContinueReading);
 const GenreSectionM = memo(GenreSection);
 const OriginSectionM = memo(OriginSection);
@@ -974,7 +955,6 @@ export default function Home() {
         ) : (
           <>
             <HeroM onGlow={setGlow} />
-            <PremiumCardM />
             <ContinueReadingM />
             <GlobalChatBar />
 

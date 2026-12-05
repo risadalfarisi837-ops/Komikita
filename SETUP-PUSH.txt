@@ -5,7 +5,7 @@ Tidak ada paket npm baru. Pakai firebase-admin yang sudah ada dan Firebase CDN d
 1. Firebase Console > Project settings > Cloud Messaging > Web Push certificates > Generate key pair.
    Salin "Key pair" lalu isi env:
      NEXT_PUBLIC_FIREBASE_VAPID_KEY=<key pair>
-2. Pastikan FIREBASE_SERVICE_ACCOUNT sudah ada (dipakai juga oleh topup). Akun servisnya perlu izin FCM
+2. Pastikan FIREBASE_SERVICE_ACCOUNT sudah ada. Akun servisnya perlu izin FCM
    (peran bawaan "Firebase Admin SDK Administrator Service Agent" sudah cukup).
 3. Isi env rahasia untuk cron:
      CRON_SECRET=<string acak panjang>

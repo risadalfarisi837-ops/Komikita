@@ -103,7 +103,7 @@ export default function ShopNatal({ px, font, gems, onOpen, free, banner = '/ban
     try {
       const r = await onOpen(n);
       if (Array.isArray(r)) { /* hasil ditampilkan oleh animasi buka peti di layar game */ }
-      else if (r === 'kurang') setNote('Gems kurang, top up dulu');
+      else if (r === 'kurang') setNote('Gems kurang');
       else setNote('Gagal membuka peti, coba lagi');
     } catch { setNote('Gagal membuka peti, coba lagi'); }
     setBusy(false);
