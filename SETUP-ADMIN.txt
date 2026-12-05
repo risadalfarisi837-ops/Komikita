@@ -1,0 +1,20 @@
+DASHBOARD ADMIN (login nama + password)
+
+1) Vercel > Project > Settings > Environment Variables, tambah (Production):
+   ADMIN_USER    = nama admin pilihanmu (bukan "admin")
+   ADMIN_PASS    = password panjang, minimal 8 karakter (disarankan 16+)
+   ADMIN_SECRET  = teks acak panjang (penanda cookie sesi), beda dari password
+   ADMIN_AUTHOR_UID (opsional) = UID akun Developer-mu, supaya pengumuman dari dashboard tampil dengan nama dan foto akunmu
+   Pastikan FIREBASE_SERVICE_ACCOUNT sudah ada (sudah dipakai fitur top up).
+2) Redeploy (env baru hanya terbaca setelah deploy ulang).
+3) Buka /admin -> otomatis ke /admin/login. Masuk dengan ADMIN_USER dan ADMIN_PASS.
+
+Keamanan:
+- Tanpa login, /admin dan semua /api/admin/* ditolak (halaman dialihkan, API balas 401).
+- Cookie sesi httpOnly + Secure + SameSite=Strict, berlaku 8 jam. Tombol "Keluar" menghapusnya.
+- 5x salah password dari satu IP = dikunci 15 menit.
+- Ganti ADMIN_USER / ADMIN_PASS / ADMIN_SECRET lalu redeploy = semua sesi lama otomatis tidak berlaku.
+- Jangan tulis password di kode atau di GitHub, cukup di Vercel.
+
+Isi dashboard: Ringkasan (akun, online, pendapatan, grafik 7 hari), Pengguna (cari, ubah role, Gems/Crystal,
+Premium, kirim pesan, blokir akun), Transaksi (cek ulang ke Midtrans), Pengumuman (kirim + push, hapus), Clan, Log aktivitas.
