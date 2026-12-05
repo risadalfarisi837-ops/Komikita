@@ -16,7 +16,7 @@ const wpBg = (key: string) => {
 
 const rank = (k: string) => RARITIES.indexOf(WALLPAPER_CATALOG[k].rarity);
 // Urut dari rarity terbaik, untuk panel info
-const INFO_ORDER = [...RARITIES].reverse().map((r) => ({ r, keys: Object.keys(WALLPAPER_CATALOG).filter((k) => WALLPAPER_CATALOG[k].rarity === r) }));
+const INFO_ORDER = [...RARITIES].reverse().map((r) => ({ r, keys: Object.keys(WALLPAPER_CATALOG).filter((k) => WALLPAPER_CATALOG[k].rarity === r && !WALLPAPER_CATALOG[k].eksklusif) }));
 
 // Bonus EXP & warna header per rarity untuk daftar koleksi
 const SEC: Record<Rarity, { bonus: number; border: string; bg: string }> = {
@@ -365,7 +365,8 @@ export default function GachaWallpaperPage() {
 
   const q = search.trim().toLowerCase();
   const sections = SEC_ORDER.map((r) => {
-    const all = Object.keys(WALLPAPER_CATALOG).filter((k) => WALLPAPER_CATALOG[k].rarity === r);
+    // wallpaper eksklusif (gift) cuma muncul di koleksi kalau sudah dimiliki
+    const all = Object.keys(WALLPAPER_CATALOG).filter((k) => WALLPAPER_CATALOG[k].rarity === r && (!WALLPAPER_CATALOG[k].eksklusif || owned[k]));
     const own = all.filter((k) => owned[k]);
     const pool = (lockedOn ? all : own).filter((k) => k !== active && (!q || WALLPAPER_CATALOG[k].nama.toLowerCase().includes(q)));
     return { r, total: all.length, have: own.length, items: pool };

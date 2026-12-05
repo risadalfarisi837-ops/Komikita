@@ -9,6 +9,7 @@ export interface WallpaperItem {
   url?: string;   // gambar anime: /public/wallpapers/<key>.webp (untuk Mythic = poster/frame diam)
   video?: string; // khusus Mythic: video bergerak /public/wallpapers/<key>.mp4
   pos?: string;   // posisi crop saat dipotong lebar (background-position), mis. 'center 30%'
+  eksklusif?: boolean; // true = TIDAK ada di gacha/toko token; hanya bisa didapat lewat gift admin
 }
 
 export const COST_1 = 100;
@@ -43,6 +44,8 @@ export const WALLPAPER_CATALOG: Record<string, WallpaperItem> = {
   'kagune-putih':      { nama: 'Kagune Putih',      rarity: 'Mythic',    grad: 'linear-gradient(180deg,#000,#2b2b2b)',    url: '/wallpapers/kagune-putih.webp',      video: '/wallpapers/kagune-putih.mp4',    pos: 'center 30%' },
   'megumin':           { nama: 'Megumin',           rarity: 'Mythic',    grad: 'linear-gradient(180deg,#7f0a14,#e53935)', url: '/wallpapers/megumin.webp',           video: '/wallpapers/megumin.mp4',         pos: 'center 30%' },
   'gerbang-kabut':     { nama: 'Gerbang Kabut',     rarity: 'Mythic',    grad: 'linear-gradient(180deg,#0f1412,#4b5552)', url: '/wallpapers/gerbang-kabut.webp',     video: '/wallpapers/gerbang-kabut.mp4',   pos: 'center' },
+  // Eksklusif: tidak masuk gacha & toko token, hanya dikirim manual lewat gift (Panel Developer > Item > Wallpaper).
+  'alya-angel':        { nama: 'Alya Angel',        rarity: 'Mythic',    grad: 'linear-gradient(180deg,#cfd8e6,#f4eef2)', url: '/wallpapers/alya-angel.webp',        video: '/wallpapers/alya-angel.mp4',      pos: 'center 30%', eksklusif: true },
   'susanoo-api':       { nama: 'Susanoo Api',       rarity: 'Legendary', grad: 'linear-gradient(180deg,#1a0204,#b3261e)', url: '/wallpapers/susanoo-api.webp',       pos: 'center 30%' },
 };
 
@@ -63,7 +66,7 @@ export const RARITY_INFO: Record<Rarity, { label: string; stars: number; desc: s
   Normal:    { label: 'UMUM',    stars: 1, desc: 'Ilustrasi anime sederhana tanpa efek tambahan. Paling mudah didapat.' },
 };
 
-const byRarity = (r: Rarity) => Object.keys(WALLPAPER_CATALOG).filter((k) => WALLPAPER_CATALOG[k].rarity === r);
+const byRarity = (r: Rarity) => Object.keys(WALLPAPER_CATALOG).filter((k) => WALLPAPER_CATALOG[k].rarity === r && !WALLPAPER_CATALOG[k].eksklusif);
 
 export function rollRarity(): Rarity {
   const x = Math.random() * 100;
