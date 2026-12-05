@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useUserStats } from '@/lib/store';
@@ -17,46 +17,31 @@ const Back = () => (
   <svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M11 5l-7 7 7 7" /></svg>
 );
 
-// Kecilkan foto jadi 192px supaya muat disimpan di database (makin kecil = database tidak cepat penuh)
-function resizeToDataUrl(file: File, max = 192): Promise<string> {
+// Foto profil = LINK gambar (https). Tidak ada upload file: link langsung disimpan di users/<uid>/photoURL.
+const MAX_URL = 500;
+function cekLink(raw: string): string {
+  const u = raw.trim();
+  if (!u) return 'Tempel link fotonya dulu';
+  if (u.length > MAX_URL) return 'Link terlalu panjang (maks ' + MAX_URL + ' karakter)';
+  let parsed: URL;
+  try { parsed = new URL(u); } catch { return 'Format link tidak valid'; }
+  if (parsed.protocol !== 'https:') return 'Link harus diawali https://';
+  return '';
+}
+// Pastikan link benar-benar bisa dibuka sebagai gambar sebelum dipakai (maks 8 detik)
+function tesGambar(url: string): Promise<void> {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    const url = URL.createObjectURL(file);
-    img.onload = () => {
-      const s = Math.min(1, max / Math.min(img.width, img.height));
-      const w = Math.round(img.width * s), h = Math.round(img.height * s);
-      const side = Math.min(w, h);
-      const c = document.createElement('canvas');
-      c.width = side; c.height = side;
-      c.getContext('2d')!.drawImage(img, (w - side) / -2, (h - side) / -2, w, h);
-      URL.revokeObjectURL(url);
-      resolve(c.toDataURL('image/jpeg', 0.7));
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Gambar tidak bisa dibaca')); };
+    const t = setTimeout(() => { img.src = ''; reject(new Error('timeout')); }, 8000);
+    img.referrerPolicy = 'no-referrer';
+    img.onload = () => { clearTimeout(t); resolve(); };
+    img.onerror = () => { clearTimeout(t); reject(new Error('gagal')); };
     img.src = url;
   });
 }
 
-// Foto profil disimpan sebagai LINK (Cloudinary), bukan base64 di database, supaya Firebase tidak cepat penuh.
-// Perlu env NEXT_PUBLIC_CLOUDINARY_CLOUD + NEXT_PUBLIC_CLOUDINARY_PRESET (upload preset mode Unsigned).
-// Kalau env belum diisi, otomatis balik ke cara lama (base64 kecil) supaya fitur tetap jalan.
-const CLD_CLOUD = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD || '';
-const CLD_PRESET = process.env.NEXT_PUBLIC_CLOUDINARY_PRESET || '';
-async function uploadAvatar(dataUrl: string): Promise<string> {
-  const fd = new FormData();
-  fd.append('file', dataUrl);
-  fd.append('upload_preset', CLD_PRESET);
-  fd.append('folder', 'komikita/avatar');
-  const res = await fetch(`https://api.cloudinary.com/v1_1/${CLD_CLOUD}/image/upload`, { method: 'POST', body: fd });
-  const j = await res.json().catch(() => ({}));
-  if (!res.ok || !j.secure_url) throw new Error(j?.error?.message || 'Upload foto gagal');
-  // Minta Cloudinary menyajikan versi persegi 256px yang ringan (format & kualitas otomatis)
-  return String(j.secure_url).replace('/upload/', '/upload/c_fill,g_face,w_256,h_256,f_auto,q_auto/');
-}
-
 export default function EditProfilPage() {
   const router = useRouter();
-  const fileRef = useRef<HTMLInputElement>(null);
   const season = currentSeason();
   const seasonStats = useUserStats((s) => s.season);
 
@@ -69,7 +54,9 @@ export default function EditProfilPage() {
   const [orig, setOrig] = useState({ name: '', photo: '' });
   const [equippedId, setEquippedId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [linkVal, setLinkVal] = useState('');
+  const [checking, setChecking] = useState(false);
   const [err, setErr] = useState('');
 
   useEffect(() => { setMounted(true); setEquippedId(loadEquipped()); }, []);
@@ -104,24 +91,19 @@ export default function EditProfilPage() {
   const trimmed = name.trim();
   const dirty = trimmed !== orig.name || photo !== orig.photo;
   const valid = trimmed.length >= 2 && trimmed.length <= MAX_NAME;
-  const canSave = dirty && valid && !saving && !uploading && !!uid;
+  const canSave = dirty && valid && !saving && !checking && !!uid;
 
-  const pickFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    e.target.value = '';
-    if (!f) return;
-    setErr('');
-    if (!CLD_CLOUD || !CLD_PRESET) {
-      // Cadangan: tanpa Cloudinary, simpan base64 kecil seperti sebelumnya
-      try { setPhoto(await resizeToDataUrl(f)); } catch (x: any) { setErr(x.message || 'Gagal memuat foto'); }
-      return;
-    }
-    setUploading(true);
+  const pakaiLink = async () => {
+    const e1 = cekLink(linkVal);
+    if (e1) { setErr(e1); return; }
+    setErr(''); setChecking(true);
     try {
-      const small = await resizeToDataUrl(f, 384); // dikecilkan dulu di HP supaya upload cepat & hemat kuota
-      setPhoto(await uploadAvatar(small));
-    } catch (x: any) { setErr(x.message || 'Gagal upload foto, coba lagi'); }
-    finally { setUploading(false); }
+      await tesGambar(linkVal.trim());
+      setPhoto(linkVal.trim());
+      setLinkOpen(false); setLinkVal('');
+    } catch {
+      setErr('Link tidak bisa dibuka sebagai gambar. Pakai link langsung ke file gambar (biasanya berakhiran .jpg / .png / .webp).');
+    } finally { setChecking(false); }
   };
 
   const save = async () => {
@@ -169,16 +151,34 @@ export default function EditProfilPage() {
               ) : (
                 <div style={{ width: 126, height: 126, borderRadius: '50%', background: '#4A2A2E', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 46, fontWeight: 800 }}>{initials}</div>
               )}
-              <button onClick={() => fileRef.current?.click()} aria-label="Ganti foto" style={{ position: 'absolute', right: -6, bottom: -4, width: 44, height: 44, borderRadius: '50%', background: CORAL, border: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <button onClick={() => { setLinkOpen(true); setErr(''); }} aria-label="Ganti foto" style={{ position: 'absolute', right: -6, bottom: -4, width: 44, height: 44, borderRadius: '50%', background: CORAL, border: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><rect x={3.5} y={3.5} width={17} height={17} rx={3.5} /><circle cx={9} cy={9} r={1.6} /><path d="M20 15.5l-4.5-4.5L6 20.5" /></svg>
               </button>
-              <input ref={fileRef} type="file" accept="image/*" onChange={pickFile} style={{ display: 'none' }} />
             </div>
           </div>
           <div style={{ display: 'flex', justifyContent: 'center', gap: 44, marginTop: 18 }}>
-            <button onClick={() => fileRef.current?.click()} style={{ background: 'none', border: 0, color: CORAL, fontSize: 20, fontWeight: 800, letterSpacing: -0.5 }}>Ganti foto</button>
+            <button onClick={() => { setLinkOpen((v) => !v); setErr(''); }} style={{ background: 'none', border: 0, color: CORAL, fontSize: 20, fontWeight: 800, letterSpacing: -0.5 }}>Ganti foto</button>
             <button onClick={() => setPhoto('')} disabled={!photo} style={{ background: 'none', border: 0, color: CORAL, fontSize: 20, fontWeight: 800, letterSpacing: -0.5, opacity: photo ? 1 : 0.4 }}>Hapus foto</button>
           </div>
+          {linkOpen && (
+            <div style={{ padding: '0 16px', marginTop: 20 }}>
+              <div style={{ fontSize: 20, fontWeight: 800, letterSpacing: -0.6, marginBottom: 8 }}>Link foto</div>
+              <input
+                value={linkVal}
+                onChange={(e) => setLinkVal(e.target.value.slice(0, MAX_URL))}
+                placeholder="https://i.imgur.com/contoh.jpg"
+                inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+                style={{ width: '100%', boxSizing: 'border-box', background: CARD, border: '1px solid rgba(255,255,255,.08)', borderRadius: 14, padding: '14px 16px', color: '#fff', fontSize: 17, fontWeight: 700, outline: 'none' }}
+              />
+              <div style={{ color: MUTED, fontSize: 14.5, fontWeight: 700, lineHeight: 1.4, marginTop: 8 }}>
+                Tempel link langsung ke gambar (diawali https://). Foto akan dipotong bulat dari tengah, jadi pakai gambar yang objeknya di tengah.
+              </div>
+              {err && <div style={{ color: CORAL, fontSize: 15, fontWeight: 700, marginTop: 10 }}>{err}</div>}
+              <button onClick={pakaiLink} disabled={checking || !linkVal.trim()} style={{ marginTop: 12, height: 48, padding: '0 26px', borderRadius: 24, border: 0, background: checking || !linkVal.trim() ? '#6F3A40' : CORAL, color: '#fff', fontSize: 18, fontWeight: 800 }}>
+                {checking ? 'Mengecek link...' : 'Pakai link ini'}
+              </button>
+            </div>
+          )}
 
           <div style={{ padding: '0 16px' }}>
             {/* Nama */}
@@ -201,13 +201,13 @@ export default function EditProfilPage() {
             </div>
 
 
-            {err && <div style={{ color: CORAL, fontSize: 15, fontWeight: 700, marginTop: 14 }}>{err}</div>}
+            {err && !linkOpen && <div style={{ color: CORAL, fontSize: 15, fontWeight: 700, marginTop: 14 }}>{err}</div>}
           </div>
 
           {/* Tombol simpan */}
           <div style={{ position: 'fixed', left: '50%', transform: 'translateX(-50%)', bottom: 0, width: 'min(100%, 448px)', padding: '12px 16px calc(14px + env(safe-area-inset-bottom, 0px))', background: 'linear-gradient(180deg, rgba(27,26,32,0), #1B1A20 40%)', zIndex: 40 }}>
             <button onClick={save} disabled={!canSave} style={{ width: '100%', height: 62, borderRadius: 31, border: 0, background: canSave ? CORAL : '#6F3A40', color: canSave ? '#fff' : '#9A7479', fontSize: 23, fontWeight: 800, letterSpacing: -0.6 }}>
-              {saving ? 'Menyimpan...' : uploading ? 'Mengunggah foto...' : 'Simpan perubahan'}
+              {saving ? 'Menyimpan...' : checking ? 'Mengecek link...' : 'Simpan perubahan'}
             </button>
           </div>
         </>

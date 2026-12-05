@@ -121,7 +121,8 @@
       },
       ".indexOn": [
         "shortId",
-        "displayName", "level"
+        "displayName",
+        "level"
       ]
     },
     "leaderboard": {
@@ -134,6 +135,16 @@
         ],
         "$uid": {
           ".write": "auth != null && auth.uid === $uid"
+        }
+      }
+    },
+    "charisma": {
+      ".read": true,
+      "$period": {
+        ".indexOn": ".value",
+        "$uid": {
+          ".write": "auth != null && auth.uid !== $uid",
+          ".validate": "newData.isNumber() && newData.val() >= 0 && (!data.exists() ? newData.val() == 1 : (newData.val() == data.val() + 1 || newData.val() == data.val() - 1))"
         }
       }
     },
