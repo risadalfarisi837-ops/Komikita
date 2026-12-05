@@ -121,7 +121,7 @@
       },
       ".indexOn": [
         "shortId",
-        "displayName"
+        "displayName", "level"
       ]
     },
     "leaderboard": {

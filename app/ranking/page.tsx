@@ -121,8 +121,16 @@ async function loadRows(b: BoardId, tab: string, seasonId: number): Promise<BRow
     return (d.rows || []).map((x: any) => ({ uid: String(x.uid), name: 'User', photo: '', value: Number(x.value) || 0 }));
   }
   if (b === 'reader') {
+    // Papan Level: ambil pengguna dengan level tertinggi dari SEMUA akun (bukan cuma yang punya poin musim ini),
+    // jadi akun berlevel tinggi yang jarang baca musim ini (mis. Lv 600) tetap masuk. Perlu .indexOn "level" di rules users.
+    try {
+      const lv = await db.ref('users').orderByChild('level').limitToLast(100).get();
+      const out: BRow[] = [];
+      lv.forEach((c: any) => { const v = c.val() || {}; out.push({ uid: String(c.key), name: v.displayName || 'User', photo: v.photoURL || '', value: Number(v.level) || 1 }); });
+      if (out.length) return out.sort((x, y) => y.value - x.value);
+    } catch {}
     const u = await getUser();
-    if (u) await pushSeasonScore(); // sinkronkan poin lokal dulu
+    if (u) await pushSeasonScore(); // cadangan: sinkronkan poin lokal dulu
     const top = await fetchTop(seasonId);
     return top.map((r) => ({ uid: r.uid, name: r.name, photo: r.photo, value: r.points, points: r.points }));
   }
@@ -469,7 +477,7 @@ function RankingInner() {
   const mine = useUserStats((s) => s.season);
   const [mounted, setMounted] = useState(false);
   const [chip, setChip] = useState<Chip>(chipOf(spBoard));
-  const [gtab, setGtab] = useState<'all' | '30d' | '7d'>('all');
+  const gtab = 'all' as 'all' | '30d' | '7d'; // tab 30D/7D dihapus: semua papan hanya All Time
   const [data, setData] = useState<Record<string, { rows: BRow[]; err?: string }>>({});
   const [ex, setEx] = useState<Record<string, Extra>>({});
   const exRef = useRef<Record<string, Extra>>({});
@@ -602,17 +610,6 @@ a{text-decoration:none;color:inherit} button{font-family:inherit;cursor:pointer}
           );
         })}
       </div>
-      {chip !== 'clan' && (
-        <div style={{ margin: `${U(1.6)} ${U(3.9)} 0`, display: 'flex', padding: U(0.9), borderRadius: U(4.2), border: '3px solid #34353B', background: '#16171A', gap: U(0.3) }}>
-          {([['all', 'All Time'], ['30d', '30D'], ['7d', '7D']] as const).map(([k, label]) => {
-            const on = k === gtab;
-            return (
-              <button key={k} onClick={() => setGtab(k)} style={{ flex: 1, height: U(7.7), borderRadius: U(3.4), border: 0, fontSize: F(3.4, 14), fontWeight: 700, background: on ? theme.accent : 'transparent', color: on ? theme.accentText : '#74747C' }}>{label}</button>
-            );
-          })}
-        </div>
-      )}
-
       {chip === 'clan' ? (
         <ClanBoard theme={theme} />
       ) : loading ? (

@@ -212,7 +212,7 @@ function Header({ onSearch }: { onSearch: () => void }) {
 // Semua datanya dihitung sendiri dari aktivitas user (tidak perlu diisi manual):
 //   Top Giveaway = pengguna yang paling banyak membagikan hari Premium lewat giveaway (sepanjang waktu)
 //   Top Premium  = pengguna dengan sisa hari premium terbanyak
-//   Top Pembaca  = poin baca terbanyak musim ini
+//   Top Pembaca  = level tertinggi
 // Papan yang belum punya data otomatis disembunyikan.
 type BoardRow = { name: string; photo?: string; value: number; sub?: string; uid?: string; lvl?: string; lvNum?: number; clan?: { tag: string; emblem: number; color: number; level: number } };
 type BoardTheme = {
@@ -223,7 +223,7 @@ const nf = (n: number) => Math.round(n).toLocaleString('id-ID');
 const BOARDS: BoardTheme[] = [
   { id: 'giveaway', title: 'TOP GIVEAWAY', href: '/ranking?board=giveaway', border: '#B65CFF', bg: 'radial-gradient(85% 120% at 6% 0%, #C04BFF 0%, rgba(192,75,255,0) 62%), radial-gradient(75% 100% at 100% 100%, #2A6BFF 0%, rgba(42,107,255,0) 70%), linear-gradient(155deg, #4B1FA8 0%, #7A2BC9 48%, #1E0F55 100%)', titleColor: '#F1E4FF', accent: '#FFD23F', accentText: '#2A1A02', glow: 'rgba(182,92,255,.4)', unit: 'hari', fmt: nf },
   { id: 'premium', title: 'TOP PREMIUM', href: '/ranking?board=premium', border: '#9A7B2E', bg: 'radial-gradient(85% 120% at 6% 0%, #8A6A22 0%, rgba(138,106,34,0) 62%), radial-gradient(75% 100% at 100% 100%, #261D0C 0%, rgba(38,29,12,0) 70%), linear-gradient(155deg, #6B5420 0%, #8A6C28 48%, #3A2D12 100%)', titleColor: '#F6E7B8', accent: '#F5C451', accentText: '#2A2208', glow: 'rgba(245,196,81,.3)', unit: 'hari premium', fmt: nf },
-  { id: 'reader', title: 'TOP PEMBACA', href: '/ranking?board=reader', border: '#2A8197', bg: 'radial-gradient(85% 120% at 6% 0%, #1F7A92 0%, rgba(31,122,146,0) 62%), radial-gradient(75% 100% at 100% 100%, #0C2531 0%, rgba(12,37,49,0) 70%), linear-gradient(155deg, #10394A 0%, #17566A 48%, #0C2531 100%)', titleColor: '#D2F3FA', accent: '#35D6EE', accentText: '#062B33', glow: 'rgba(53,214,238,.25)', unit: 'XP musim ini', fmt: nf },
+  { id: 'reader', title: 'TOP PEMBACA', href: '/ranking?board=reader', border: '#2A8197', bg: 'radial-gradient(85% 120% at 6% 0%, #1F7A92 0%, rgba(31,122,146,0) 62%), radial-gradient(75% 100% at 100% 100%, #0C2531 0%, rgba(12,37,49,0) 70%), linear-gradient(155deg, #10394A 0%, #17566A 48%, #0C2531 100%)', titleColor: '#D2F3FA', accent: '#35D6EE', accentText: '#062B33', glow: 'rgba(53,214,238,.25)', unit: 'level', fmt: nf },
   { id: 'clan', title: 'TOP CLAN', href: '/komikstore/clan/cari', border: 'rgba(255,255,255,.22)', bg: 'radial-gradient(85% 120% at 6% 0%, #78787B 0%, rgba(120,120,123,0) 62%), radial-gradient(75% 100% at 100% 100%, #1C1C1F 0%, rgba(28,28,31,0) 70%), linear-gradient(155deg, #6C6C6F 0%, #58585C 45%, #1C1C1F 100%)', titleColor: '#C9C9CE', accent: '#D6D6D6', accentText: '#FFFFFF', glow: 'rgba(214,214,214,.25)', unit: 'level', fmt: nf },
 ];
 
@@ -283,26 +283,19 @@ async function loadBoards(): Promise<Record<string, Record<string, BoardRow[]>>>
     out.premium = { all: (await dropDev(rows.sort((a, b) => b.value - a.value))).slice(0, 5) };
   } catch {}
 
-  // Top Pembaca: poin musim ini (hanya akun aktif 14 hari terakhir)
+  // Top Pembaca = LEVEL tertinggi dari semua akun (bukan poin musim ini), supaya akun berlevel tinggi yang jarang baca musim ini tetap masuk.
+  // Lvl Admin = "Lv ?" dan selalu paling atas. Butuh .indexOn "level" di firebase-rules (users); tanpa itu tetap jalan tapi lebih berat.
   try {
-    const snap = await season.orderByChild('points').limitToLast(12).get();
+    const snap = await db.ref('users').orderByChild('level').limitToLast(15).get();
     const rows: BoardRow[] = [];
     snap.forEach((c: any) => {
       const v = c.val() || {};
-      if ((Number(v.t) || 0) >= now - 14 * 86400000 && Number(v.points) > 0) rows.push({ name: v.name || 'User', photo: v.photo || '', value: Number(v.points), uid: String(c.key) });
+      if (v.role === 'Developer') return;
+      const lv = Math.max(1, Number(v.level) || 1);
+      const admin = !!v.adminLevel;
+      rows.push({ name: v.displayName || 'User', photo: v.photoURL || '', value: lv, uid: String(c.key), lvNum: admin ? Number.MAX_SAFE_INTEGER : lv, lvl: admin ? 'Lv ?' : 'Lv ' + lv });
     });
-    const noDev = await dropDev(rows);
-    rows.length = 0; rows.push(...noDev);
-    // Tampilkan LEVEL (bukan XP): Lvl Admin = "Lv ?" dan selalu paling atas, sisanya urut level tertinggi
-    await Promise.all(rows.map(async (r) => {
-      let admin = false; let lv = 1;
-      try { admin = !!(await db.ref('users/' + r.uid + '/adminLevel').get()).val(); } catch {}
-      try { lv = Math.max(1, Number((await db.ref('users/' + r.uid + '/level').get()).val()) || 1); } catch {}
-      r.lvNum = admin ? Number.MAX_SAFE_INTEGER : lv;
-      r.lvl = admin ? 'Lv ?' : 'Lv ' + lv;
-    }));
-    const top5 = rows.sort((a, b) => (b.lvNum || 0) - (a.lvNum || 0) || b.value - a.value).slice(0, 5);
-    out.reader = { all: top5 };
+    out.reader = { all: rows.sort((a, b) => (b.lvNum || 0) - (a.lvNum || 0)).slice(0, 5) };
   } catch {}
 
   // Top Clan: level clan tertinggi (xp)
