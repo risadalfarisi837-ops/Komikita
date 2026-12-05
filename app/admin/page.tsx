@@ -28,12 +28,21 @@ type U = { uid: string; name: string; photo: string; role: string; level: number
 type A = { email: string; disabled: boolean; created: number; lastSignIn: number; providers: string[] } | null;
 
 // ───────── potongan UI kecil ─────────
-const card = 'rounded-2xl bg-white/5 ring-1 ring-white/10';
-const inp = 'rounded-xl bg-white/10 px-3 py-2 text-sm text-white outline-none ring-1 ring-white/10 placeholder:text-white/30 focus:ring-2 focus:ring-sky-400';
-const btn = 'rounded-xl px-3 py-2 text-xs font-extrabold disabled:opacity-50';
+const card = 'rounded-2xl bg-gradient-to-b from-white/[0.08] to-white/[0.03] ring-1 ring-white/10 shadow-lg shadow-black/30';
+const inp = 'rounded-xl bg-black/30 px-3 py-2.5 text-sm text-white outline-none ring-1 ring-white/10 transition placeholder:text-white/30 focus:ring-2 focus:ring-sky-400';
+const btn = 'rounded-xl px-3 py-2 text-xs font-extrabold transition active:scale-95 disabled:opacity-50';
 
 function Stat({ n, t, tone }: { n: string | number; t: string; tone?: string }) {
-  return <div className={card + ' p-3 text-center'}><div className={'text-xl font-extrabold ' + (tone || '')}>{n}</div><div className="text-[11px] text-white/60">{t}</div></div>;
+  return (
+    <div className={card + ' relative overflow-hidden p-3.5'}>
+      <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-sky-400/70 to-transparent" />
+      <div className={'text-2xl font-extrabold tracking-tight ' + (tone || '')}>{n}</div>
+      <div className="mt-0.5 text-[11px] font-semibold leading-snug text-white/50">{t}</div>
+    </div>
+  );
+}
+function SectionTitle({ children }: { children: React.ReactNode }) {
+  return <div className="mb-2 px-0.5 text-[11px] font-extrabold uppercase tracking-wider text-white/40">{children}</div>;
 }
 function Avatar({ src, size = 36 }: { src: string; size?: number }) {
   return src ? <img src={src} alt="" style={{ width: size, height: size }} className="shrink-0 rounded-full object-cover" /> : <div style={{ width: size, height: size }} className="shrink-0 rounded-full bg-white/10" />;
@@ -69,19 +78,32 @@ function Overview({ onOpenUser }: { onOpenUser: (uid: string) => void }) {
   const now = Date.now();
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Stat n={nf(t.akun)} t="Total akun" />
-        <Stat n={nf(t.online)} t="Online sekarang" tone="text-green-300" />
-        <Stat n={nf(t.aktif24)} t="Aktif 24 jam" />
-        <Stat n={nf(t.baru7)} t={`Akun baru 7 hari (${nf(t.baru24)} hari ini)`} />
-        <Stat n={rp(r.today)} t="Pendapatan hari ini" tone="text-amber-300" />
-        <Stat n={rp(r.d7)} t="Pendapatan 7 hari" />
-        <Stat n={rp(r.d30)} t="Pendapatan 30 hari" />
-        <Stat n={nf(t.pending)} t="Pesanan menunggu" />
-        <Stat n={nf(r.paid)} t="Pesanan lunas" />
-        <Stat n={nf(t.clan)} t="Clan" />
-        <Stat n={nf(t.diblokir)} t="Akun diblokir" tone={t.diblokir ? 'text-red-300' : ''} />
-        <Stat n={rp(r.all)} t="Total (2000 pesanan terakhir)" />
+      <div>
+        <SectionTitle>Pengguna</SectionTitle>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <Stat n={nf(t.akun)} t="Total akun" />
+          <Stat n={nf(t.online)} t="Online sekarang" tone="text-green-300" />
+          <Stat n={nf(t.aktif24)} t="Aktif 24 jam" />
+          <Stat n={nf(t.baru7)} t={`Akun baru 7 hari (${nf(t.baru24)} hari ini)`} />
+        </div>
+      </div>
+      <div>
+        <SectionTitle>Pendapatan</SectionTitle>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <Stat n={rp(r.today)} t="Hari ini" tone="text-amber-300" />
+          <Stat n={rp(r.d7)} t="7 hari" />
+          <Stat n={rp(r.d30)} t="30 hari" />
+          <Stat n={rp(r.all)} t="Total (2000 pesanan terakhir)" />
+        </div>
+      </div>
+      <div>
+        <SectionTitle>Pesanan dan lainnya</SectionTitle>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <Stat n={nf(t.pending)} t="Pesanan menunggu" tone={t.pending ? 'text-amber-300' : ''} />
+          <Stat n={nf(r.paid)} t="Pesanan lunas" tone="text-green-300" />
+          <Stat n={nf(t.clan)} t="Clan" />
+          <Stat n={nf(t.diblokir)} t="Akun diblokir" tone={t.diblokir ? 'text-red-300' : ''} />
+        </div>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className={card + ' p-3'}><div className="mb-2 text-sm font-bold">Akun baru per hari</div><Bars labels={d.series.labels} values={d.series.signups} fmt={nf} color="bg-sky-400" /></div>
@@ -102,7 +124,7 @@ function Overview({ onOpenUser }: { onOpenUser: (uid: string) => void }) {
           {d.presence.map((p: any) => {
             const live = p.online && now - p.lastSeen < 180000;
             return (
-              <button key={p.uid} onClick={() => onOpenUser(p.uid)} className="flex items-center gap-3 rounded-xl bg-white/5 p-2 text-left">
+              <button key={p.uid} onClick={() => onOpenUser(p.uid)} className="flex items-center gap-3 rounded-xl bg-white/5 p-2.5 text-left ring-1 ring-white/5 transition hover:bg-white/10 active:scale-[0.99]">
                 <Avatar src={p.photo} />
                 <div className="min-w-0 flex-1"><div className="truncate text-sm font-bold">{p.name}</div><div className="text-[11px] text-white/50">{live ? 'Online' : ago(p.lastSeen)}</div></div>
                 <span className={'h-2.5 w-2.5 rounded-full ' + (live ? 'bg-green-400' : 'bg-white/20')} />
@@ -253,7 +275,7 @@ function Users({ open }: { open: (uid: string) => void }) {
       {list && list.length === 0 && !err && <div className="text-sm text-white/50">Tidak ada hasil.</div>}
       <div className="flex flex-col gap-2">
         {list?.map((u) => (
-          <button key={u.uid} onClick={() => open(u.uid)} className="flex items-center gap-3 rounded-xl bg-white/5 p-2 text-left">
+          <button key={u.uid} onClick={() => open(u.uid)} className="flex items-center gap-3 rounded-xl bg-white/5 p-2.5 text-left ring-1 ring-white/5 transition hover:bg-white/10 active:scale-[0.99]">
             <Avatar src={u.photo} size={40} />
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm font-bold">{u.name || 'Tanpa nama'}</div>
@@ -406,12 +428,12 @@ function Logs() {
 
 // ───────── Halaman utama ─────────
 const TABS = [
-  { k: 'ringkasan', t: 'Ringkasan' },
-  { k: 'pengguna', t: 'Pengguna' },
-  { k: 'transaksi', t: 'Transaksi' },
-  { k: 'pengumuman', t: 'Pengumuman' },
-  { k: 'clan', t: 'Clan' },
-  { k: 'log', t: 'Log' },
+  { k: 'ringkasan', t: 'Ringkasan', i: '📊' },
+  { k: 'pengguna', t: 'Pengguna', i: '👥' },
+  { k: 'transaksi', t: 'Transaksi', i: '💳' },
+  { k: 'pengumuman', t: 'Pengumuman', i: '📣' },
+  { k: 'clan', t: 'Clan', i: '🛡️' },
+  { k: 'log', t: 'Log', i: '📜' },
 ] as const;
 type Tab = (typeof TABS)[number]['k'];
 
@@ -429,18 +451,24 @@ export default function AdminPage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl p-4 pb-16 text-white">
-      <div className="mb-3 flex items-center justify-between">
-        <div>
-          <h1 className="text-lg font-extrabold">Dashboard Admin</h1>
-          {who && <div className="text-[11px] text-white/50">Masuk sebagai {who}</div>}
+    <div className="min-h-[100dvh] bg-[radial-gradient(900px_420px_at_50%_-80px,rgba(14,165,233,0.20),transparent)]">
+    <div className="mx-auto max-w-3xl px-4 pb-20 text-white">
+      <div className="sticky top-0 z-20 -mx-4 mb-4 border-b border-white/5 bg-[#0d0f17]/85 px-4 pb-3 pt-3 backdrop-blur">
+        <div className="mb-3 flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 to-indigo-500 text-sm font-black">K</div>
+            <div>
+              <h1 className="bg-gradient-to-r from-sky-300 to-indigo-300 bg-clip-text text-base font-extrabold leading-tight text-transparent">Dashboard Admin</h1>
+              {who && <div className="text-[11px] text-white/50">Masuk sebagai {who}</div>}
+            </div>
+          </div>
+          <button onClick={logout} className={btn + ' bg-white/10 hover:bg-white/15'}>Keluar</button>
         </div>
-        <button onClick={logout} className={btn + ' bg-white/10'}>Keluar</button>
-      </div>
-      <div className="mb-4 flex gap-1.5 overflow-x-auto pb-1">
-        {TABS.map((x) => (
-          <button key={x.k} onClick={() => setTab(x.k)} className={'shrink-0 rounded-full px-3.5 py-1.5 text-xs font-extrabold ' + (tab === x.k ? 'bg-sky-500 text-white' : 'bg-white/10 text-white/70')}>{x.t}</button>
-        ))}
+        <div className="flex gap-1.5 overflow-x-auto">
+          {TABS.map((x) => (
+            <button key={x.k} onClick={() => setTab(x.k)} className={'shrink-0 rounded-full px-3.5 py-1.5 text-xs font-extrabold transition active:scale-95 ' + (tab === x.k ? 'bg-sky-500 text-white shadow-md shadow-sky-500/30' : 'bg-white/10 text-white/70 hover:bg-white/15')}>{x.i} {x.t}</button>
+          ))}
+        </div>
       </div>
       {tab === 'ringkasan' && <Overview onOpenUser={setUid} />}
       {tab === 'pengguna' && <Users key={bump} open={setUid} />}
@@ -449,6 +477,7 @@ export default function AdminPage() {
       {tab === 'clan' && <Clans />}
       {tab === 'log' && <Logs />}
       {uid && <UserModal uid={uid} onClose={() => setUid('')} onChanged={() => setBump((n) => n + 1)} />}
+    </div>
     </div>
   );
 }
