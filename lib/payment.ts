@@ -1,5 +1,5 @@
 // Pembayaran manual via QRIS. Ubah harga / nomor di sini saja.
-export const QRIS_IMAGE = '/qris.jpg';
+export const QRIS_IMAGE = '/qris-only.jpg'; // hanya kotak QR (tanpa kop)
 export const QRIS_NAME = 'Risyadh All Store';
 // Nomor yang ditampilkan di bawah QRIS (kosongkan '' kalau tidak mau ditampilkan)
 export const PAY_NUMBER = 'p851-3981-0531';

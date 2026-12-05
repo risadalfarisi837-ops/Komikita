@@ -728,6 +728,17 @@ const LatestList = memo(function LatestList({ items }: { items: any[] }) {
 });
 
 // ─── Kartu Premium (strip biru: pill Premium + harga + panah) ────────────────
+const PremiumStrip = memo(function PremiumStrip() {
+  return (
+    <Link href="/premium" style={{ display: 'flex', alignItems: 'center', gap: 14, margin: '14px 14px 4px', padding: '12px 14px', borderRadius: 22, border: '1px solid #26406B', background: 'linear-gradient(100deg, #17233F 0%, #1B2A4A 60%, #16203A 100%)', textDecoration: 'none', color: '#fff' }}>
+      <span style={{ display: 'flex', alignItems: 'center', gap: 6, background: '#1E90FF', borderRadius: 14, padding: '8px 14px', fontSize: 17, fontWeight: 800 }}>
+        <svg width="22" height="18" viewBox="0 0 24 20" fill="#FFC53D"><path d="M2 6l5 4 5-8 5 8 5-4-2 12H4z" /></svg>Premium
+      </span>
+      <span style={{ flex: 1, fontSize: 15, color: '#CBD3E6' }}>Mulai <b style={{ color: '#fff' }}>Rp12.000</b>, bonus Crystal</span>
+      <span style={{ fontSize: 22, color: '#3B9BFF' }}>›</span>
+    </Link>
+  );
+});
 // ─── Terpopuler: kolom berisi 3 peringkat, geser ke samping ──────────────────
 const Ranked = memo(function Ranked({ items }: { items: any[] }) {
   const cols: any[][] = [];
@@ -956,6 +967,7 @@ export default function Home() {
         ) : (
           <>
             <HeroM onGlow={setGlow} />
+            <PremiumStrip />
             <ContinueReadingM />
             <GlobalChatBar />
 

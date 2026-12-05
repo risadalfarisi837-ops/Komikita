@@ -13,10 +13,10 @@ export interface PremiumPlan {
 }
 
 export const PREMIUM_PLANS: PremiumPlan[] = [
-  { id: '1bulan', nama: '1 Bulan', bulan: 1, hari: 30, harga: 3000, crystal: 3000 },
-  { id: '3bulan', nama: '3 Bulan', bulan: 3, hari: 90, harga: 7000, crystal: 9000 },
-  { id: '6bulan', nama: '6 Bulan', bulan: 6, hari: 180, harga: 12000, crystal: 18000, best: true },
-  { id: '12bulan', nama: '12 Bulan', bulan: 12, hari: 360, harga: 20000, crystal: 36000 },
+  { id: '1bulan', nama: '1 Bulan', bulan: 1, hari: 30, harga: 12000, crystal: 3000 },
+  { id: '3bulan', nama: '3 Bulan', bulan: 3, hari: 90, harga: 30000, crystal: 9000 },
+  { id: '6bulan', nama: '6 Bulan', bulan: 6, hari: 180, harga: 55000, crystal: 18000, best: true },
+  { id: '12bulan', nama: '12 Bulan', bulan: 12, hari: 360, harga: 99000, crystal: 36000 },
 ];
 
 export const getPremiumPlan = (id: string) => PREMIUM_PLANS.find((p) => p.id === id);
