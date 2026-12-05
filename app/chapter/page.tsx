@@ -16,7 +16,7 @@ import { isPremiumRole, isStaffRole } from '@/lib/premium';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { useHistory, useUserStats } from '@/lib/store';
-import { pushSeasonScore, addProfileExp } from '@/lib/leaderboard';
+import { pushSeasonScore, addReadExp } from '@/lib/leaderboard';
 import { useMissions } from '@/lib/missions';
 import { KomoFace, REACTIONS, ReactionKey } from '@/components/KomoReaction';
 import { getFirebase } from '@/lib/firebase-client';
@@ -780,7 +780,8 @@ function ChapterContent() {
                         totalPages:    json.data.images?.length ?? 0,
                     });
                     addExp();
-                    if (recordChapter(url as string)) { pushSeasonScore(); addProfileExp(10); useMissions.getState().addRead(); }
+                    if (recordChapter(url as string)) { pushSeasonScore(); useMissions.getState().addRead(); }
+                    addReadExp(url as string);
                 } else {
                     setError(json.message || 'Gagal memuat chapter');
                 }

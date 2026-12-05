@@ -1,5 +1,5 @@
 import { useUserStats } from './store';
-import { currentSeason } from './season';
+import { currentSeason, EXP_PER_CHAPTER } from './season';
 import { setPremiumCache } from './premium';
 
 declare global { interface Window { firebase: any; _fbReady: boolean; } }
@@ -161,4 +161,14 @@ export async function addProfileExp(amount: number): Promise<void> {
     const exp = Number(tx.snapshot.val());
     if (tx.committed && Number.isFinite(exp)) await base.child('level').set(Math.floor(exp / EXP_PER_LEVEL) + 1);
   } catch (e) { console.error('[addProfileExp] gagal menambah EXP', e); }
+}
+
+// EXP baca: tiap kali chapter apa pun dibuka (termasuk baca ulang). Jeda 30 dtk per chapter supaya
+// muat ulang/dobel-render tidak menghitung dua kali.
+const lastReadExp = new Map<string, number>();
+export function addReadExp(chapterUrl: string): void {
+  const t = Date.now();
+  if (t - (lastReadExp.get(chapterUrl) || 0) < 30000) return;
+  lastReadExp.set(chapterUrl, t);
+  void addProfileExp(EXP_PER_CHAPTER);
 }
