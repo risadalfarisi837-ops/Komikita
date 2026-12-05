@@ -51,6 +51,43 @@ type Msg = { id: string; uid: string; teks: string; waktu: number; reply?: Reply
 const p2 = (n: number) => String(n).padStart(2, '0');
 const hhmm = (t: number) => { const d = new Date(t); return `${p2(d.getHours())}:${p2(d.getMinutes())}`; };
 
+// Geser pesan ke kanan = balas (seperti WhatsApp). Geser vertikal tetap scroll biasa.
+function SwipeRow({ mid, onReply, children }: { mid: string; onReply: () => void; children: React.ReactNode }) {
+  const [dx, setDx] = useState(0);
+  const [drag, setDrag] = useState(false);
+  const s = useRef({ x: 0, y: 0, mode: 0, last: 0 }); // mode: 0 belum jelas, 1 menggeser, 2 scroll (abaikan)
+  const LIMIT = 64, FIRE = 50;
+  const start = (e: React.TouchEvent) => { const t = e.touches[0]; s.current.x = t.clientX; s.current.y = t.clientY; s.current.mode = 0; };
+  const move = (e: React.TouchEvent) => {
+    const t = e.touches[0];
+    const ddx = t.clientX - s.current.x, ddy = t.clientY - s.current.y;
+    if (s.current.mode === 0) {
+      if (Math.abs(ddx) < 8 && Math.abs(ddy) < 8) return;
+      s.current.mode = ddx > 0 && Math.abs(ddx) > Math.abs(ddy) * 1.4 ? 1 : 2;
+      if (s.current.mode === 1) setDrag(true);
+    }
+    if (s.current.mode === 1) setDx(Math.min(LIMIT, Math.max(0, ddx * 0.8)));
+  };
+  const end = () => {
+    if (s.current.mode === 1) {
+      s.current.last = Date.now();
+      if (dx >= FIRE) { onReply(); try { navigator.vibrate(15); } catch { /* tidak didukung */ } }
+    }
+    s.current.mode = 0; setDrag(false); setDx(0);
+  };
+  const p = Math.min(1, dx / FIRE);
+  return (
+    <div data-mid={mid} onTouchStart={start} onTouchMove={move} onTouchEnd={end} onTouchCancel={end}
+      onClickCapture={(e) => { if (Date.now() - s.current.last < 400) { e.stopPropagation(); e.preventDefault(); } }}
+      style={{ position: 'relative', margin: '8px 0', touchAction: 'pan-y' }}>
+      <div aria-hidden style={{ position: 'absolute', left: 4, top: '50%', width: 30, height: 30, marginTop: -15, borderRadius: 15, background: 'rgba(255,255,255,.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: p, transform: `scale(${0.5 + p * 0.5})` }}>
+        <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><path d="M9 14L4 9l5-5" /><path d="M4 9h9a7 7 0 017 7v2" /></svg>
+      </div>
+      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, transform: dx ? `translateX(${dx}px)` : undefined, transition: drag ? 'none' : 'transform .2s ease' }}>{children}</div>
+    </div>
+  );
+}
+
 const Back = () => (
   <svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M11 5l-7 7 7 7" /></svg>
 );
@@ -88,6 +125,7 @@ export default function ChatGlobalPage() {
   const listRef = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
   const lastSend = useRef(0);
+  const inputRef = useRef<HTMLInputElement>(null);
   const asked = useRef<Set<string>>(new Set());
 
   const say = (m: string) => { setToast(m); setTimeout(() => setToast(''), 2600); };
@@ -175,6 +213,19 @@ export default function ChatGlobalPage() {
   const login = async () => {
     try { await authRef.current.signInWithPopup(new window.firebase.auth.GoogleAuthProvider()); }
     catch (e: any) { say('Login gagal: ' + (e?.message || '')); }
+  };
+
+  const replyKe = (m: Msg) => {
+    if (!me) { login(); return; }
+    setReplyTo(m);
+    setTimeout(() => inputRef.current?.focus(), 60);
+  };
+  const scrollToMsg = (id: string) => {
+    const el = listRef.current?.querySelector(`[data-mid="${id}"]`) as HTMLElement | null;
+    if (!el) { say('Pesan asli sudah tidak ada di daftar'); return; }
+    stick.current = false;
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    try { el.animate([{ background: 'rgba(29,155,240,.28)' }, { background: 'rgba(29,155,240,0)' }], { duration: 1400 }); } catch { /* abaikan */ }
   };
 
   const send = async () => {
@@ -281,15 +332,15 @@ export default function ChatGlobalPage() {
               const ring = gold ? 'linear-gradient(135deg,#F5C84B,#B8860B)' : i.nr === 'admin' ? 'linear-gradient(135deg,#FF6B6B,#B91C1C)' : 'linear-gradient(135deg,#FF5C9A,#C2185B)';
               const rp = m.reply ? info(m.reply.uid) : null;
               return (
-                <div key={m.id} style={{ display: 'flex', alignItems: 'flex-end', gap: 8, margin: '8px 0' }}>
+                <SwipeRow key={m.id} mid={m.id} onReply={() => replyKe(m)}>
                   <a href={`/user?uid=${m.uid}`} aria-label="Lihat profil" style={{ display: 'inline-flex', flex: '0 0 auto', marginBottom: 2 }}><Avatar src={i.foto} ring={ring} /></a>
                   <button onClick={() => setMenu(m)} style={{ textAlign: 'left', color: '#fff', background: BUBBLE, border: 0, borderRadius: 18, padding: '8px 12px 10px', maxWidth: 'calc(100% - 100px)', minWidth: 0 }}>
                     {m.reply && rp && (
-                      <div style={{ display: 'flex', gap: 8, background: 'rgba(0,0,0,.22)', borderRadius: 10, padding: '5px 9px', marginBottom: 7 }}>
-                        <span style={{ width: 3, borderRadius: 2, background: rp.color === '#fff' ? BLUE : rp.color, flex: '0 0 3px' }} />
-                        <div style={{ minWidth: 0 }}>
-                          <div style={{ fontSize: 11, fontWeight: 800, color: rp.color === '#fff' ? '#fff' : rp.color, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{rp.nama} <span style={{ opacity: 0.8 }}>{rp.idText}</span></div>
-                          <div style={{ fontSize: 11, fontWeight: 500, color: MUTED, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', wordBreak: 'break-word' }}>{m.reply.teks}</div>
+                      <div onClick={(e) => { e.stopPropagation(); if (m.reply) scrollToMsg(m.reply.id); }} style={{ display: 'flex', background: 'rgba(0,0,0,.26)', borderRadius: 10, overflow: 'hidden', minWidth: 170, marginBottom: 6, cursor: 'pointer' }}>
+                        <span style={{ width: 4, background: rp.color === '#fff' ? BLUE : rp.color, flex: '0 0 4px' }} />
+                        <div style={{ minWidth: 0, padding: '6px 10px 6px 9px' }}>
+                          <div style={{ fontSize: 12.5, fontWeight: 800, color: rp.color === '#fff' ? '#fff' : rp.color, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{me && m.reply.uid === me.uid ? 'Kamu' : rp.nama}</div>
+                          <div style={{ fontSize: 13, fontWeight: 500, color: '#C8C6D2', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', wordBreak: 'break-word' }}>{m.reply.teks}</div>
                         </div>
                       </div>
                     )}
@@ -312,7 +363,7 @@ export default function ChatGlobalPage() {
                     {m.giveaway && <GiveawayCard id={m.giveaway} meUid={me?.uid} onToast={say} onClaimed={(pu, hari) => { setMeData((d: any) => ({ ...(d || {}), premiumUntil: pu })); setClaimFx({ hari, until: pu }); }} />}
                   </button>
                   <span style={{ fontSize: 10, fontWeight: 600, color: MUTED, flex: '0 0 auto', marginBottom: 4 }}>{hhmm(m.waktu)}</span>
-                </div>
+                </SwipeRow>
               );
             })}
           </div>
@@ -320,11 +371,11 @@ export default function ChatGlobalPage() {
           {/* Kolom pesan */}
           <div style={{ background: BG, padding: '2px 10px 6px' }}>
             {replyTo && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: BUBBLE, borderRadius: 12, padding: '6px 10px', marginBottom: 6 }}>
-                <span style={{ width: 3, alignSelf: 'stretch', borderRadius: 2, background: BLUE }} />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 11, fontWeight: 800, color: BLUE }}>Membalas {info(replyTo.uid).nama}</div>
-                  <div style={{ fontSize: 11, color: MUTED, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{replyTo.teks}</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: BUBBLE, borderRadius: 14, overflow: 'hidden', padding: '0 6px 0 0', marginBottom: 6 }}>
+                <span style={{ width: 4, alignSelf: 'stretch', background: BLUE }} />
+                <div style={{ flex: 1, minWidth: 0, padding: '8px 0' }}>
+                  <div style={{ fontSize: 13, fontWeight: 800, color: BLUE }}>{me && replyTo.uid === me.uid ? 'Kamu' : info(replyTo.uid).nama}</div>
+                  <div style={{ fontSize: 13, color: '#C8C6D2', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{replyTo.teks}</div>
                 </div>
                 <button onClick={() => setReplyTo(null)} aria-label="Batal balas" style={{ background: 'none', border: 0, color: '#fff', padding: 4, display: 'flex' }}>
                   <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2.4} strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
@@ -334,6 +385,7 @@ export default function ChatGlobalPage() {
             <div style={{ textAlign: 'right', fontSize: 10, fontWeight: 600, color: MUTED, padding: '0 6px 2px' }}>{count}/{MAX}</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <input
+                ref={inputRef}
                 value={text}
                 onChange={(e) => setText(e.target.value.slice(0, MAX))}
                 onFocus={() => { if (authReady && !me) login(); }}
