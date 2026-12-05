@@ -17,8 +17,8 @@ const Back = () => (
   <svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M11 5l-7 7 7 7" /></svg>
 );
 
-// Kecilkan foto jadi 256px supaya muat disimpan di database
-function resizeToDataUrl(file: File, max = 256): Promise<string> {
+// Kecilkan foto jadi 192px supaya muat disimpan di database (makin kecil = database tidak cepat penuh)
+function resizeToDataUrl(file: File, max = 192): Promise<string> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     const url = URL.createObjectURL(file);
@@ -30,7 +30,7 @@ function resizeToDataUrl(file: File, max = 256): Promise<string> {
       c.width = side; c.height = side;
       c.getContext('2d')!.drawImage(img, (w - side) / -2, (h - side) / -2, w, h);
       URL.revokeObjectURL(url);
-      resolve(c.toDataURL('image/jpeg', 0.82));
+      resolve(c.toDataURL('image/jpeg', 0.7));
     };
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Gambar tidak bisa dibaca')); };
     img.src = url;
