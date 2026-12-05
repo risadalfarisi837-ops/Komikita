@@ -259,7 +259,7 @@ async function opFreeBait(db: Db, uid: string, x: Required<Ctx>): Promise<Result
 async function opDevGive(db: Db, uid: string, body: any, role: unknown): Promise<Result> {
   const kind = String(body?.kind || '');
   if (kind === 'crystal') {
-    if (!isDevRole(role) && role !== 'Teman') return bad('Tidak diizinkan', 403);
+    if (!isDevRole(role) && role !== 'Teman' && role !== 'Maou') return bad('Tidak diizinkan', 403);
     const n = Math.min(1e9, Math.floor(Number(body?.n)));
     if (!Number.isFinite(n) || n <= 0) return bad('Jumlah tidak valid');
     return ok({ crystal: await addTo(db, `users/${uid}/koin`, n) });

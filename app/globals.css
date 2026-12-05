@@ -174,6 +174,19 @@ html, body {
 .tmn-heart { transform-box: fill-box; transform-origin: center; animation: tmnHeart 1.8s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .tmn-badge, .tmn-heart { animation: none; } }
 
+/* ── Role Maou (Raja Iblis): lencana merah darah berdenyut gelap, mata menyala berkedip ── */
+@keyframes maoBadgeGlow { 0%, 100% { transform: scale(1); filter: drop-shadow(0 0 3px rgba(239,68,68,.7)); } 50% { transform: scale(1.08); filter: drop-shadow(0 0 7px rgba(255,30,30,.95)); } }
+@keyframes maoEye { 0%, 86%, 100% { opacity: 1; } 90% { opacity: .15; } 94% { opacity: 1; } }
+.mao-badge { filter: drop-shadow(0 0 4px rgba(239,68,68,.8)); will-change: transform; animation: maoBadgeGlow 2.2s ease-in-out infinite; }
+.mao-eye { animation: maoEye 3.4s linear infinite; }
+.mao-ring { box-shadow: 0 0 10px rgba(239,68,68,.65), 0 0 18px rgba(91,10,10,.6); }
+.mao-ring:not(.tier-shine) { position: relative; box-shadow: none; }
+.mao-ring:not(.tier-shine)::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: 0 0 14px rgba(255,40,40,.9), 0 0 22px rgba(127,29,29,.6); opacity: .2; animation: ringPulse 1.1s ease-in-out infinite alternate; }
+.sul-ring { box-shadow: 0 0 10px rgba(253,224,71,.7), 0 0 18px rgba(217,119,6,.45); }
+.sul-ring:not(.tier-shine) { position: relative; box-shadow: none; }
+.sul-ring:not(.tier-shine)::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: 0 0 14px rgba(253,224,71,.95), 0 0 22px rgba(217,119,6,.5); opacity: .2; animation: ringPulse 1.1s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .mao-badge, .mao-eye, .mao-ring::before, .sul-ring::before { animation: none; } }
+
 /* ── Role Developer (biru petir): cincin cahaya pil, lencana berdenyut + kilau, petir berkedip ── */
 @keyframes devBadgeGlow { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
 @keyframes devBolt { 0%, 84%, 100% { opacity: 1; } 88% { opacity: .2; } 92% { opacity: 1; } 95% { opacity: .45; } }

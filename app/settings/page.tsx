@@ -20,6 +20,7 @@ import DevBadge from '@/components/DevBadge';
 import AdminBadge from '@/components/AdminBadge';
 import StreamerBadge from '@/components/StreamerBadge';
 import TemanBadge from '@/components/TemanBadge';
+import MaouBadge from '@/components/MaouBadge';
 import pkg from '@/package.json';
 import { BG, CARD, LINE, MUTED, HEAD, RED, FONT, UnitCtx, Row, Section, Pill } from './ui';
 
@@ -111,11 +112,12 @@ export default function SettingsPage() {
     return () => { dead = true; if (unsub) unsub(); if (toastTimer.current) clearTimeout(toastTimer.current); };
   }, [readCache]);
 
-  const isPremium = role === 'Komikita Premium';
+  const isPremium = role === 'Komikita Premium' || role === 'Sultan';
   const isDev = role === 'Developer';
   const isAdmin = role === 'Admin';
   const isStreamer = role === 'Streamer';
   const isTeman = role === 'Teman';
+  const isMaou = role === 'Maou';
 
   const goBack = () => {
     if (typeof window !== 'undefined' && window.history.length > 1) router.back();
@@ -293,6 +295,7 @@ export default function SettingsPage() {
                     {isAdmin && <AdminBadge size={p(38)} />}
                     {isStreamer && <StreamerBadge size={p(38)} />}
                     {isTeman && <TemanBadge size={p(38)} />}
+                    {isMaou && <MaouBadge size={p(38)} />}
                     <LevelPill level={user.level} admin={!!user.adminLevel} label="Lvl." fontSize={headFont} iconSize={p(26)} style={{ height: p(38), padding: `0 ${p(14)}px 0 ${p(18)}px`, gap: p(8), lineHeight: 1 }} />
                   </div>
                 )}
@@ -345,9 +348,9 @@ export default function SettingsPage() {
               </Section>
             )}
 
-            {isTeman && !isDev && (
-              <Section title="Teman">
-                <Row title="Panel Teman" chevron onClick={() => router.push('/profile?teman=1')} />
+            {(isTeman || isMaou) && !isDev && (
+              <Section title={isMaou ? 'Maou' : 'Teman'}>
+                <Row title={isMaou ? 'Panel Maou' : 'Panel Teman'} chevron onClick={() => router.push('/profile?teman=1')} />
               </Section>
             )}
 

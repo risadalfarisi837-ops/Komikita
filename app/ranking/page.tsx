@@ -13,6 +13,8 @@ import DevBadge from '@/components/DevBadge';
 import AdminBadge from '@/components/AdminBadge';
 import StreamerBadge from '@/components/StreamerBadge';
 import TemanBadge from '@/components/TemanBadge';
+import MaouBadge from '@/components/MaouBadge';
+import RolePill from '@/components/RolePill';
 import { BORDER_CATALOG } from '@/components/BorderSheet';
 import { TierPill } from '@/components/LevelPill';
 import { ClanMedal, ClanRibbon } from '@/components/clan/ClanBadge';
@@ -108,6 +110,10 @@ async function loadRows(b: BoardId, tab: string, seasonId: number): Promise<BRow
     }
     return Object.entries(sum).map(([uid, s2]) => ({ uid, name: s2.name, photo: s2.photo, value: s2.n, points: s2.n, win: true })).sort((a, b2) => b2.value - a.value).slice(0, 100);
   }
+  if (b === 'premium' && tab === 'all') {
+    // sinkronkan gelar Sultan (Top 1) dulu supaya role-nya sudah terpasang saat papan ini ditampilkan; dibatasi 4 detik
+    try { await Promise.race([fetch('/api/sultan').then((r) => r.text()), new Promise((res) => setTimeout(res, 4000))]); } catch {}
+  }
   if (b === 'premium' && (tab === '30d' || tab === '7d')) {
     // 30D / 7D = hari Premium yang dibeli dalam rentang itu (dihitung di server dari riwayat pembayaran)
     const r = await fetch('/api/ranking/premium?p=' + tab);
@@ -198,15 +204,19 @@ function NameLine({ name, ex, size = '16px', weight = 700, prefix, prefixColor, 
   const admin = ex?.role === 'Admin';
   const streamer = ex?.role === 'Streamer';
   const teman = ex?.role === 'Teman';
+  const maou = ex?.role === 'Maou';
+  const sultan = ex?.role === 'Sultan';
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 5, minWidth: 0, justifyContent: center ? 'center' : 'flex-start', maxWidth: '100%', fontSize: size }}>
       {prefix && <span style={{ fontWeight: weight, whiteSpace: 'nowrap', color: prefixColor }}>{prefix}</span>}
-      <PremiumName premium={verified} dev={dev} admin={admin} streamer={streamer} teman={teman} style={{ fontWeight: weight, letterSpacing: -0.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>{name}</PremiumName>
+      <PremiumName premium={verified} dev={dev} admin={admin} streamer={streamer} teman={teman} maou={maou} sultan={sultan} style={{ fontWeight: weight, letterSpacing: -0.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>{name}</PremiumName>
       {verified && <VerifiedBadge size={14} />}
       {dev && <DevBadge size={15} />}
       {admin && <AdminBadge size={15} />}
       {streamer && <StreamerBadge size={15} />}
       {teman && <TemanBadge size={15} />}
+      {maou && <MaouBadge size={15} />}
+      {sultan && <RolePill role="Sultan" height={16} fontSize={9.5} />}
     </div>
   );
 }

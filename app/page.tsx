@@ -16,6 +16,7 @@ import DevBadge from '@/components/DevBadge';
 import AdminBadge from '@/components/AdminBadge';
 import StreamerBadge from '@/components/StreamerBadge';
 import TemanBadge from '@/components/TemanBadge';
+import MaouBadge from '@/components/MaouBadge';
 import { formatShortId } from '@/lib/utils';
 import { PREMIUM_PLANS } from '@/lib/premiumPlans';
 import { rp } from '@/lib/payment';
@@ -108,7 +109,9 @@ function Header({ onSearch }: { onSearch: () => void }) {
   const isAdmin = role === 'Admin';
   const isStreamer = role === 'Streamer';
   const isTeman = role === 'Teman';
-  const isPremium = role === 'Komikita Premium';
+  const isMaou = role === 'Maou';
+  const isSultan = role === 'Sultan';
+  const isPremium = role === 'Komikita Premium' || isSultan;
   const BOX: React.CSSProperties = { background: '#27272A', border: `${Math.max(1, u(2.5))}px solid rgba(255,255,255,.12)`, borderRadius: u(40) };
 
   return (
@@ -140,13 +143,14 @@ function Header({ onSearch }: { onSearch: () => void }) {
           {ready ? (
             <>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: u(40), fontWeight: 700, letterSpacing: 0, lineHeight: 1.2 }}>
-                <PremiumName premium={isPremium && !isDev} dev={isDev} admin={isAdmin} streamer={isStreamer} teman={isTeman} style={{ wordBreak: 'break-word' }}>{me?.name || 'Komikita'}</PremiumName>
+                <PremiumName premium={isPremium && !isDev} dev={isDev} admin={isAdmin} streamer={isStreamer} teman={isTeman} maou={isMaou} sultan={isSultan} style={{ wordBreak: 'break-word' }}>{me?.name || 'Komikita'}</PremiumName>
                 {me?.sid && <span style={{ fontSize: u(30), fontWeight: 700, letterSpacing: 0, color: MUTED }}>{me.sid}</span>}
                 {isPremium && !isDev && <VerifiedBadge size={17} />}
                 {isDev && <DevBadge size={20} />}
                 {isAdmin && <AdminBadge size={20} />}
                 {isStreamer && <StreamerBadge size={20} />}
                 {isTeman && <TemanBadge size={20} />}
+                {isMaou && <MaouBadge size={20} />}
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
                 <ClanTag uid={me?.uid} height={u(46)} />
@@ -163,7 +167,13 @@ function Header({ onSearch }: { onSearch: () => void }) {
                 {isTeman && (
                   <span className="tier-shine" style={{ background: 'linear-gradient(90deg,#059669,#14b8a6,#65a30d)', border: '1.5px solid #99f6e4', color: '#fff', padding: '2px 10px', borderRadius: 99, fontSize: 11.5, fontWeight: 800 }}>TEMAN</span>
                 )}
-                {isPremium && !isDev && (
+                {isMaou && (
+                  <span className="tier-shine mao-ring" style={{ background: 'linear-gradient(90deg,#0a0a0f,#7f1d1d,#dc2626,#3b0764)', border: '1.5px solid #ef4444', color: '#fff', padding: '2px 10px', borderRadius: 99, fontSize: 11.5, fontWeight: 800, letterSpacing: 0.6 }}>MAOU</span>
+                )}
+                {isSultan && (
+                  <span className="tier-shine sul-ring" style={{ background: 'linear-gradient(90deg,#92400e,#d97706,#f5c84b,#b45309)', border: '1.5px solid #fde68a', color: '#fff', padding: '2px 10px', borderRadius: 99, fontSize: 11.5, fontWeight: 800, letterSpacing: 0.6 }}>SULTAN</span>
+                )}
+                {isPremium && !isSultan && !isDev && (
                   <span style={{ background: '#F2C14E', color: '#2E2615', padding: '3px 10px', borderRadius: 99, fontSize: 11.5, fontWeight: 800 }}>PREMIUM</span>
                 )}
               </div>
@@ -232,6 +242,7 @@ const BOARD_TTL = 60 * 1000; // pendek: perubahan dari panel Dev (premium/XP) ce
 async function loadBoards(): Promise<Record<string, Record<string, BoardRow[]>>> {
   const { db } = await getFirebase();
   const now = Date.now();
+  try { fetch('/api/sultan').catch(() => {}); } catch {} // sinkron gelar Sultan (Top 1 Premium), dibatasi 5 menit di server
   const out: Record<string, Record<string, BoardRow[]>> = {};
   const season = db.ref(`leaderboard/s${currentSeason().id}`);
   // akun Developer tidak ikut papan peringkat

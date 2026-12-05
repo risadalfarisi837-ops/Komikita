@@ -10,6 +10,7 @@ import DevBadge from '@/components/DevBadge';
 import AdminBadge from '@/components/AdminBadge';
 import StreamerBadge from '@/components/StreamerBadge';
 import TemanBadge from '@/components/TemanBadge';
+import MaouBadge from '@/components/MaouBadge';
 import PremiumName from '@/components/PremiumName';
 import { isPremiumRole, isStaffRole } from '@/lib/premium';
 import VerifiedBadge from '@/components/VerifiedBadge';
@@ -140,7 +141,7 @@ function KomentarContent() {
   };
 
   const Row = ({ c, small }: { c: C; small?: boolean }) => {
-    const gold = c.role === 'Developer' || c.role === 'Wibu Premium' || c.role === 'Komikita Premium';
+    const gold = c.role === 'Developer' || c.role === 'Wibu Premium' || c.role === 'Komikita Premium' || c.role === 'Sultan';
     const hasWp = !!(c.activeWallpaper && WALLPAPER_CATALOG[c.activeWallpaper]);
     return (
       <WallpaperBg
@@ -152,12 +153,13 @@ function KomentarContent() {
         <a href={`/user?uid=${c.uid}`} aria-label="Lihat profil" style={{ display: 'inline-flex', flex: '0 0 auto', alignSelf: 'flex-start' }}><Avatar src={c.foto} size={small ? 32 : 42} gold={gold} /></a>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', paddingRight: 28 }}>
-            <a href={`/user?uid=${c.uid}`} style={{ color: 'inherit', textDecoration: 'none' }}><PremiumName premium={isPremiumRole(c.role)} dev={c.role === 'Developer'} admin={c.role === 'Admin'} streamer={c.role === 'Streamer'} teman={c.role === 'Teman'} style={{ fontSize: small ? 16 : 18, fontWeight: 800, letterSpacing: -0.5, wordBreak: 'break-word' }}>{c.nama}</PremiumName></a>
-            {(c.role === 'Komikita Premium' || c.role === 'Wibu Premium') && <VerifiedBadge size={small ? 17 : 20} />}
+            <a href={`/user?uid=${c.uid}`} style={{ color: 'inherit', textDecoration: 'none' }}><PremiumName premium={isPremiumRole(c.role)} dev={c.role === 'Developer'} admin={c.role === 'Admin'} streamer={c.role === 'Streamer'} teman={c.role === 'Teman'} maou={c.role === 'Maou'} sultan={c.role === 'Sultan'} style={{ fontSize: small ? 16 : 18, fontWeight: 800, letterSpacing: -0.5, wordBreak: 'break-word' }}>{c.nama}</PremiumName></a>
+            {(c.role === 'Komikita Premium' || c.role === 'Wibu Premium' || c.role === 'Sultan') && <VerifiedBadge size={small ? 17 : 20} />}
             {c.role === 'Developer' && <DevBadge size={small ? 18 : 22} />}
             {c.role === 'Admin' && <AdminBadge size={small ? 18 : 22} />}
             {c.role === 'Streamer' && <StreamerBadge size={small ? 18 : 22} />}
             {c.role === 'Teman' && <TemanBadge size={small ? 18 : 22} />}
+            {c.role === 'Maou' && <MaouBadge size={small ? 18 : 22} />}
             <span style={{ fontSize: 15, fontWeight: 800, color: MUTED, letterSpacing: -0.3 }}>· {fmtDate(c.waktu)}</span>
           </div>
           <ClanTag uid={c.uid} height={small ? 24 : 28} style={{ display: 'flex', marginTop: 4 }} />

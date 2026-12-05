@@ -20,6 +20,7 @@ import DevBadge from '@/components/DevBadge';
 import AdminBadge from '@/components/AdminBadge';
 import StreamerBadge from '@/components/StreamerBadge';
 import TemanBadge from '@/components/TemanBadge';
+import MaouBadge from '@/components/MaouBadge';
 import PremiumName from '@/components/PremiumName';
 import RolePill from '@/components/RolePill';
 import ClanTag from '@/components/clan/ClanTag';
@@ -191,6 +192,8 @@ function UserContent() {
   const admin = prof.role === 'Admin';
   const streamer = prof.role === 'Streamer';
   const teman = prof.role === 'Teman';
+  const maou = prof.role === 'Maou';
+  const sultan = prof.role === 'Sultan';
   const joined = Number(prof.joinedAt) || 0;
   const months = joined ? Math.max(0, Math.floor((Date.now() - joined) / (30.44 * 86400000))) : null;
   const expTotal = Number.isFinite(Number(prof.exp)) && prof.exp != null ? Number(prof.exp) : (level - 1) * 200;
@@ -253,19 +256,20 @@ function UserContent() {
           {/* Nama + ID */}
           <div style={{ textAlign: 'center', padding: '14px 16px 0' }}>
             <div style={{ display: 'inline-flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
-              <PremiumName premium={verified} dev={dev} admin={admin} streamer={streamer} teman={teman} style={{ fontSize: 22, fontWeight: 800, letterSpacing: -0.5, wordBreak: 'break-word', textShadow: '0 2px 6px rgba(0,0,0,.45)' }}>{name}</PremiumName>
+              <PremiumName premium={verified} dev={dev} admin={admin} streamer={streamer} teman={teman} maou={maou} sultan={sultan} style={{ fontSize: 22, fontWeight: 800, letterSpacing: -0.5, wordBreak: 'break-word', textShadow: '0 2px 6px rgba(0,0,0,.45)' }}>{name}</PremiumName>
               <span style={{ fontSize: 15.5, fontWeight: 600, color: '#CFC8BE', textShadow: '0 1px 4px rgba(0,0,0,.5)' }}>{shortUid}</span>
               {verified && <span style={{ alignSelf: 'center' }}><VerifiedBadge size={20} /></span>}
               {dev && <span style={{ alignSelf: 'center' }}><DevBadge size={24} /></span>}
               {admin && <span style={{ alignSelf: 'center' }}><AdminBadge size={24} /></span>}
               {streamer && <span style={{ alignSelf: 'center' }}><StreamerBadge size={24} /></span>}
               {teman && <span style={{ alignSelf: 'center' }}><TemanBadge size={24} /></span>}
+              {maou && <span style={{ alignSelf: 'center' }}><MaouBadge size={24} /></span>}
             </div>
             <div style={{ marginTop: 14, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <ClanTag uid={uid} height={34} />
               <LevelPill level={level} admin={!!prof.adminLevel} label="Lvl." fontSize="15px" iconSize={17} style={{ height: 29, padding: '0 14px 0 9px' }} />
-              {(dev || admin || streamer || teman) && <RolePill role={dev ? 'Developer' : admin ? 'Admin' : streamer ? 'Streamer' : 'Teman'} height={29} fontSize={14} />}
-              {!dev && !admin && !streamer && !teman && prof.role && prof.role !== 'Member' && (
+              {(dev || admin || streamer || teman || maou || sultan) && <RolePill role={dev ? 'Developer' : admin ? 'Admin' : streamer ? 'Streamer' : maou ? 'Maou' : sultan ? 'Sultan' : 'Teman'} height={29} fontSize={14} />}
+              {!dev && !admin && !streamer && !teman && !maou && !sultan && prof.role && prof.role !== 'Member' && (
                 <span style={{ display: 'inline-flex', alignItems: 'center', height: 29, padding: '0 13px', borderRadius: 99, background: 'rgba(255,255,255,.14)', color: '#fff', fontSize: 13, fontWeight: 800 }}>{prof.role}</span>
               )}
             </div>

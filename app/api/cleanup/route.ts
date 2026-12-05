@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import { currentSeason } from '@/lib/season';
+import { syncSultan } from '@/lib/sultan';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -74,5 +75,9 @@ export async function GET(req: Request) {
     }
   } catch (e: any) { out.errors.push(`leaderboard: ${e?.message || e}`); }
 
-  return NextResponse.json({ success: true, ...out });
+  // 3) Gelar Sultan (Top 1 papan Premium) disinkronkan juga tiap hari
+  let sultan: unknown = null;
+  try { sultan = await syncSultan(db, true); } catch (e: any) { out.errors.push(`sultan: ${e?.message || e}`); }
+
+  return NextResponse.json({ success: true, ...out, sultan });
 }

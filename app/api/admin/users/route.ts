@@ -4,8 +4,8 @@ import { UID_RE, guard, json, logAction } from '@/lib/adminApi';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const ROLES = ['Member', 'Komikita Premium', 'Wibu Premium', 'Streamer', 'Teman', 'Admin', 'Developer'];
-const PREMIUM_ROLES = ['Komikita Premium', 'Wibu Premium'];
+const ROLES = ['Member', 'Komikita Premium', 'Wibu Premium', 'Streamer', 'Teman', 'Maou', 'Admin', 'Developer'];
+const PREMIUM_ROLES = ['Komikita Premium', 'Wibu Premium', 'Sultan'];
 const DAY = 86400_000;
 
 const pick = (uid: string, v: any) => ({

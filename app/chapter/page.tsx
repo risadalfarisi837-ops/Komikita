@@ -9,6 +9,7 @@ import DevBadge from '@/components/DevBadge';
 import AdminBadge from '@/components/AdminBadge';
 import StreamerBadge from '@/components/StreamerBadge';
 import TemanBadge from '@/components/TemanBadge';
+import MaouBadge from '@/components/MaouBadge';
 import PremiumName from '@/components/PremiumName';
 import VerifiedBadge from '@/components/VerifiedBadge';
 import ClanTag from '@/components/clan/ClanTag';
@@ -268,6 +269,7 @@ function RoleBadge({ role }: { role: string; level?: number }) {
   if (role === 'Admin') return <AdminBadge size={16} />;
   if (role === 'Streamer') return <StreamerBadge size={16} />;
   if (role === 'Teman') return <TemanBadge size={16} />;
+  if (role === 'Maou') return <MaouBadge size={16} />;
   return isPremiumRole(role) ? <VerifiedBadge size={15} /> : null;
 }
 
@@ -288,7 +290,7 @@ function CommentItem({ c, currentUid, onDelete, canMod }: { c: CommentData; curr
             <div className="flex-1 min-w-0">
                 {/* Name + time */}
                 <div className="flex items-center gap-2 mb-1 flex-wrap">
-                    <PremiumName premium={isPremiumRole(c.role)} dev={c.role === 'Developer'} admin={c.role === 'Admin'} streamer={c.role === 'Streamer'} teman={c.role === 'Teman'} className="text-[13px] font-bold text-white truncate max-w-[130px]">{c.nama}</PremiumName>
+                    <PremiumName premium={isPremiumRole(c.role)} dev={c.role === 'Developer'} admin={c.role === 'Admin'} streamer={c.role === 'Streamer'} teman={c.role === 'Teman'} maou={c.role === 'Maou'} sultan={c.role === 'Sultan'} className="text-[13px] font-bold text-white truncate max-w-[130px]">{c.nama}</PremiumName>
                     <RoleBadge role={c.role} />
                     <span className="text-[11px] text-gray-500">• {timeAgo(c.waktu)}</span>
                     {(isMine || canMod) && <span className="text-[10px] text-gray-400 font-bold ml-auto opacity-60">{isMine ? 'Tahan hapus' : 'Tahan hapus · admin'}</span>}

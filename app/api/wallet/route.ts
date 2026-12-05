@@ -76,9 +76,9 @@ export async function POST(req: Request) {
     }
 
     if (op === 'give') {
-      // Dev Tools: Developer/Admin dan Teman boleh menambah Gems ke akun sendiri
+      // Dev Tools: Developer/Admin, Teman, dan Maou boleh menambah Gems ke akun sendiri
       const role = (await db.ref(`users/${uid}/role`).get()).val();
-      if (!isDevRole(role) && role !== 'Teman') return json({ error: 'Tidak diizinkan' }, 403);
+      if (!isDevRole(role) && role !== 'Teman' && role !== 'Maou') return json({ error: 'Tidak diizinkan' }, 403);
       const n = Math.min(1e9, Math.floor(Number(body?.n)));
       if (!Number.isFinite(n) || n <= 0) return json({ error: 'Jumlah tidak valid' }, 400);
       const gems = await addTo(gemsPath, n);

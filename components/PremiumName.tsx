@@ -2,7 +2,7 @@
 
 import type { CSSProperties, ReactNode } from 'react';
 
-// Nama berefek: Premium = emas berkilau, Developer = biru petir (putih es, cyan, indigo) yang mengalir dan berdenyut, Admin = merah menyala yang berkilau, Streamer = ungu-magenta yang mengalir dan berdenyut, Teman = hijau-mint ke teal yang mengalir.
+// Nama berefek: Premium = emas berkilau, Developer = biru petir (putih es, cyan, indigo) yang mengalir dan berdenyut, Admin = merah menyala yang berkilau, Streamer = ungu-magenta yang mengalir dan berdenyut, Teman = hijau-mint ke teal yang mengalir, Maou = merah darah-ungu gelap berdenyut, Sultan = emas pekat berkilau.
 // Pengguna biasa tampil seperti teks normal.
 function ensureCss() {
   if (typeof document === 'undefined' || document.getElementById('pn-css')) return;
@@ -14,12 +14,15 @@ function ensureCss() {
     '@keyframes pnRedShine{0%{background-position:0% 50%}100%{background-position:200% 50%}}' +
     '@keyframes pnStreamShine{0%{background-position:0% 50%}100%{background-position:250% 50%}}' +
     '@keyframes pnTemanShine{0%{background-position:0% 50%}100%{background-position:250% 50%}}' +
+    '@keyframes pnMaouShine{0%{background-position:0% 50%}100%{background-position:250% 50%}}' +
+    '@keyframes pnMaouGlow{0%,100%{filter:drop-shadow(0 0 2px rgba(220,38,38,.55))}50%{filter:drop-shadow(0 0 6px rgba(255,30,30,.95))}}' +
+    '@keyframes pnSultanShine{0%{background-position:0% 50%}100%{background-position:220% 50%}}' +
     '@media (prefers-reduced-motion:reduce){.pn-fx{animation:none!important}}';
   document.head.appendChild(s);
 }
 
-export default function PremiumName({ premium, dev, admin, streamer, teman, children, style, className }: { premium?: boolean; dev?: boolean; admin?: boolean; streamer?: boolean; teman?: boolean; children?: ReactNode; style?: CSSProperties; className?: string }) {
-  if (!premium && !dev && !admin && !streamer && !teman) return <span className={className} style={style}>{children}</span>;
+export default function PremiumName({ premium, dev, admin, streamer, teman, maou, sultan, children, style, className }: { premium?: boolean; dev?: boolean; admin?: boolean; streamer?: boolean; teman?: boolean; maou?: boolean; sultan?: boolean; children?: ReactNode; style?: CSSProperties; className?: string }) {
+  if (!premium && !dev && !admin && !streamer && !teman && !maou && !sultan) return <span className={className} style={style}>{children}</span>;
   ensureCss();
   const base: CSSProperties = {
     ...style,
@@ -28,7 +31,23 @@ export default function PremiumName({ premium, dev, admin, streamer, teman, chil
     WebkitTextFillColor: 'transparent',
     color: 'transparent',
   };
-  const fx: CSSProperties = admin
+  const fx: CSSProperties = maou
+    ? {
+        ...base,
+        // Maou: hitam-merah darah-ungu gelap yang mengalir, dengan cahaya merah berdenyut
+        backgroundImage: 'linear-gradient(90deg,#ff1a1a,#8b0000,#ff4d4d,#5b0a8a,#b00020,#ff1a1a)',
+        backgroundSize: '250% 100%',
+        animation: 'pnMaouShine 2.6s linear infinite, pnMaouGlow 1.8s ease-in-out infinite',
+      }
+    : sultan
+    ? {
+        ...base,
+        // Sultan: emas pekat ke putih-emas, kilau lebih cepat dari Premium biasa
+        backgroundImage: 'linear-gradient(90deg,#b45309,#fde047,#fffbeb,#f59e0b,#92400e,#fde047,#b45309)',
+        backgroundSize: '260% 100%',
+        animation: 'pnSultanShine 2.2s linear infinite',
+      }
+    : admin
     ? {
         ...base,
         backgroundImage: 'linear-gradient(90deg,#e5383b,#ff8a8a,#ffe1e1,#ff6b6b,#b91c1c,#e5383b)',

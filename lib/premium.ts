@@ -23,7 +23,11 @@ export function isPremiumCached(): boolean {
 export const premiumMult = () => (isPremiumCached() ? PREMIUM_POINT_MULT : 1);
 
 // Role premium yang tampil sebagai centang biru
-export const isPremiumRole = (role?: string) => role === 'Komikita Premium' || role === 'Wibu Premium';
+// Sultan = gelar otomatis untuk Top 1 papan Premium (dipasang server lewat /api/sultan), tetap dihitung Premium
+export const isPremiumRole = (role?: string) => role === 'Komikita Premium' || role === 'Wibu Premium' || role === 'Sultan';
+
+// Role yang boleh memakai Panel (tambah Crystal/Gems ke akun sendiri): Teman & Maou
+export const isPanelRole = (role?: string) => role === 'Teman' || role === 'Maou';
 
 // Staff: Developer (akses penuh) & Admin (moderasi komentar saja, tanpa akses level/premium/crystal)
 export const isStaffRole = (role?: string) => role === 'Developer' || role === 'Admin';

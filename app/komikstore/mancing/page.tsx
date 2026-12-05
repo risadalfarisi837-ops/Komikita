@@ -121,7 +121,7 @@ export default function MancingPage() {
           setGems(typeof v.gems === 'number' ? v.gems : 0);
           const dv = v.role === 'Developer' || v.role === 'Admin'; // Dev Tools mancing: Developer + Admin
           setIsDev(dv); isDevRef.current = dv;
-          const tm = v.role === 'Teman'; // Teman: cuma boleh tambah Crystal & Gems ke akun sendiri
+          const tm = v.role === 'Teman' || v.role === 'Maou'; // Teman & Maou: cuma boleh tambah Crystal & Gems ke akun sendiri
           setIsTeman(tm); isTemanRef.current = tm;
           setNameRole(nameRoleOf(v.role, v.premiumUntil));
           const fx = typeof v.fishing?.xp === 'number' ? v.fishing.xp : 0;
