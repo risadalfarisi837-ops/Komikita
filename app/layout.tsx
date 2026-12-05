@@ -16,6 +16,7 @@ import PerfInit from '@/components/PerfInit';
 import ScrollPause from '@/components/ScrollPause';
 import { LevelSheetHost } from '@/components/LevelPill';
 import { DialogHost } from '@/components/Dialog';
+import ExpPop from '@/components/ExpPop';
 import { SITE_URL } from '@/lib/site';
 
 
@@ -63,6 +64,7 @@ export default function RootLayout({children}: {children: React.ReactNode}) {
           </main>
 
           <BottomNav />
+          <ExpPop />
           <MusikPlayer />
           <RegisterSW />
           <PushSync />

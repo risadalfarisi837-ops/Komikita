@@ -57,6 +57,7 @@ export default function CheckInCard() {
     setBusy(true);
     try {
       const res = await econCall({ op: 'checkin' });
+      if (res.status === 'ok' && res.got?.exp > 0) window.dispatchEvent(new CustomEvent('kc-exp', { detail: { amount: res.got.exp } }));
       if (res.status === 'ok') say(label(REWARD[Number.isInteger(res.idx) ? res.idx : today]));
       else if (res.status === 'sudah') say('Sudah cek-in hari ini');
       else say('Gagal: coba lagi');

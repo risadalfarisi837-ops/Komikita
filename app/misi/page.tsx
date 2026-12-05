@@ -70,6 +70,7 @@ export default function MisiPage() {
       if (r.status === 'sudah') { store.markClaimed(m); say('Sudah diklaim'); return; }
       if (r.status !== 'ok') throw new Error('coba lagi');
       store.markClaimed(m);
+      if (r.got?.exp > 0) window.dispatchEvent(new CustomEvent('kc-exp', { detail: { amount: r.got.exp } }));
       say([m.crystal ? '+' + m.crystal + ' Crystal' : '', m.token ? '+' + m.token + ' Token' : '', m.exp ? '+' + m.exp + ' EXP' : ''].filter(Boolean).join(' & '));
     } catch (e: any) {
       say('Gagal klaim: ' + (e?.message || 'coba lagi'));

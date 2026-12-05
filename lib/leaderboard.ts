@@ -171,4 +171,6 @@ export function addReadExp(chapterUrl: string): void {
   if (t - (lastReadExp.get(chapterUrl) || 0) < 30000) return;
   lastReadExp.set(chapterUrl, t);
   void addProfileExp(EXP_PER_CHAPTER);
+  // Animasi "+EXP" di layar (lihat components/ExpPop.tsx)
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('kc-exp', { detail: { amount: EXP_PER_CHAPTER } }));
 }
