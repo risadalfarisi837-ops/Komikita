@@ -13,21 +13,21 @@ const T = (key: string, name: string, min: number, max: number, nameColor: strin
   ({ key, name, min, max, nameColor, text, pill, border, circle, ring });
 
 export const TIERS: LevelTier[] = [
-  T('stone', 'Stone', 0, 49, '#d4d6dc', '#e6e7eb', 'linear-gradient(135deg,#3a3c43,#4a4d56)', 'none', '#1d1e22', '#5a5d68'),
-  T('bronze', 'Bronze', 50, 149, '#f0b48a', '#ffd9b8', 'linear-gradient(135deg,#5c301b,#8a4a2b)', 'none', '#3a2218', '#8a4a2b'),
-  T('silver', 'Silver', 150, 499, '#eef1f5', '#f4f6fa', 'linear-gradient(135deg,#465062,#6b7a8f)', 'none', '#2a3039', '#8895a8'),
-  T('gold', 'Gold', 500, 2499, '#f6d869', '#ffe9a0', 'linear-gradient(135deg,#6e500e,#a8801a)', 'none', '#4f3b0a', '#b8902a'),
-  T('emerald', 'Emerald', 2500, 4999, '#62d49c', '#b8f5d0', 'linear-gradient(135deg,#0f4426,#1c6b3d)', 'none', '#0f2c1b', '#22804a'),
-  T('diamond', 'Diamond', 5000, 9999, '#7fc4e6', '#cfeaff', 'linear-gradient(135deg,#0f3a63,#1b5f93)', 'none', '#0f2538', '#2b6e9e'),
-  T('master', 'Master', 10000, 19999, '#b8cf68', '#e4f08a', 'linear-gradient(135deg,#343d0a,#566411)', 'none', '#202607', '#6b7a1a'),
-  T('mythic', 'Mythic', 20000, 49999, '#c9b6f2', '#e6dcff', 'linear-gradient(135deg,#34166a,#5b2aa3)', 'none', '#2b1459', '#6a3cc0'),
-  T('ascendant', 'Ascendant', 50000, 99999, '#f0a2ac', '#ffd0d6', 'linear-gradient(135deg,#5c1020,#9b1c33)', 'none', '#3d0f1a', '#b02040'),
-  T('celestial', 'Celestial', 100000, 199999, '#e8c46a', '#fff4d0', 'linear-gradient(100deg,#2e5aa8,#c58a1a 55%,#2e5aa8)', '1px solid rgba(255,225,150,.45)', '#4a3a10', '#c99a2e'),
-  T('eternal', 'Eternal', 200000, 999999, '#e8d08a', '#f5e3a8', 'linear-gradient(135deg,#1b1d33,#2b2f55)', '1.5px solid #e8c46a', '#1b1f3a', '#e8c46a'),
-  T('divine', 'Divine', 1000000, 2499999, '#5fe0e0', '#e6ffff', 'linear-gradient(135deg,#0d6b78,#1aa6b3)', '1.5px solid rgba(180,250,255,.7)', '#0e3a42', '#2bb5c2'),
-  T('transcendent', 'Transcendent', 2500000, 4999999, '#f27ac0', '#fff0fb', 'linear-gradient(135deg,#b3239a,#7b2bd1)', '1.5px solid rgba(230,170,255,.8)', '#4a1240', '#d23fae'),
-  T('cosmic', 'Cosmic', 5000000, 9999999, '#d9d2ff', '#ffffff', 'linear-gradient(135deg,#3a2a9a,#5a46d6)', '1.5px solid rgba(160,150,255,.8)', '#1b1740', '#6a5cff'),
-  T('infinity', 'Infinity', 10000000, Infinity, '#e8c46a', '#f2dc9a', 'linear-gradient(135deg,#17171c,#26262d)', '1.5px solid #c9a24a', '#1c1b14', '#c9a24a'),
+  T('stone', 'Stone', 0, 4, '#d4d6dc', '#e6e7eb', 'linear-gradient(135deg,#3a3c43,#4a4d56)', 'none', '#1d1e22', '#5a5d68'),
+  T('bronze', 'Bronze', 5, 14, '#f0b48a', '#ffd9b8', 'linear-gradient(135deg,#5c301b,#8a4a2b)', 'none', '#3a2218', '#8a4a2b'),
+  T('silver', 'Silver', 15, 39, '#eef1f5', '#f4f6fa', 'linear-gradient(135deg,#465062,#6b7a8f)', 'none', '#2a3039', '#8895a8'),
+  T('gold', 'Gold', 40, 99, '#f6d869', '#ffe9a0', 'linear-gradient(135deg,#6e500e,#a8801a)', 'none', '#4f3b0a', '#b8902a'),
+  T('emerald', 'Emerald', 100, 199, '#62d49c', '#b8f5d0', 'linear-gradient(135deg,#0f4426,#1c6b3d)', 'none', '#0f2c1b', '#22804a'),
+  T('diamond', 'Diamond', 200, 399, '#7fc4e6', '#cfeaff', 'linear-gradient(135deg,#0f3a63,#1b5f93)', 'none', '#0f2538', '#2b6e9e'),
+  T('master', 'Master', 400, 699, '#b8cf68', '#e4f08a', 'linear-gradient(135deg,#343d0a,#566411)', 'none', '#202607', '#6b7a1a'),
+  T('mythic', 'Mythic', 700, 1499, '#c9b6f2', '#e6dcff', 'linear-gradient(135deg,#34166a,#5b2aa3)', 'none', '#2b1459', '#6a3cc0'),
+  T('ascendant', 'Ascendant', 1500, 2999, '#f0a2ac', '#ffd0d6', 'linear-gradient(135deg,#5c1020,#9b1c33)', 'none', '#3d0f1a', '#b02040'),
+  T('celestial', 'Celestial', 3000, 5999, '#e8c46a', '#fff4d0', 'linear-gradient(100deg,#2e5aa8,#c58a1a 55%,#2e5aa8)', '1px solid rgba(255,225,150,.45)', '#4a3a10', '#c99a2e'),
+  T('eternal', 'Eternal', 6000, 14999, '#e8d08a', '#f5e3a8', 'linear-gradient(135deg,#1b1d33,#2b2f55)', '1.5px solid #e8c46a', '#1b1f3a', '#e8c46a'),
+  T('divine', 'Divine', 15000, 39999, '#5fe0e0', '#e6ffff', 'linear-gradient(135deg,#0d6b78,#1aa6b3)', '1.5px solid rgba(180,250,255,.7)', '#0e3a42', '#2bb5c2'),
+  T('transcendent', 'Transcendent', 40000, 99999, '#f27ac0', '#fff0fb', 'linear-gradient(135deg,#b3239a,#7b2bd1)', '1.5px solid rgba(230,170,255,.8)', '#4a1240', '#d23fae'),
+  T('cosmic', 'Cosmic', 100000, 249999, '#d9d2ff', '#ffffff', 'linear-gradient(135deg,#3a2a9a,#5a46d6)', '1.5px solid rgba(160,150,255,.8)', '#1b1740', '#6a5cff'),
+  T('infinity', 'Infinity', 250000, Infinity, '#e8c46a', '#f2dc9a', 'linear-gradient(135deg,#17171c,#26262d)', '1.5px solid #c9a24a', '#1c1b14', '#c9a24a'),
 ];
 
 // Khusus akun admin — tidak ikut hitungan level

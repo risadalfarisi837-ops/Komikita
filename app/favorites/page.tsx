@@ -16,7 +16,7 @@ const TRACKS = [
     key: 'noble',
     line1: 'Noble', line2: 'Rank',
     color: '#f1c40f', bg: 'rgba(241,196,15,0.15)', border: 'rgba(241,196,15,0.45)',
-    minLvl: 0, maxLvl: 499,
+    minLvl: 0, maxLvl: 39,
     titles: ['Squire','Knight','Baron','Viscount','Count','Earl','Marquess','Duke','Archduke','Grand Duke'],
     titleIcon: '',
   },
@@ -24,35 +24,35 @@ const TRACKS = [
     key: 'murim',
     line1: 'Murim', line2: 'Path',
     color: '#a855f7', bg: 'rgba(168,85,247,0.15)', border: 'rgba(168,85,247,0.45)',
-    minLvl: 500, maxLvl: 9999,
+    minLvl: 40, maxLvl: 399,
     titles: ['Disciple','Practitioner','Fighter','Warrior','Expert','Master','Elder','Saint','Sage','Martial Saint'],
     titleIcon: '',
   },
 ];
 
 const RANK_TIERS = [
-  { name: 'Mortal',      minLvl: 0,     maxLvl: 49,      color: '#9ca3af' },
-  { name: 'Disciple',    minLvl: 50,    maxLvl: 149,     color: '#cd7f32' },
-  { name: 'Warrior',     minLvl: 150,   maxLvl: 499,     color: '#bdc3c7' },
-  { name: 'Cultivator',  minLvl: 500,   maxLvl: 2499,    color: '#f1c40f' },
-  { name: 'Sword Master',minLvl: 2500,  maxLvl: 4999,    color: '#2ecc71' },
-  { name: 'Grand Elder', minLvl: 5000,  maxLvl: 9999,    color: '#3498db' },
-  { name: 'Sect Leader', minLvl: 10000, maxLvl: 19999,   color: '#9b59b6' },
-  { name: 'Immortal',    minLvl: 20000, maxLvl: Infinity, color: '#ef4444' },
+  { name: 'Mortal',      minLvl: 0,     maxLvl: 4,      color: '#9ca3af' },
+  { name: 'Disciple',    minLvl: 5,    maxLvl: 14,     color: '#cd7f32' },
+  { name: 'Warrior',     minLvl: 15,   maxLvl: 39,     color: '#bdc3c7' },
+  { name: 'Cultivator',  minLvl: 40,   maxLvl: 99,    color: '#f1c40f' },
+  { name: 'Sword Master',minLvl: 100,  maxLvl: 199,    color: '#2ecc71' },
+  { name: 'Grand Elder', minLvl: 200,  maxLvl: 399,    color: '#3498db' },
+  { name: 'Sect Leader', minLvl: 400, maxLvl: 699,   color: '#9b59b6' },
+  { name: 'Immortal',    minLvl: 700, maxLvl: Infinity, color: '#ef4444' },
 ];
 function getRankTier(level: number) {
   return RANK_TIERS.find(r => level >= r.minLvl && level <= r.maxLvl) || RANK_TIERS[0];
 }
 function getUserTrack(level: number) {
-  if (level >= 500)   return TRACKS[2];
+  if (level >= 40)   return TRACKS[2];
   return TRACKS[1];
 }
 function getUserTitle(level: number, equippedTitle?: string): string {
   if (equippedTitle) return equippedTitle;
   const track = getUserTrack(level);
   if (!track.titles.length) return '';
-  const maxLvl = track.maxLvl ?? 29999;
-  const max    = maxLvl === Infinity ? 29999 : maxLvl;
+  const maxLvl = track.maxLvl ?? 1499;
+  const max    = maxLvl === Infinity ? 1499 : maxLvl;
   const min    = track.minLvl;
   const ratio  = Math.min((level - min) / Math.max(max - min, 1), 0.999);
   const idx    = Math.floor(ratio * track.titles.length);

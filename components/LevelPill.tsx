@@ -82,7 +82,7 @@ function Sheet({ level, onClose }: { level: number; onClose: () => void }) {
         </div>
 
         <div style={{ fontSize: 21, fontWeight: 800, letterSpacing: -0.5, marginTop: 26 }}>Semua Tier Level</div>
-        <div style={{ fontSize: 13.5, fontWeight: 500, color: '#9A9AA5', marginTop: 3 }}>Naik level dengan menonton anime</div>
+        <div style={{ fontSize: 13.5, fontWeight: 500, color: '#9A9AA5', marginTop: 3 }}>Naik level dengan membaca komik</div>
 
         <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 4 }}>
           {rows.map((r) => {
