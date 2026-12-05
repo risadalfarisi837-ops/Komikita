@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 
-const BG = '#1B1A20', CARD = '#26252C', MUTED = '#A9A7B8', RED = '#E5252A', BLUE = '#2F6BFF', GOLD = '#F5C242';
+// Ukuran UI disamakan dengan layar Jadwal Tayang (screenshot 1080px ≈ 393dp, 1dp = 2.75px).
+const BG = '#1B1A20', CARD = '#26252C', CHIP = '#34333D', MUTED = '#A9A7B8', GOLD = '#F5C242';
 
 type Item = { title: string; link: string; thumb: string; chapter?: string; time?: string; type?: string; score?: string; status?: string };
 type Tab = 'semua' | 'manhwa' | 'manga' | 'manhua';
@@ -13,15 +14,20 @@ const TABS: { k: Tab; label: string; path: string }[] = [
   { k: 'manga', label: 'Manga', path: '/type/manga/?orderby=update' },
   { k: 'manhua', label: 'Manhua', path: '/type/manhua/?orderby=update' },
 ];
-const TYPE_COLOR: Record<string, string> = { manhwa: '#2FA36B', manga: BLUE, manhua: '#B5651D' };
+const TYPE_COLOR: Record<string, string> = { manhwa: '#3DBE84', manga: '#5B8CFF', manhua: '#E08A3C' };
 const MONTHS: Record<string, number> = { jan: 0, feb: 1, mar: 2, apr: 3, mei: 4, may: 4, jun: 5, jul: 6, agu: 7, agt: 7, aug: 7, sep: 8, okt: 9, oct: 9, nov: 10, des: 11, dec: 11 };
+const DAY_SHORT = ['SEN', 'SEL', 'RAB', 'KAM', 'JUM', 'SAB', 'MIN'];
+const DAY_LONG = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+const MON_LONG = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+const MON_S = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const MAX_AUTO_PAGES = 5;
 
 // Teks waktu ("5 menit lalu", "Today", "8 Okt 2026") -> umur dalam menit (Infinity kalau tidak terbaca)
 function ageMin(t?: string): number {
   const s = (t || '').trim();
   if (!s) return Infinity;
-  if (/^(today|hari ini)$/i.test(s)) return 12 * 60;
-  if (/^(yesterday|kemarin)$/i.test(s)) return 36 * 60;
+  if (/^(today|hari ini)$/i.test(s)) return 6 * 60;
+  if (/^(yesterday|kemarin)$/i.test(s)) return 30 * 60;
   const rel = s.match(/^(\d+)\s+([A-Za-z]+)/);
   if (rel) {
     const n = Number(rel[1]), u = rel[2].toLowerCase();
@@ -35,16 +41,25 @@ function ageMin(t?: string): number {
   }
   return Infinity;
 }
-const BUCKETS = [
-  { k: 'baru', label: 'Baru saja', max: 60 },
-  { k: 'hari', label: 'Hari ini', max: 1440 },
-  { k: 'kemarin', label: 'Kemarin', max: 2880 },
-  { k: 'minggu', label: 'Minggu ini', max: 10080 },
-  { k: 'lama', label: 'Lebih lama', max: Infinity },
-];
-const bucketOf = (m: number) => BUCKETS.find((b) => m < b.max) || BUCKETS[BUCKETS.length - 1];
-const shortTime = (t?: string) => (t || '').replace(/\s*(menit|minutes?)\s+(lalu|ago)/i, ' mnt lalu').replace(/\s*(jam|hours?)\s+(lalu|ago)/i, ' jam lalu').replace(/^today$/i, 'Hari ini').replace(/^yesterday$/i, 'Kemarin');
+// Label singkat di kolom kiri timeline
+function leftLabel(t?: string): string {
+  const s = (t || '').trim();
+  if (/^(today|hari ini)$/i.test(s)) return 'Hari ini';
+  if (/^(yesterday|kemarin)$/i.test(s)) return 'Kemarin';
+  const rel = s.match(/^(\d+)\s+([A-Za-z]+)/);
+  if (rel && !/^\d{1,2}\s+[A-Za-z]{3,}\s+20\d{2}$/.test(s)) {
+    const u = rel[2].toLowerCase();
+    const unit = /^(menit|minute)/.test(u) ? 'mnt' : /^(jam|hour)/.test(u) ? 'jam' : /^(hari|day)/.test(u) ? 'hari' : /^(minggu|week)/.test(u) ? 'mgg' : 'bln';
+    return rel[1] + ' ' + unit;
+  }
+  const abs = s.match(/^(\d{1,2})\s+([A-Za-z]{3,})/);
+  if (abs) return abs[1] + ' ' + abs[2].slice(0, 3);
+  return '—';
+}
+const shortTime = (t?: string) => (t || '').replace(/\s*(menit|minutes?)\s+(lalu|ago)/i, ' mnt lalu').replace(/^today$/i, 'Hari ini').replace(/^yesterday$/i, 'Kemarin');
 const clamp2: React.CSSProperties = { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' };
+
+const mondayOf = (d: Date) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
 
 export default function UpdatePage() {
   const [tab, setTab] = useState<Tab>('semua');
@@ -53,125 +68,208 @@ export default function UpdatePage() {
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [now] = useState(() => new Date());
+  const todayIdx = (now.getDay() + 6) % 7;
+  const [sel, setSel] = useState(todayIdx);
   const reqId = useRef(0);
 
-  const load = useCallback(async (t: Tab, p: number, append: boolean) => {
+  const week = useMemo(() => {
+    const mon = mondayOf(now);
+    return Array.from({ length: 7 }, (_, i) => new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i));
+  }, [now]);
+  const weekStartMs = week[0].getTime();
+
+  const fetchPage = useCallback(async (t: Tab, p: number) => {
+    const path = TABS.find((x) => x.k === t)!.path + (p > 1 ? '&page=' + p : '');
+    const r = await fetch('/api/manga/browse?path=' + encodeURIComponent(path), { cache: 'no-store' });
+    const j = await r.json();
+    if (!j.success) throw new Error(j.message || 'Gagal memuat update');
+    return { got: (j.data?.items || []) as Item[], more: !!j.data?.hasMore };
+  }, []);
+
+  const merge = (prev: Item[], got: Item[]) => {
+    const seen = new Set(prev.map((x) => x.link));
+    return [...prev, ...got.filter((x) => !seen.has(x.link))];
+  };
+
+  // Muat halaman berurutan sampai satu minggu penuh (Senin–Minggu) terisi, maksimal MAX_AUTO_PAGES halaman.
+  const loadWeek = useCallback(async (t: Tab) => {
     const id = ++reqId.current;
-    setLoading(true); setError('');
+    setLoading(true); setError(''); setItems([]); setHasMore(false); setPage(1);
     try {
-      const path = TABS.find((x) => x.k === t)!.path + (p > 1 ? '&page=' + p : '');
-      const r = await fetch('/api/manga/browse?path=' + encodeURIComponent(path), { cache: 'no-store' });
-      const j = await r.json();
-      if (id !== reqId.current) return;
-      if (!j.success) throw new Error(j.message || 'Gagal memuat update');
-      const got: Item[] = j.data?.items || [];
-      setItems((prev) => {
-        const base = append ? prev : [];
-        const seen = new Set(base.map((x) => x.link));
-        return [...base, ...got.filter((x) => !seen.has(x.link))];
-      });
-      setHasMore(!!j.data?.hasMore);
-      setPage(p);
+      let acc: Item[] = [];
+      let more = false;
+      const weekMin = (Date.now() - weekStartMs) / 60000;
+      for (let p = 1; p <= MAX_AUTO_PAGES; p++) {
+        const { got, more: m } = await fetchPage(t, p);
+        if (id !== reqId.current) return;
+        acc = merge(acc, got);
+        more = m;
+        setItems(acc); setPage(p); setHasMore(m);
+        if (!m || got.length === 0) break;
+        if (got.some((x) => ageMin(x.time) > weekMin)) break; // sudah melewati awal minggu
+      }
+      void more;
     } catch (e: any) {
       if (id === reqId.current) setError(e?.message || 'Gagal memuat update');
     } finally {
       if (id === reqId.current) setLoading(false);
     }
-  }, []);
+  }, [fetchPage, weekStartMs]);
 
-  useEffect(() => { setItems([]); load(tab, 1, false); }, [tab, load]);
+  const loadMore = useCallback(async () => {
+    const id = reqId.current;
+    setLoading(true);
+    try {
+      const { got, more } = await fetchPage(tab, page + 1);
+      if (id !== reqId.current) return;
+      setItems((prev) => merge(prev, got));
+      setHasMore(more); setPage(page + 1);
+    } catch (e: any) { setError(e?.message || 'Gagal memuat update'); }
+    finally { setLoading(false); }
+  }, [fetchPage, tab, page]);
 
-  const rows = useMemo(() => items.map((m) => ({ m, age: ageMin(m.time) })), [items]);
+  useEffect(() => { loadWeek(tab); }, [tab, loadWeek]);
+
+  // Kelompokkan per hari (Sen–Min minggu ini) dari umur update
+  const byDay = useMemo(() => {
+    const days: { m: Item; age: number }[][] = Array.from({ length: 7 }, () => []);
+    items.forEach((m) => {
+      const age = ageMin(m.time);
+      if (!Number.isFinite(age)) return;
+      const ts = Date.now() - age * 60000;
+      if (ts < weekStartMs) return;
+      const idx = (new Date(ts).getDay() + 6) % 7;
+      days[idx].push({ m, age });
+    });
+    days.forEach((d) => d.sort((a, b) => a.age - b.age));
+    return days;
+  }, [items, weekStartMs]);
+
+  // Kelompok berurutan dengan label waktu yang sama (satu titik timeline)
   const groups = useMemo(() => {
-    const out: { k: string; label: string; rows: typeof rows }[] = [];
-    BUCKETS.forEach((b) => {
-      const r = rows.filter((x) => bucketOf(x.age).k === b.k).sort((a, c) => a.age - c.age);
-      if (r.length) out.push({ k: b.k, label: b.label, rows: r });
+    const out: { label: string; rows: { m: Item; age: number }[] }[] = [];
+    byDay[sel].forEach((r) => {
+      const label = leftLabel(r.m.time);
+      const g = out[out.length - 1];
+      if (g && g.label === label) g.rows.push(r); else out.push({ label, rows: [r] });
     });
     return out;
-  }, [rows]);
-  const todayCount = rows.filter((x) => x.age < 1440).length;
-  const now = new Date();
-  const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-  const BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  }, [byDay, sel]);
+
+  const selDate = week[sel];
+  const isToday = sel === todayIdx;
+  const todayCount = byDay[todayIdx].length;
+  const selCount = byDay[sel].length;
 
   return (
-    <div style={{ background: BG, color: '#fff', minHeight: '100vh', padding: '18px 18px 130px' }}>
-      <style>{`a{text-decoration:none;color:inherit} button{font-family:inherit;cursor:pointer}`}</style>
+    <div style={{ background: BG, color: '#fff', minHeight: '100vh', padding: '14px 12px 130px' }}>
+      <style>{`a{text-decoration:none;color:inherit} button{font-family:inherit;cursor:pointer} ::-webkit-scrollbar{display:none}`}</style>
 
-      <h1 style={{ margin: 0, fontSize: 28, fontWeight: 800, letterSpacing: -1 }}>Update Terbaru</h1>
-      <div style={{ marginTop: 6, fontSize: 14.5, fontWeight: 600, color: MUTED }}>
-        {HARI[now.getDay()]}, {now.getDate()} {BLN[now.getMonth()]}
-        {!loading || items.length > 0 ? <> <span style={{ color: GOLD }}>•</span> <b style={{ color: GOLD }}>{todayCount} komik update hari ini</b></> : null}
+      {/* header */}
+      <div style={{ padding: '0 3px' }}>
+        <h1 style={{ margin: 0, fontSize: 27, lineHeight: '32px', fontWeight: 800, letterSpacing: -0.6 }}>Update Terbaru</h1>
+        <div style={{ marginTop: 6, fontSize: 14, lineHeight: '18px', fontWeight: 600, color: MUTED }}>
+          {DAY_LONG[todayIdx]}, {now.getDate()} {MON_LONG[now.getMonth()]}
+          {(!loading || items.length > 0) && <> <span style={{ color: GOLD }}>•</span> <b style={{ color: GOLD, fontWeight: 700 }}>{todayCount} komik hari ini</b></>}
+        </div>
+      </div>
+
+      {/* strip hari (Sen–Min) */}
+      <div style={{ display: 'flex', gap: 6, marginTop: 14 }}>
+        {week.map((d, i) => {
+          const on = sel === i;
+          const future = i > todayIdx;
+          const has = byDay[i].length > 0;
+          return (
+            <button key={i} onClick={() => setSel(i)} disabled={future} style={{ flex: 1, minWidth: 0, height: 71, border: 0, borderRadius: 16, padding: 0, background: on ? '#fff' : CARD, color: on ? '#111' : '#fff', opacity: future ? 0.45 : 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 7, transition: 'background .2s' }}>
+              <span style={{ fontSize: 10.5, lineHeight: '13px', fontWeight: 700, letterSpacing: 0.6, color: on ? '#555' : MUTED }}>{DAY_SHORT[i]}</span>
+              <span style={{ fontSize: 18, lineHeight: '22px', fontWeight: 800 }}>{d.getDate()}</span>
+              <span style={{ width: 5, height: 5, borderRadius: '50%', background: on ? GOLD : has ? GOLD : '#4A4955', opacity: on || has ? 1 : 0.9 }} />
+            </button>
+          );
+        })}
       </div>
 
       {/* filter tipe */}
-      <div style={{ display: 'flex', gap: 10, marginTop: 18, overflowX: 'auto', paddingBottom: 4 }}>
+      <div style={{ display: 'flex', gap: 8, marginTop: 14, overflowX: 'auto' }}>
         {TABS.map((t) => {
           const on = tab === t.k;
           return (
-            <button key={t.k} onClick={() => setTab(t.k)} style={{ flex: '0 0 auto', border: 0, borderRadius: 18, padding: '12px 22px', fontSize: 14.5, fontWeight: 800, background: on ? '#fff' : CARD, color: on ? '#111' : MUTED, transition: 'background .2s' }}>
+            <button key={t.k} onClick={() => setTab(t.k)} style={{ flex: '0 0 auto', border: 0, borderRadius: 99, height: 28, padding: '0 14px', fontSize: 12.5, fontWeight: 700, background: on ? GOLD : CARD, color: on ? '#1B1A20' : MUTED }}>
               {t.label}
             </button>
           );
         })}
       </div>
 
+      {/* header hari terpilih */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 20, padding: '0 3px' }}>
+        <span style={{ fontSize: 17, lineHeight: '22px', fontWeight: 800 }}>{DAY_LONG[sel]}</span>
+        <span style={{ fontSize: 15, fontWeight: 600, color: MUTED }}>{selDate.getDate()} {MON_S[selDate.getMonth()]}</span>
+        {isToday && <span style={{ height: 26, display: 'inline-flex', alignItems: 'center', padding: '0 9px', borderRadius: 99, border: '1.5px solid ' + GOLD, color: GOLD, fontSize: 12.5, fontWeight: 700 }}>Hari ini</span>}
+        <span style={{ flex: 1, height: 1, background: 'rgba(255,255,255,.12)' }} />
+        <span style={{ fontSize: 14, fontWeight: 600, color: MUTED }}>{selCount} komik</span>
+      </div>
+
       {error && items.length === 0 && (
         <div style={{ textAlign: 'center', marginTop: 90, color: MUTED, fontWeight: 700, lineHeight: 1.6 }}>
           {error}<br />
-          <button onClick={() => load(tab, 1, false)} style={{ marginTop: 14, border: 0, borderRadius: 99, padding: '10px 22px', background: BLUE, color: '#fff', fontWeight: 800, fontSize: 14 }}>Coba lagi</button>
+          <button onClick={() => loadWeek(tab)} style={{ marginTop: 14, border: 0, borderRadius: 99, padding: '10px 22px', background: GOLD, color: '#1B1A20', fontWeight: 800, fontSize: 14 }}>Coba lagi</button>
         </div>
       )}
 
       {loading && items.length === 0 && !error && (
-        <div style={{ marginTop: 26, display: 'flex', flexDirection: 'column', gap: 14 }}>
-          {[0, 1, 2, 3].map((i) => <div key={i} style={{ height: 118, borderRadius: 22, background: CARD, opacity: 0.6 }} />)}
+        <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {[0, 1, 2].map((i) => <div key={i} style={{ height: 109, borderRadius: 20, background: CARD, opacity: 0.6, marginLeft: 60 }} />)}
         </div>
       )}
 
-      {groups.map((g) => (
-        <div key={g.k}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '28px 0 14px' }}>
-            <span style={{ fontSize: 19, fontWeight: 800, letterSpacing: -0.4 }}>{g.label}</span>
-            <span style={{ flex: 1, height: 1, background: 'rgba(255,255,255,.1)' }} />
-            <span style={{ fontSize: 13.5, fontWeight: 600, color: MUTED }}>{g.rows.length} komik</span>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            {g.rows.map(({ m }) => {
-              const tp = (m.type || 'Manga').toLowerCase();
-              const hasScore = m.score && m.score !== 'N/A';
-              return (
-                <Link key={m.link} href={'/manga?url=' + encodeURIComponent(m.link)} style={{ display: 'flex', gap: 14, background: CARD, borderRadius: 22, padding: 12, border: '1px solid rgba(255,255,255,.06)' }}>
-                  <div style={{ position: 'relative', flex: '0 0 78px', width: 78, height: 108, borderRadius: 14, overflow: 'hidden', background: '#2E2D37' }}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img decoding="async" loading="lazy" src={m.thumb} alt="" referrerPolicy="no-referrer" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '2px 0' }}>
-                    <div style={{ fontSize: 16.5, fontWeight: 800, letterSpacing: -0.4, lineHeight: 1.25, ...clamp2 }}>{m.title}</div>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-                      {m.chapter && <span style={{ background: '#3A3944', borderRadius: 99, padding: '6px 13px', fontSize: 13, fontWeight: 800 }}>{m.chapter.replace(/^Chapter/i, 'Ch')}</span>}
-                      {m.time && <span style={{ background: '#131318', borderRadius: 99, padding: '6px 13px', fontSize: 13, fontWeight: 700, color: MUTED }}>{shortTime(m.time)}</span>}
+      {/* timeline */}
+      <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {groups.map((g, gi) => (
+          <div key={gi + g.label} style={{ display: 'flex', gap: 8 }}>
+            <div style={{ position: 'relative', flex: '0 0 52px', width: 52 }}>
+              <div style={{ position: 'absolute', top: 12, left: 0, right: 0, textAlign: 'center', fontSize: 13, lineHeight: '18px', fontWeight: 800, color: GOLD, whiteSpace: 'nowrap' }}>{g.label}</div>
+              <span style={{ position: 'absolute', top: 38, left: '50%', width: 8, height: 8, marginLeft: -4, borderRadius: '50%', background: GOLD }} />
+              {g.rows.length > 1 && <span style={{ position: 'absolute', top: 46, bottom: 88, left: '50%', width: 2, marginLeft: -1, borderRadius: 1, background: 'rgba(245,194,66,.55)' }} />}
+            </div>
+            <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
+              {g.rows.map(({ m }) => {
+                const tp = (m.type || 'Manga').toLowerCase();
+                const hasScore = m.score && m.score !== 'N/A';
+                return (
+                  <Link key={m.link} href={'/manga?url=' + encodeURIComponent(m.link)} style={{ display: 'flex', alignItems: 'center', gap: 12, background: CARD, borderRadius: 20, padding: 9, border: '1.5px solid rgba(255,255,255,.07)' }}>
+                    <div style={{ flex: '0 0 65px', width: 65, height: 88, borderRadius: 8, overflow: 'hidden', background: '#2E2D37' }}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img decoding="async" loading="lazy" src={m.thumb} alt="" referrerPolicy="no-referrer" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8, fontSize: 13, fontWeight: 700 }}>
-                      <span style={{ color: TYPE_COLOR[tp] || BLUE, textTransform: 'capitalize' }}>{tp}</span>
-                      {hasScore && <span style={{ color: GOLD }}>★ {m.score}</span>}
-                      {m.status && <span style={{ color: MUTED }}>{m.status}</span>}
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 15, lineHeight: '19px', fontWeight: 800, letterSpacing: -0.2, ...clamp2 }}>{m.title}</div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+                        {m.chapter && <span style={{ height: 18.5, display: 'inline-flex', alignItems: 'center', background: CHIP, borderRadius: 99, padding: '0 8.5px', fontSize: 12, fontWeight: 700 }}>{m.chapter.replace(/^Chapter/i, 'Eps')}</span>}
+                        {m.time && <span style={{ height: 18.5, display: 'inline-flex', alignItems: 'center', background: CHIP, borderRadius: 99, padding: '0 8.5px', fontSize: 12, fontWeight: 700, color: MUTED }}>{shortTime(m.time)}</span>}
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 13, fontSize: 12, lineHeight: '14px', fontWeight: 500, color: MUTED, whiteSpace: 'nowrap', overflow: 'hidden' }}>
+                        <span style={{ color: TYPE_COLOR[tp] || MUTED, textTransform: 'capitalize', fontWeight: 700 }}>{tp}</span>
+                        {m.status && <><span>·</span><span>{m.status}</span></>}
+                        {hasScore && <><span>·</span><span style={{ color: GOLD, fontSize: 13, fontWeight: 800 }}>★ {m.score}</span></>}
+                      </div>
                     </div>
-                  </div>
-                </Link>
-              );
-            })}
+                  </Link>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      ))}
+        ))}
+      </div>
 
-      {!loading && !error && items.length === 0 && (
-        <div style={{ textAlign: 'center', marginTop: 120, color: MUTED, fontWeight: 700 }}>Belum ada update.</div>
+      {!loading && !error && selCount === 0 && (
+        <div style={{ textAlign: 'center', marginTop: 70, color: MUTED, fontWeight: 700, fontSize: 14 }}>Belum ada update di hari ini.</div>
       )}
 
       {hasMore && items.length > 0 && (
-        <button onClick={() => load(tab, page + 1, true)} disabled={loading} style={{ display: 'block', margin: '28px auto 0', border: 0, borderRadius: 99, padding: '13px 30px', background: CARD, color: '#fff', fontWeight: 800, fontSize: 14.5, opacity: loading ? 0.6 : 1 }}>
+        <button onClick={loadMore} disabled={loading} style={{ display: 'block', margin: '24px auto 0', border: 0, borderRadius: 99, padding: '11px 26px', background: CARD, color: '#fff', fontWeight: 800, fontSize: 13.5, opacity: loading ? 0.6 : 1 }}>
           {loading ? 'Memuat…' : 'Muat lebih banyak'}
         </button>
       )}
