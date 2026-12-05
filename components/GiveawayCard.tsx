@@ -57,7 +57,7 @@ function GiveawayArt() {
 }
 
 // Kartu klaim giveaway Premium di dalam bubble chat: gambar klaim + sisa hadiah + tombol Klaim.
-export default function GiveawayCard({ id, meUid, onToast, onClaimed }: { id: string; meUid?: string; onToast: (m: string) => void; onClaimed?: (premiumUntil: number, hari: number) => void }) {
+export default function GiveawayCard({ id, meUid, onToast, onClaimed }: { id: string; meUid?: string; onToast: (m: string) => void; onClaimed?: (premiumUntil: number, hari: number, role?: string) => void }) {
   const [g, setG] = useState<Giveaway | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
 
@@ -93,7 +93,7 @@ export default function GiveawayCard({ id, meUid, onToast, onClaimed }: { id: st
     try { (window as any).__gvSkipPremiumFx = Date.now() + 15000; } catch { /* abaikan */ }
     try {
       const r = await giveawayCall({ op: 'claim', id });
-      if (r.status === 'ok') { if (onClaimed) onClaimed(Number(r.premiumUntil) || 0, Number(r.hari) || 0); else onToast(`Berhasil! Premium +${r.hari} hari`); }
+      if (r.status === 'ok') { if (onClaimed) onClaimed(Number(r.premiumUntil) || 0, Number(r.hari) || 0, typeof r.role === 'string' ? r.role : undefined); else onToast(`Berhasil! Premium +${r.hari} hari`); }
       else onToast(r.error || 'Gagal mengklaim');
     } catch (err: any) { onToast(err?.message || 'Gagal mengklaim'); }
     finally { setBusy(false); }

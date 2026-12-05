@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getFirebase } from '@/lib/leaderboard';
 import { formatShortId } from '@/lib/utils';
-import { nameRoleOf, isStaffRole } from '@/lib/premium';
+import { nameRoleOf, isStaffRole, setPremiumCache } from '@/lib/premium';
 import { Linkify, hasLink, isDeveloper, LINK_BLOCKED_MSG } from '@/lib/links';
 import { findLencana } from '@/lib/lencana';
 import { LevelPill } from '@/components/LevelPill';
@@ -261,6 +261,17 @@ export default function ChatGlobalPage() {
   };
 
   const myRole = meData?.role;
+
+  // Setelah klaim giveaway: server sudah menambah hari & (kalau Member) mengubah role jadi Premium.
+  // Tampilan lokal harus ikut, kalau tidak nama/centang di chat dan cache Premium perangkat masih versi lama.
+  const onGvClaimed = (pu: number, hari: number, role?: string) => {
+    const patch: Record<string, any> = { premiumUntil: pu };
+    if (role) patch.role = role;
+    setMeData((d: any) => ({ ...(d || {}), ...patch }));
+    if (me?.uid) setProfiles((p) => ({ ...p, [me.uid]: { ...(p[me.uid] || {}), ...patch } }));
+    if (pu > Date.now()) setPremiumCache(true, pu);
+    setClaimFx({ hari, until: pu });
+  };
   const canModerate = isStaffRole(myRole);
 
   const info = useCallback((uid: string) => {
@@ -362,7 +373,7 @@ export default function ChatGlobalPage() {
                       {(i.role === 'Developer' || i.role === 'Admin' || i.role === 'Streamer' || i.role === 'Teman' || i.role === 'Maou' || i.role === 'Sultan') && <RolePill role={i.role} height={19} fontSize={10.5} />}
                     </div>
                     <div style={{ fontSize: 14.5, fontWeight: 600, letterSpacing: -0.2, lineHeight: 1.3, marginTop: 5, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}><Linkify text={m.teks} /></div>
-                    {m.giveaway && <GiveawayCard id={m.giveaway} meUid={me?.uid} onToast={say} onClaimed={(pu, hari) => { setMeData((d: any) => ({ ...(d || {}), premiumUntil: pu })); setClaimFx({ hari, until: pu }); }} />}
+                    {m.giveaway && <GiveawayCard id={m.giveaway} meUid={me?.uid} onToast={say} onClaimed={onGvClaimed} />}
                   </button>
                   <span style={{ fontSize: 10, fontWeight: 600, color: MUTED, flex: '0 0 auto', marginBottom: 4 }}>{hhmm(m.waktu)}</span>
                 </SwipeRow>

@@ -97,9 +97,20 @@ export async function POST(req: Request) {
           const from = cur > Date.now() ? cur : Date.now(); // masih aktif: ditumpuk, apa pun rolenya
           return from + hari * DAY_MS;
         });
-        // Role cuma jadi Premium kalau sebelumnya Member biasa. Developer, Admin, Streamer, Teman, dll tetap.
-        if (!u.role || u.role === 'Member') await db.ref(`users/${uid}/role`).set('Komikita Premium');
-        return json({ status: 'ok', hari, premiumUntil: Number(res.snapshot.val()) || 0 });
+        const newUntil = Number(res.snapshot.val()) || 0;
+        // Hari Premium sudah masuk. Langkah di bawah hanya pelengkap: kalau gagal, JANGAN mengembalikan jatah
+        // (kalau dikembalikan, orang yang sama bisa klaim lagi dan hari Premium dobel).
+        let role: string = u.role || 'Member';
+        try {
+          // Role cuma jadi Premium kalau sebelumnya Member biasa. Developer, Admin, Streamer, Teman, dll tetap.
+          if (!u.role || u.role === 'Member') { await db.ref(`users/${uid}/role`).set('Komikita Premium'); role = 'Komikita Premium'; }
+        } catch { /* role bisa disinkronkan ulang nanti */ }
+        try {
+          // Papan Top Premium membaca kolom "prem" di leaderboard, bukan users/<uid>/premiumUntil (sama seperti jalur pesanan Premium).
+          const me = db.ref(`leaderboard/s${currentSeason().id}/${uid}`);
+          if ((await me.child('points').get()).exists()) await me.update({ prem: newUntil });
+        } catch { /* papan menyusul saat pengguna membuka aplikasi */ }
+        return json({ status: 'ok', hari, premiumUntil: newUntil, role });
       } catch (e) {
         // gagal memberi Premium: kembalikan jatah supaya bisa diklaim ulang
         await gRef.transaction((g: any) => {
