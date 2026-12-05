@@ -842,7 +842,12 @@ function MenuRow({ icon, title, sub, right, onClick, href, border }: {
 
 
 // ─── Panel Teman: tambah Crystal / Gems ke akun sendiri ───────────────────────
-const TEMAN_MAX = 100000; // batas sekali tambah (ubah angka ini kalau mau)
+// Tidak ada batas harian. 1 miliar hanyalah batas wajar server per sekali tambah (cegah angka kebablasan).
+const TEMAN_MAX = 1_000_000_000;
+const TEMAN_PRESETS: Record<'koin' | 'gems', number[]> = {
+  koin: [1000, 10000, 100000, 1000000, 10000000, 100000000],
+  gems: [300, 3000, 30000, 300000, 3000000, 30000000],
+};
 function TemanPanel({ open, onClose, uid, db, title = 'Panel Teman' }: { open: boolean; onClose: () => void; uid: string; db: any; title?: string }) {
   const [cur, setCur] = useState<'koin' | 'gems'>('koin');
   const [amount, setAmount] = useState('');
@@ -858,7 +863,7 @@ function TemanPanel({ open, onClose, uid, db, title = 'Panel Teman' }: { open: b
 
   const showToast = (msg: string, type: 'success' | 'error') => { setToast({ msg, type }); setTimeout(() => setToast(null), 3000); };
   const nama = cur === 'koin' ? 'Crystal' : 'Gems';
-  const presets = DEV_PRESETS[cur].filter((v) => v <= TEMAN_MAX);
+  const presets = TEMAN_PRESETS[cur];
 
   const add = async () => {
     const n = Math.floor(Number(amount));
@@ -866,7 +871,18 @@ function TemanPanel({ open, onClose, uid, db, title = 'Panel Teman' }: { open: b
     if (n > TEMAN_MAX) { showToast('Maksimal ' + TEMAN_MAX.toLocaleString('id-ID') + ' sekali tambah.', 'error'); return; }
     setSaving(true);
     try {
-      await db.ref('users/' + uid + '/' + cur).transaction((c: any) => (Number(c) || 0) + n);
+      // Saldo hanya boleh bertambah lewat server (aturan Firebase menolak tulis langsung dari HP).
+      const { auth } = await getFirebase();
+      const user = auth.currentUser;
+      if (!user) throw new Error('Sesi login habis, masuk lagi.');
+      const token = await user.getIdToken();
+      const url = cur === 'koin' ? '/api/econ' : '/api/wallet';
+      const payload = cur === 'koin' ? { op: 'devGive', kind: 'crystal', n } : { op: 'give', n };
+      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(payload) });
+      const data = await res.json().catch(() => ({} as any));
+      if (!res.ok || data.status !== 'ok') throw new Error(data.error || 'Server menolak permintaan.');
+      const nb = cur === 'koin' ? data.crystal : data.gems;
+      if (typeof nb === 'number') setBal((p) => ({ ...p, [cur]: nb }));
       setAmount('');
       showToast('+' + n.toLocaleString('id-ID') + ' ' + nama + ' masuk ke akunmu.', 'success');
       setGift({ title: nama + ' bertambah!', sub: '+' + n.toLocaleString('id-ID') + ' ' + nama, visual: cur === 'koin' ? <GiftVisual type="koin" /> : undefined });
@@ -911,7 +927,7 @@ function TemanPanel({ open, onClose, uid, db, title = 'Panel Teman' }: { open: b
             <button key={v} onClick={() => setAmount(String(v))} style={{ border: amount === String(v) ? '1px solid transparent' : '1px solid rgba(255,255,255,.06)', borderRadius: 12, padding: '10px 0', fontSize: 13, fontWeight: 800, fontFamily: 'inherit', cursor: 'pointer', background: amount === String(v) ? ACCENT : '#16151A', color: amount === String(v) ? '#fff' : '#C9C7D3' }}>{v.toLocaleString('id-ID')}</button>
           ))}
         </div>
-        <input style={{ ...FIELD, backgroundColor: '#16151A', textAlign: 'center', fontSize: 16, fontWeight: 800 }} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9]/g, ''))} placeholder={'Atau ketik jumlah (maks ' + TEMAN_MAX.toLocaleString('id-ID') + ')'} />
+        <input style={{ ...FIELD, backgroundColor: '#16151A', textAlign: 'center', fontSize: 16, fontWeight: 800 }} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9]/g, ''))} placeholder="Atau ketik jumlah bebas" />
         {nAmount > 0 && <div style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#A9A7B8' }}>Saldo {nama} jadi <b style={{ color: '#fff' }}>{((cur === 'koin' ? bal.koin : bal.gems) + nAmount).toLocaleString('id-ID')}</b></div>}
         <button onClick={add} disabled={saving} style={{ width: '100%', border: 0, borderRadius: 14, padding: '14px 0', fontSize: 15, fontWeight: 800, fontFamily: 'inherit', cursor: 'pointer', background: ACCENT, color: '#fff', boxShadow: '0 6px 16px rgba(14,138,106,.28)', opacity: saving ? 0.6 : 1 }}>{saving ? 'Memproses...' : 'Tambah ' + (nAmount > 0 ? nAmount.toLocaleString('id-ID') + ' ' : '') + nama}</button>
       </div>
