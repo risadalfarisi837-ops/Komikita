@@ -1,5 +1,5 @@
 import { useUserStats } from './store';
-import { currentSeason, EXP_PER_CHAPTER } from './season';
+import { currentSeason, EXP_PER_CHAPTER, READ_MIN_GAP_MS } from './season';
 import { setPremiumCache } from './premium';
 
 declare global { interface Window { firebase: any; _fbReady: boolean; } }
@@ -173,4 +173,18 @@ export function addReadExp(chapterUrl: string): void {
   void addProfileExp(EXP_PER_CHAPTER);
   // Animasi "+EXP" di layar (lihat components/ExpPop.tsx)
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('kc-exp', { detail: { amount: EXP_PER_CHAPTER } }));
+}
+
+// Anti-farming: izinkan hadiah baca (XP musim + EXP) hanya kalau sudah lewat READ_MIN_GAP_MS sejak chapter terakhir yang dihitung.
+// Waktunya disimpan di localStorage supaya muat ulang atau buka banyak tab tidak membuka celah. Panggil sekali tepat sebelum memberi hadiah.
+export function takeReadReward(): boolean {
+  if (typeof window === 'undefined') return false;
+  const K = 'kc-last-read-reward';
+  const now = Date.now();
+  try {
+    const last = Number(localStorage.getItem(K)) || 0;
+    if (now - last < READ_MIN_GAP_MS && now >= last) return false;
+    localStorage.setItem(K, String(now));
+  } catch { /* penyimpanan diblokir: tetap lanjut, batas dwell di halaman chapter yang menjaga */ }
+  return true;
 }

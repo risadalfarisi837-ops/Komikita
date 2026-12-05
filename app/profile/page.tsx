@@ -18,7 +18,7 @@ import TemanBadge from '@/components/TemanBadge';
 import StaffHeader from '@/components/StaffHeader';
 import EmojiPicker from '@/components/EmojiPicker';
 import PremiumName from '@/components/PremiumName';
-import { currentSeason, rankFor, fmt } from '@/lib/season';
+import { currentSeason, rankFor, fmt, PREMIUM_GIFT_XP_PER_DAY } from '@/lib/season';
 import { pushSeasonScore, ACTIVE_DAYS, getFirebase } from '@/lib/leaderboard';
 import { sendGifts, giftTitle, watchBalance, GiftType } from '@/lib/gifts';
 import GiftEffect from '@/components/GiftEffect';
@@ -282,8 +282,11 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
       setUsers(prev => prev && prev.map(x => x.uid === target.uid ? { ...x, name: fresh.displayName || x.name, level: Number(fresh.level) || 1, koin: Number(fresh.koin) || 0, role: fresh.role || 'Member' } : x));
       showToast(okMsg, 'success');
       if (fx) setGift(fx);
+      setSaving(false);
+      return true;
     } catch (e: any) { showToast('Gagal: ' + e.message, 'error'); }
     setSaving(false);
+    return false;
   };
 
   // Poin musim: disimpan di leaderboard/s<musim>/<uid>, field "bonus" = poin hadiah dev (tidak tertimpa saat user baca chapter)
@@ -305,6 +308,19 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
       if (mode === 'add') setGift({ title: 'Gift terkirim!', sub: '+' + n + ' XP untuk ' + target.name, visual: <GiftVisual type="poin" /> });
     } catch (e: any) { showToast('Gagal: ' + e.message + ' (cek aturan database leaderboard)', 'error'); }
     setSaving(false);
+  };
+
+  // Tambah XP musim bonus (dipakai saat gift Premium). Sama seperti Aksi XP mode Tambah.
+  const addSeasonXp = async (n: number): Promise<boolean> => {
+    if (!target || n <= 0) return false;
+    try {
+      await db.ref(`leaderboard/s${currentSeason().id}/${target.uid}`).transaction((cur: any) => {
+        const base = cur || { name: target.name, photo: target.photo, points: 0, chapters: 0, streak: 0, night: 0 };
+        return { ...base, name: base.name || target.name, photo: base.photo || target.photo || '', bonus: (Number(base.bonus) || 0) + n, points: (Number(base.points) || 0) + n, t: Date.now() };
+      });
+      if (target.uid === uid) await pushSeasonScore();
+      return true;
+    } catch { return false; }
   };
 
   // Turunkan Premium yang masa aktifnya sudah habis (Premium manual tanpa batas waktu tidak disentuh)
@@ -338,13 +354,13 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
   };
 
   // Premium: tambah / kurangi / set jumlah HARI (angka bebas). Tambah ditumpuk ke sisa masa aktif yang masih jalan.
-  const applyPremium = () => {
+  const applyPremium = async () => {
     const n = parseInt(amount);
     if (isNaN(n) || n < 0) { showToast('Isi jumlah hari yang benar.', 'error'); return; }
     if (mode !== 'set' && n <= 0) { showToast('Isi angka lebih dari 0.', 'error'); return; }
     const DAY = 86400000;
     const okMsg = mode === 'add' ? `Premium +${n} hari.` : mode === 'sub' ? `Premium -${n} hari.` : n > 0 ? `Premium diset ${n} hari dari sekarang.` : 'Premium dimatikan.';
-    run((cur) => {
+    const ok = await run((cur) => {
       const now = Date.now();
       const until0 = Number(cur.premiumUntil) || 0;
       const aktif = until0 > now;
@@ -362,6 +378,12 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
       // masa aktif habis: Premium biasa turun jadi Member, role lain tetap
       return isPremRole ? { premiumUntil: 0, role: 'Member' } : { premiumUntil: 0 };
     }, okMsg);
+    // Gift Premium (mode Tambah) ikut nambah XP musim: PREMIUM_GIFT_XP_PER_DAY x jumlah hari
+    if (ok && mode === 'add') {
+      const xp = n * PREMIUM_GIFT_XP_PER_DAY;
+      if (await addSeasonXp(xp)) showToast(`Premium +${n} hari, +${fmt(xp)} XP.`, 'success');
+      else showToast(`Premium +${n} hari masuk, tapi XP gagal ditambah (cek aturan leaderboard).`, 'error');
+    }
   };
 
   const applyNumber = () => {
@@ -475,12 +497,17 @@ function DevPanel({ open, onClose, uid, db, userData, onUpdate }: {
     // Komikita Premium + jumlah hari (angka bebas): ditumpuk ke sisa masa aktif kalau premiumnya masih jalan
     const hari = Math.floor(Number(premDays) || 0);
     if (rolePick === 'Komikita Premium' && hari > 0) {
-      run((cur) => {
+      const ok = await run((cur) => {
         const now = Date.now();
         const aktif = ['Komikita Premium', 'Wibu Premium', 'Admin', 'Developer'].includes(cur.role) && Number(cur.premiumUntil) > now;
         const from = aktif ? Number(cur.premiumUntil) : now;
         return { role: 'Komikita Premium', premiumUntil: from + hari * 86400000 };
       }, `Premium ditambah ${hari} hari.`);
+      if (ok) {
+        const xp = hari * PREMIUM_GIFT_XP_PER_DAY;
+        if (await addSeasonXp(xp)) showToast(`Premium +${hari} hari, +${fmt(xp)} XP.`, 'success');
+        else showToast(`Premium +${hari} hari masuk, tapi XP gagal ditambah (cek aturan leaderboard).`, 'error');
+      }
       return;
     }
     run(() => ({ role: rolePick }), 'Role diubah jadi ' + rolePick + '.');

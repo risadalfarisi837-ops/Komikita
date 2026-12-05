@@ -16,7 +16,8 @@ import { isPremiumRole, isStaffRole } from '@/lib/premium';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { useHistory, useUserStats } from '@/lib/store';
-import { pushSeasonScore, addReadExp } from '@/lib/leaderboard';
+import { pushSeasonScore, addReadExp, takeReadReward } from '@/lib/leaderboard';
+import { READ_DWELL_MS } from '@/lib/season';
 import { useMissions } from '@/lib/missions';
 import { KomoFace, REACTIONS, ReactionKey } from '@/components/KomoReaction';
 import { getFirebase } from '@/lib/firebase-client';
@@ -739,6 +740,7 @@ function ChapterContent() {
     const [showSpeedPanel, setShowSpeedPanel] = useState(false);
     const scrollRaf = useRef<number | null>(null);
     const scrollAccum = useRef(0);
+    const readTimer = useRef<any>(null); // timer anti-farming: XP baca baru cair setelah READ_DWELL_MS di chapter yang sama
 
     // Comment state
     const [showComments, setShowComments] = useState(false);
@@ -747,6 +749,8 @@ function ChapterContent() {
 
     useEffect(() => {
         if (!url) return;
+        let cancelled = false;
+        clearTimeout(readTimer.current);
         setLoading(true);
         setChapter(null);
         setError(null);
@@ -779,9 +783,17 @@ function ChapterContent() {
                         pageRead:      1,
                         totalPages:    json.data.images?.length ?? 0,
                     });
-                    addExp();
-                    if (recordChapter(url as string)) { pushSeasonScore(); useMissions.getState().addRead(); }
-                    addReadExp(url as string);
+                    // Anti-farming: XP/EXP baca TIDAK langsung cair. Harus tetap di chapter ini READ_DWELL_MS,
+                    // dan jarak antar chapter yang dihitung dibatasi (takeReadReward). Ganti-ganti chapter cepat = nol XP.
+                    if (!cancelled) {
+                        const chapterUrl = url as string;
+                        readTimer.current = setTimeout(() => {
+                            if (!takeReadReward()) return;
+                            addExp();
+                            if (recordChapter(chapterUrl)) { pushSeasonScore(); useMissions.getState().addRead(); }
+                            addReadExp(chapterUrl);
+                        }, READ_DWELL_MS);
+                    }
                 } else {
                     setError(json.message || 'Gagal memuat chapter');
                 }
@@ -793,6 +805,7 @@ function ChapterContent() {
             }
         }
         fetchChapter();
+        return () => { cancelled = true; clearTimeout(readTimer.current); };
     }, [url]);
 
     // ── Auto-scroll engine ─────────────────────────────────────────────────
