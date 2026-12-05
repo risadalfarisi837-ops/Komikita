@@ -3,8 +3,8 @@
 import { useState } from 'react';
 
 export default function AdminLogin() {
-  const [username, setUsername] = useState('RISYADH');
-  const [password, setPassword] = useState('RISADALFARISI');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -31,10 +31,10 @@ export default function AdminLogin() {
         <div className="mb-1 text-xl font-extrabold">Admin Komikita</div>
         <div className="mb-5 text-xs text-white/50">Khusus pengelola. Masuk dengan nama dan password admin.</div>
         <label className="mb-1 block text-xs font-bold text-white/70">Nama</label>
-        <input className={input + ' mb-3'} value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="Nama admin" />
+        <input className={input + ' mb-3'} value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="RISYADH" />
         <label className="mb-1 block text-xs font-bold text-white/70">Password</label>
         <div className="relative mb-3">
-          <input className={input + ' pr-16'} type={show ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" placeholder="Password" />
+          <input className={input + ' pr-16'} type={show ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" placeholder="RISADALFARISI" />
           <button type="button" onClick={() => setShow((s) => !s)} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg px-2 py-1 text-[11px] font-bold text-white/60">{show ? 'Sembunyi' : 'Lihat'}</button>
         </div>
         {err && <div className="mb-3 rounded-xl bg-red-500/15 px-3 py-2 text-xs text-red-300">{err}</div>}
