@@ -20,11 +20,10 @@ import MaouBadge from '@/components/MaouBadge';
 import { formatShortId } from '@/lib/utils';
 import { PREMIUM_PLANS } from '@/lib/premiumPlans';
 import { rp } from '@/lib/payment';
-import { ClanRibbon, EmblemDot } from '@/components/clan/ClanBadge';
 import ClanTag from '@/components/clan/ClanTag';
 import { useU } from '@/components/useU';
-import { CLAN_COLORS, levelOf, topClans } from '@/lib/clan';
 import { prefetchBrowse } from '@/lib/browseCache';
+import { LG } from '@/lib/glass';
 
 // ─── Firebase ────────────────────────────────────────────────────────────────
 declare global { interface Window { firebase: any; _fbReady: boolean; } }
@@ -57,14 +56,9 @@ function getRating(desc: string): string | null {
 const ACCENT = '#FF6B6B';
 const CARD = '#2E2D37';
 const MUTED = '#A9A7B8';
-// Liquid glass: kaca bening di atas latar hitam (highlight tipis di tepi atas, blur + saturasi, bayangan dalam)
-const GLASS: React.CSSProperties = {
-  background: 'linear-gradient(135deg, rgba(255,255,255,.13) 0%, rgba(255,255,255,.04) 48%, rgba(255,255,255,.08) 100%)',
-  backdropFilter: 'blur(22px) saturate(170%)',
-  WebkitBackdropFilter: 'blur(22px) saturate(170%)',
-  border: '1px solid rgba(255,255,255,.17)',
-  boxShadow: 'inset 0 1px 0 rgba(255,255,255,.38), inset 0 -1px 0 rgba(255,255,255,.05), 0 10px 30px rgba(0,0,0,.55)',
-};
+// Liquid glass ringan: tanpa backdrop-filter (dipakai di banyak elemen, blur di sini bikin scroll patah-patah).
+// Efek kaca datang dari gradasi transparan + highlight tepi atas, di atas latar ambient (lihat lib/glass.ts).
+const GLASS: React.CSSProperties = LG;
 
 function typeLabel(item: any): string {
   const f = getFlag(item.title, item.type, item.flag);
@@ -222,9 +216,9 @@ function Header({ onSearch }: { onSearch: () => void }) {
 //   Top Premium  = pengguna dengan sisa hari premium terbanyak
 //   Top Pembaca  = level tertinggi
 // Papan yang belum punya data otomatis disembunyikan.
-type BoardRow = { name: string; photo?: string; value: number; sub?: string; uid?: string; lvl?: string; lvNum?: number; clan?: { tag: string; emblem: number; color: number; level: number } };
+type BoardRow = { name: string; photo?: string; value: number; sub?: string; uid?: string; lvl?: string; lvNum?: number; };
 type BoardTheme = {
-  id: 'premium' | 'giveaway' | 'reader' | 'clan'; title: string; href: string;
+  id: 'premium' | 'giveaway' | 'reader'; title: string; href: string;
   border: string; bg: string; titleColor: string; accent: string; accentText: string; glow: string; unit: string; fmt: (n: number) => string;
 };
 const nf = (n: number) => Math.round(n).toLocaleString('id-ID');
@@ -232,7 +226,6 @@ const BOARDS: BoardTheme[] = [
   { id: 'giveaway', title: 'TOP GIVEAWAY', href: '/ranking?board=giveaway', border: '#B65CFF', bg: 'radial-gradient(85% 120% at 6% 0%, #C04BFF 0%, rgba(192,75,255,0) 62%), radial-gradient(75% 100% at 100% 100%, #2A6BFF 0%, rgba(42,107,255,0) 70%), linear-gradient(155deg, #4B1FA8 0%, #7A2BC9 48%, #1E0F55 100%)', titleColor: '#F1E4FF', accent: '#FFD23F', accentText: '#2A1A02', glow: 'rgba(182,92,255,.4)', unit: 'hari', fmt: nf },
   { id: 'premium', title: 'TOP PREMIUM', href: '/ranking?board=premium', border: '#9A7B2E', bg: 'radial-gradient(85% 120% at 6% 0%, #8A6A22 0%, rgba(138,106,34,0) 62%), radial-gradient(75% 100% at 100% 100%, #261D0C 0%, rgba(38,29,12,0) 70%), linear-gradient(155deg, #6B5420 0%, #8A6C28 48%, #3A2D12 100%)', titleColor: '#F6E7B8', accent: '#F5C451', accentText: '#2A2208', glow: 'rgba(245,196,81,.3)', unit: 'hari premium', fmt: nf },
   { id: 'reader', title: 'TOP PEMBACA', href: '/ranking?board=reader', border: '#2A8197', bg: 'radial-gradient(85% 120% at 6% 0%, #1F7A92 0%, rgba(31,122,146,0) 62%), radial-gradient(75% 100% at 100% 100%, #0C2531 0%, rgba(12,37,49,0) 70%), linear-gradient(155deg, #10394A 0%, #17566A 48%, #0C2531 100%)', titleColor: '#D2F3FA', accent: '#35D6EE', accentText: '#062B33', glow: 'rgba(53,214,238,.25)', unit: 'level', fmt: nf },
-  { id: 'clan', title: 'TOP CLAN', href: '/komikstore/clan/cari', border: 'rgba(255,255,255,.22)', bg: 'radial-gradient(85% 120% at 6% 0%, #78787B 0%, rgba(120,120,123,0) 62%), radial-gradient(75% 100% at 100% 100%, #1C1C1F 0%, rgba(28,28,31,0) 70%), linear-gradient(155deg, #6C6C6F 0%, #58585C 45%, #1C1C1F 100%)', titleColor: '#C9C9CE', accent: '#D6D6D6', accentText: '#FFFFFF', glow: 'rgba(214,214,214,.25)', unit: 'level', fmt: nf },
 ];
 
 // Cahaya latar di balik banner: berubah halus mengikuti slide yang aktif
@@ -240,11 +233,10 @@ const GLOW: Record<string, string> = {
   premium: 'rgba(245,196,81,.34)',
   giveaway: 'rgba(182,92,255,.4)',
   reader: 'rgba(53,214,238,.28)',
-  clan: 'rgba(214,214,214,.24)',
   musik: 'rgba(29,185,84,.22)',
 };
 
-const BOARD_CACHE = 'komikita_boards_v9'; // v8: warna papan disamakan dgn halaman ranking + TTL pendek
+const BOARD_CACHE = 'komikita_boards_v10'; // v8: warna papan disamakan dgn halaman ranking + TTL pendek
 const BOARD_TTL = 60 * 1000; // pendek: perubahan dari panel Dev (premium/XP) cepat tampil di beranda
 
 async function loadBoards(): Promise<Record<string, Record<string, BoardRow[]>>> {
@@ -306,16 +298,6 @@ async function loadBoards(): Promise<Record<string, Record<string, BoardRow[]>>>
     out.reader = { all: rows.sort((a, b) => (b.lvNum || 0) - (a.lvNum || 0)).slice(0, 5) };
   } catch {}
 
-  // Top Clan: level clan tertinggi (xp)
-  try {
-    const cl = await topClans(db, 'xp', 5);
-    const rows: BoardRow[] = cl.slice(0, 5).map((c) => {
-      const lv = levelOf(c.xp).level;
-      return { name: c.name, value: lv, lvl: 'Lv ' + lv, sub: nf(c.members) + ' anggota', uid: c.id, clan: { tag: c.tag, emblem: c.emblem, color: c.color, level: lv } };
-    });
-    out.clan = { all: rows };
-  } catch {}
-
   return out;
 }
 
@@ -359,15 +341,6 @@ function Sparkles({ color }: { color: string }) {
 }
 
 function BoardAvatar({ row, size, ring, rank, crown }: { row: BoardRow; size: number; ring: string; rank: number; crown?: boolean }) {
-  if (row.clan) {
-    const ringC = CLAN_COLORS[((row.clan.color % CLAN_COLORS.length) + CLAN_COLORS.length) % CLAN_COLORS.length].light;
-    return (
-      <div style={{ position: 'relative', width: size, height: size, flex: `0 0 ${size}px` }}>
-        <EmblemDot k={row.clan.emblem} ring={ringC} size={size} />
-        <span style={{ position: 'absolute', right: -2, bottom: -2, width: size * 0.34, height: size * 0.34, minWidth: 18, minHeight: 18, borderRadius: '50%', background: '#17161C', color: '#fff', border: `2px solid ${rank === 2 ? '#C9D1DA' : '#C99A3A'}`, boxSizing: 'border-box', fontSize: Math.max(10, size * 0.2), fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{rank}</span>
-      </div>
-    );
-  }
   return (
     <div style={{ position: 'relative', width: size, height: size, flex: `0 0 ${size}px` }}>
       {crown && <svg aria-hidden width={size * 0.42} height={size * 0.3} viewBox="0 0 24 18" style={{ position: 'absolute', left: '50%', top: -size * 0.2, transform: 'translateX(-50%)', zIndex: 2 }}><path d="M1 5l5 4 6-8 6 8 5-4-2 12H3z" fill="#FFC53D" /></svg>}
@@ -381,114 +354,6 @@ function BoardAvatar({ row, size, ring, rank, crown }: { row: BoardRow; size: nu
     </div>
   );
 }
-
-// Efek latar tiap banner (GPU: hanya transform/opacity). Berhenti otomatis di slide yang tidak tampil.
-function Fx({ id, on }: { id: BoardTheme['id']; on: boolean }) {
-  const dot = (n: number, mk: (i: number) => React.CSSProperties) => Array.from({ length: n }, (_, i) => <span key={i} style={{ position: 'absolute', willChange: 'transform, opacity', ...mk(i) }} />);
-  const L = (i: number, m = 92) => `${(i * 37 + 9) % m + 2}%`;
-  const sweep = (c: string, dur = 4.6): React.CSSProperties => ({ position: 'absolute', top: '-10%', bottom: '-10%', left: 0, width: '26%', background: `linear-gradient(90deg, rgba(255,255,255,0) 0%, ${c} 50%, rgba(255,255,255,0) 100%)`, animation: `fxSweep ${dur}s ease-in-out infinite`, willChange: 'transform' });
-  const glow = (c: string): React.CSSProperties => ({ position: 'absolute', inset: 0, borderRadius: 18, boxShadow: `inset 0 0 28px ${c}`, animation: 'fxPulse 3.2s ease-in-out infinite' });
-  return (
-    <div aria-hidden className="fx" style={{ ['--ps' as string]: on ? 'running' : 'paused', position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none', borderRadius: 18 } as React.CSSProperties}>
-      {id === 'premium' && (<>
-        <div style={glow('rgba(255,214,107,.42)')} />
-        {dot(16, (i) => ({ left: L(i), bottom: -6, width: 2 + (i % 3), height: 2 + (i % 3), borderRadius: '50%', background: i % 2 ? '#FFE9A8' : '#F5C451', boxShadow: '0 0 6px 1px rgba(245,196,81,.8)', animation: `fxRise ${3.4 + (i % 5) * 0.55}s linear ${(i * 0.43) % 4}s infinite`, ['--dx' as string]: `${((i % 5) - 2) * 8}px` } as React.CSSProperties))}
-        <div style={sweep('rgba(255,236,170,.42)', 4.2)} />
-      </>)}
-      {id === 'giveaway' && (<>
-        <div style={{ position: 'absolute', left: '-50%', top: '-120%', width: '200%', height: '340%', background: 'repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,.07) 0deg 9deg, rgba(255,255,255,0) 9deg 28deg)', WebkitMaskImage: 'radial-gradient(closest-side, #000 0%, transparent 78%)', maskImage: 'radial-gradient(closest-side, #000 0%, transparent 78%)', animation: 'fxSpin 48s linear infinite', willChange: 'transform' }} />
-        {dot(18, (i) => ({ left: L(i, 94), top: -10, width: 5, height: 8, borderRadius: 1.5, background: ['#FFD23F', '#FF4FD8', '#7C5CFF', '#35D6EE'][i % 4], opacity: 0.9, animation: `fxFall ${3.6 + (i % 4) * 0.6}s linear ${(i * 0.37) % 4}s infinite`, ['--dx' as string]: `${((i % 5) - 2) * 10}px` } as React.CSSProperties))}
-        <div style={sweep('rgba(255,255,255,.22)', 5.2)} />
-      </>)}
-      {id === 'reader' && (<>
-        <div style={glow('rgba(53,214,238,.3)')} />
-        {dot(14, (i) => ({ left: L(i), bottom: -8, width: 6 + (i % 3) * 2, height: 6 + (i % 3) * 2, borderRadius: '50%', border: '1.5px solid rgba(190,245,255,.75)', background: 'rgba(53,214,238,.12)', animation: `fxRise ${4 + (i % 5) * 0.6}s ease-out ${(i * 0.5) % 4.5}s infinite`, ['--dx' as string]: `${((i % 5) - 2) * 7}px`, ['--rh' as string]: '-165px' } as React.CSSProperties))}
-        <div style={sweep('rgba(190,245,255,.28)', 5.6)} />
-      </>)}
-    </div>
-  );
-}
-
-function BoardSlide({ theme, rows, onOpen, on = true }: { theme: BoardTheme; rows: BoardRow[]; onOpen: () => void; on?: boolean }) {
-  const u = useU();
-  const [r1, r2, r3, r4, r5] = rows;
-  const cl = !!r1?.clan; // banner Clan lebih ringkas supaya 5 baris muat
-  const val = (r: BoardRow, color = '#fff') => (
-    <span style={{ display: 'inline-flex', whiteSpace: 'nowrap', alignItems: 'center', gap: 4, color, fontWeight: 800, letterSpacing: 0 }}>
-      {r.lvl ?? theme.fmt(r.value)}
-    </span>
-  );
-  const GOLD_ICON = '#F4C542';
-  const TitleIcon = theme.id === 'giveaway'
-    ? <svg width={17} height={17} viewBox="0 0 24 24" fill={theme.accent} aria-hidden><path d="M20 7h-2.2A3 3 0 0012 4.6 3 3 0 006.2 7H4a1 1 0 00-1 1v3h18V8a1 1 0 00-1-1zM9 7a1 1 0 112 0v0H9zm4 0a1 1 0 112 0h-2zM4 12v7a1 1 0 001 1h6v-8zm9 0v8h6a1 1 0 001-1v-7z" /></svg>
-    : theme.id === 'reader' || theme.id === 'clan'
-    ? <svg width={16} height={16} viewBox="0 0 24 24" fill={GOLD_ICON} aria-hidden><path d="M7 3h10v3h3v3a4 4 0 01-4 4 5 5 0 01-3 2.9V18h3v3H8v-3h3v-2.1A5 5 0 018 13a4 4 0 01-4-4V6h3z" /></svg>
-    : <svg width={17} height={17} viewBox="0 0 24 24" fill={GOLD_ICON} aria-hidden><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z" /></svg>;
-
-  return (
-    <div role="button" onClick={onOpen} style={{ position: 'relative', flex: '0 0 100%', aspectRatio: '984 / 446', borderRadius: 20, overflow: 'hidden', scrollSnapAlign: 'start', cursor: 'pointer', background: theme.bg, border: `2.5px solid ${theme.border}`, boxShadow: 'inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 28px rgba(255,255,255,.05), 0 6px 22px rgba(0,0,0,.35)', boxSizing: 'border-box', padding: '3.2% 3.4%', display: 'flex', flexDirection: 'column', gap: '3%' }}>
-      <div aria-hidden style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: 'linear-gradient(115deg, rgba(255,255,255,.13) 0%, rgba(255,255,255,0) 34%, rgba(255,255,255,0) 70%, rgba(255,255,255,.05) 100%)' }} />
-      <Fx id={theme.id} on={on} />
-      {!cl && <Sparkles color={theme.accent} />}
-      {cl && (
-        <div aria-hidden style={{ position: 'absolute', inset: 0, zIndex: 5, pointerEvents: 'none' }}>
-          {([[21.6, 18, 3.2], [35.7, 19.6, 3.8], [60, 5, 3.3], [73, 23, 2.5], [37.7, 33, 2.7], [64.6, 46.7, 2.1], [91, 61, 1.9], [28, 74.6, 3.1], [64.7, 64.5, 1.9], [92.7, 83.6, 2.5], [8, 82, 2.1], [50, 92, 1.7]] as [number, number, number][]).map(([l, t, z], i) => (
-            <svg key={i} className="bs-twk" viewBox="0 0 24 24" style={{ position: 'absolute', left: l + '%', top: t + '%', width: z + '%', opacity: 0.1, filter: 'drop-shadow(0 0 4px rgba(255,255,255,.7))', animation: `bsTwk ${2.6 + (i % 4) * 0.5}s ease-in-out ${(i * 0.43) % 2.6}s infinite` }}>
-              <path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z" fill="#fff" />
-            </svg>
-          ))}
-        </div>
-      )}
-      <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 7, color: theme.titleColor, fontSize: cl ? u(34) : 14, fontWeight: 800, letterSpacing: 1.5, textShadow: '0 1px 3px rgba(0,0,0,.4)' }}>
-          {TitleIcon}{theme.title}
-          <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="#9AA6B2" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
-        </div>
-      </div>
-
-      <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: cl ? '32% 1fr' : '38% 1fr', gap: cl ? '3.2%' : '2.5%' }}>
-        {r1 ? (
-          <div className="bs-r1" style={{ animation: 'bsIn .6s cubic-bezier(.16,1,.3,1) both', borderRadius: 19, border: '2px solid transparent', background: 'linear-gradient(160deg, rgba(88,68,32,.78), rgba(30,26,22,.92)) padding-box, linear-gradient(160deg, #C9A24A 0%, #8E6B26 55%, #B98F3A 100%) border-box', boxShadow: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, padding: '6px 4px', minWidth: 0 }}>
-            {r1.clan
-              ? <div style={{ height: u(100), display: 'flex', alignItems: 'center', justifyContent: 'center', paddingLeft: 4 }}><ClanRibbon emblem={r1.clan.emblem} color={r1.clan.color} tag={r1.clan.tag} level={r1.clan.level} height={u(75)} animate /></div>
-              : <BoardAvatar row={r1} size={58} ring="#F2C14E" rank={1} crown />}
-            <div style={{ fontSize: cl ? u(36) : 14.5, fontWeight: cl ? 700 : 800, letterSpacing: 0, textShadow: '0 1px 3px rgba(0,0,0,.45)', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: cl ? 0 : 4 }}>{r1.name}</div>
-            <div style={{ fontSize: cl ? u(40) : 19, lineHeight: 1.05, textShadow: '0 0 12px rgba(242,193,78,.45)' }}>{val(r1, '#F7CB5B')}</div>
-            <div style={{ fontSize: cl ? u(24) : 11.5, color: '#B4BEC8', fontWeight: 500 }}>{r1.sub ?? (r1.lvl ? 'level' : theme.unit)}</div>
-          </div>
-        ) : <div />}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '4%', minWidth: 0 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-            {[r2, r3].map((r, i) => r ? (
-              <div key={i} className="bs-in" style={{ animationDelay: `${0.12 + i * 0.1}s`, borderRadius: 17, border: '2px solid transparent', background: (i === 0 ? 'linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.04))' : 'linear-gradient(160deg, rgba(150,106,40,.34), rgba(62,42,18,.55))') + ' padding-box, ' + (i === 0 ? 'linear-gradient(160deg, #CDD2D8, #8D9298 55%, #BFC4CA)' : 'linear-gradient(160deg, #C79A47, #8A6528 55%, #B88A3C)') + ' border-box', boxShadow: 'none', padding: '6px 8px', minWidth: 0 }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
-                  <BoardAvatar row={r} size={cl ? u(58) : 30} ring={i === 0 ? '#C9D1DA' : '#C99A3A'} rank={i + 2} />
-                  <span style={{ fontSize: cl ? u(34) : 14.5 }}>{val(r)}</span>
-                </div>
-                <div style={{ fontSize: cl ? u(33) : 13, fontWeight: cl ? 700 : 800, letterSpacing: 0, textShadow: '0 1px 3px rgba(0,0,0,.4)', marginTop: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</div>
-              </div>
-            ) : <div key={i} />)}
-          </div>
-          {[r4, r5].map((r, i) => r ? (
-            <div key={i} className="bs-in" style={{ animationDelay: `${0.34 + i * 0.1}s`, display: 'flex', alignItems: 'center', gap: 8, fontSize: cl ? u(32) : 13, fontWeight: cl ? 500 : 700, borderTop: i === 1 ? '1px solid rgba(255,255,255,.16)' : 0, paddingTop: i === 1 ? 4 : 0, textShadow: '0 1px 2px rgba(0,0,0,.35)' }}>
-              <span style={{ width: 14, color: '#9AA6B2', fontWeight: 800 }}>{i + 4}</span>
-              {r.clan ? <EmblemDot k={r.clan.emblem} ring={CLAN_COLORS[((r.clan.color % CLAN_COLORS.length) + CLAN_COLORS.length) % CLAN_COLORS.length].light} size={cl ? u(44) : 20} /> : <div style={{ width: 22, height: 22, flex: '0 0 22px', borderRadius: '50%', overflow: 'hidden', background: '#2E2D37', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 9, fontWeight: 800 }}>
-                {r.photo
-                  // eslint-disable-next-line @next/next/no-img-element
-                  ? <img decoding="async" src={r.photo} alt="" referrerPolicy="no-referrer" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                  : r.name.slice(0, 2).toUpperCase()}
-              </div>}
-              <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
-              <span style={{ color: '#fff', fontWeight: 700 }}>{r.lvl ?? theme.fmt(r.value)}</span>
-            </div>
-          ) : null)}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-
 
 // ─── Papan peringkat gaya podium (juara 2 · 1 · 3) di kartu kaca ────────────
 function PodiumSlide({ theme, rows, onOpen }: { theme: BoardTheme; rows: BoardRow[]; onOpen: () => void }) {
@@ -624,10 +489,8 @@ function Hero({ onGlow }: { onGlow?: (id: string) => void }) {
       {!ready && total === 0 && <div style={{ aspectRatio: '984 / 446', borderRadius: 20, background: 'linear-gradient(90deg,#2E2D37 25%,#33323B 50%,#2E2D37 75%)', backgroundSize: '200% 100%', animation: 'shimmer 1.5s infinite linear' }} />}
       <div ref={ref} onScroll={onScroll} onTouchStart={() => { lastTouch.current = Date.now(); }} className="no-scrollbar" style={{ position: 'relative', display: 'flex', gap: 12, overflowX: 'auto', scrollSnapType: 'x mandatory', borderRadius: 20 }}>
         {ready && <MusicSlide on={active === 0} onOpen={() => router.push('/musik')} />}
-        {boardSlides.map(({ t, rows }, i) => (
-          rows[0]?.clan
-            ? <BoardSlide key={t.id} theme={t} rows={rows} on={i + (ready ? 1 : 0) === active} onOpen={() => router.push(t.href)} />
-            : <PodiumSlide key={t.id} theme={t} rows={rows} onOpen={() => router.push(t.href)} />
+        {boardSlides.map(({ t, rows }) => (
+          <PodiumSlide key={t.id} theme={t} rows={rows} onOpen={() => router.push(t.href)} />
         ))}
       </div>
     </div>
@@ -682,7 +545,7 @@ function ContinueReading() {
           const ch = (h.chapterNumber || h.chapterTitle || '').toString().replace(/^ch(apter)?\.?\s*/i, '');
           return (
             <Link key={i} href={`/chapter?url=${encodeURIComponent(h.chapterLink)}&thumb=${encodeURIComponent(h.mangaThumb||'')}&mangaTitle=${encodeURIComponent(h.mangaTitle||'')}`} style={{ flex: `0 0 ${u(252)}px`, minWidth: 0 }}>
-              <div style={{ position: 'relative', aspectRatio: '252 / 140', borderRadius: u(28), overflow: 'hidden', background: CARD, border: '1px solid rgba(255,255,255,.2)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.3)' }}>
+              <div className="lg-rim" style={{ position: 'relative', aspectRatio: '252 / 140', borderRadius: u(28), overflow: 'hidden', background: CARD, border: '1px solid rgba(255,255,255,.2)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.3)' }}>
                 <img decoding="async" src={h.mangaThumb} alt="" referrerPolicy="no-referrer" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top' }} />
                 <div aria-hidden style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '55%', background: 'linear-gradient(to top, rgba(0,0,0,.7), rgba(0,0,0,0))' }} />
                 <span style={{ position: 'absolute', left: u(18), bottom: u(14), fontSize: u(30), fontWeight: 700, letterSpacing: 0, color: '#fff', textShadow: '0 1px 4px rgba(0,0,0,.6)' }}>Ch. {ch}</span>
@@ -748,7 +611,7 @@ const LatestList = memo(function LatestList({ items }: { items: any[] }) {
         const ch = chNum(m.chapter);
         return (
           <Link key={i} href={mangaHref(m)} style={{ flex: '0 0 38%', minWidth: 0, scrollSnapAlign: 'start' }}>
-            <div style={{ position: 'relative', paddingTop: '142%', borderRadius: 24, overflow: 'hidden', background: CARD, border: '1px solid rgba(255,255,255,.14)' }}>
+            <div className="lg-rim" style={{ position: 'relative', paddingTop: '142%', borderRadius: 24, overflow: 'hidden', background: CARD, border: '1px solid rgba(255,255,255,.14)' }}>
               <Cover src={m.thumb} alt={m.title} />
               <div aria-hidden style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '30%', background: 'linear-gradient(to top, rgba(0,0,0,.6), rgba(0,0,0,0))' }} />
               {ch && <span style={{ ...pill, position: 'absolute', top: 8, left: 8 }}>{ch}</span>}
@@ -812,7 +675,7 @@ const PosterCard = memo(function PosterCard({ m, w }: { m: any; w: string }) {
   const ch = chNum(m.chapter);
   return (
     <Link href={mangaHref(m)} style={{ flex: `0 0 ${w}`, minWidth: 0 }}>
-      <div style={{ position: 'relative', paddingTop: '150%', borderRadius: 22, overflow: 'hidden', background: CARD, border: '1px solid rgba(255,255,255,.16)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.3)' }}>
+      <div className="lg-rim" style={{ position: 'relative', paddingTop: '150%', borderRadius: 22, overflow: 'hidden', background: CARD, border: '1px solid rgba(255,255,255,.16)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.3)' }}>
         <Cover src={m.thumb} alt={m.title} />
         <div style={{ position: 'absolute', top: 8, left: 8, display: 'flex', gap: 4 }}>
           <TypeBadge item={m} />
@@ -985,7 +848,7 @@ export default function Home() {
         @media (prefers-reduced-motion: reduce) { .bs-in, .bs-twk { animation: none !important; } }
       `}</style>
 
-      <div style={{ position: 'relative', isolation: 'isolate', background: 'var(--bg)', color: '#fff', minHeight: '100vh', paddingBottom: 24, fontFamily: '"Montserrat", system-ui, sans-serif', letterSpacing: 0 }}>
+      <div style={{ position: 'relative', isolation: 'isolate', background: 'transparent', color: '#fff', minHeight: '100vh', paddingBottom: 24, fontFamily: '"Montserrat", system-ui, sans-serif', letterSpacing: 0 }}>
         <Header onSearch={goSearch} />
         {loading ? (
           <SkeletonHome />

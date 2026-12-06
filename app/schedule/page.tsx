@@ -6,6 +6,7 @@ import Link from 'next/link';
 // Deteksi negara dari title/link
 
 import { SlidersHorizontal, X } from 'lucide-react';
+import { LG, LG_ON, LG_SHEET } from '@/lib/glass';
 import { readBrowseCache, writeBrowseCache, browseUrl, uuidOf, BROWSE_FRESH_MS } from '@/lib/browseCache';
 
 interface MangaItem {
@@ -109,12 +110,12 @@ const Card = memo(function Card({ item, label, eager }: { item: MangaItem; label
   const ch = chNum(item.chapter);
   return (
     <Link href={`/manga?url=${encodeURIComponent(item.link)}`} style={{ minWidth: 0, contentVisibility: 'auto', containIntrinsicSize: 'auto 270px' }}>
-      <div style={{ position: 'relative', paddingTop: '150%', borderRadius: 22, overflow: 'hidden', background: '#2E2D37' }}>
+      <div className="lg-rim" style={{ position: 'relative', paddingTop: '150%', borderRadius: 22, overflow: 'hidden', background: 'rgba(255,255,255,.06)' }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={item.thumb} alt={item.title} loading={eager ? 'eager' : 'lazy'} decoding="async" referrerPolicy="no-referrer" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
         <div style={{ position: 'absolute', top: 8, left: 8, display: 'flex', gap: 4 }}>
-          <span style={{ background: 'rgba(20,19,24,.82)', fontSize: 10, fontWeight: 800, padding: '3px 8px', borderRadius: 7 }}>{label}</span>
-          {isFresh(item.time) && <span style={{ background: CORAL, color: '#fff', fontSize: 10, fontWeight: 800, padding: '3px 8px', borderRadius: 7 }}>BARU</span>}
+          <span style={{ background: 'rgba(20,19,24,.5)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.2), inset 0 1px 0 rgba(255,255,255,.35)', fontSize: 10, fontWeight: 800, padding: '3px 8px', borderRadius: 7, zIndex: 1 }}>{label}</span>
+          {isFresh(item.time) && <span style={{ background: 'linear-gradient(145deg, rgba(255,107,107,.96), rgba(255,107,107,.72))', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.5)', color: '#fff', fontSize: 10, fontWeight: 800, padding: '3px 8px', borderRadius: 7, zIndex: 1 }}>BARU</span>}
         </div>
       </div>
       <div style={{ fontSize: 14, fontWeight: 800, lineHeight: 1.2, letterSpacing: -0.5, marginTop: 8, ...clamp2 }}>{item.title}</div>
@@ -132,8 +133,8 @@ const Grid = memo(function Grid({ items, appliedFormat, loadingMore }: { items: 
       ))}
       {loadingMore && Array.from({ length: ((3 - (items.length % 3)) % 3) + 3 }).map((_, i) => (
         <div key={'sk' + i} className="animate-pulse" aria-hidden>
-          <div style={{ paddingTop: '150%', borderRadius: 22, background: '#2E2D37' }} />
-          <div style={{ height: 12, borderRadius: 6, background: '#2E2D37', marginTop: 10, width: '85%' }} />
+          <div style={{ paddingTop: '150%', borderRadius: 22, background: 'rgba(255,255,255,.07)' }} />
+          <div style={{ height: 12, borderRadius: 6, background: 'rgba(255,255,255,.07)', marginTop: 10, width: '85%' }} />
         </div>
       ))}
     </div>
@@ -147,7 +148,7 @@ const GenreChips = memo(function GenreChips({ applied, onPick }: { applied: stri
       {GENRES.map(g => {
         const on = applied === g;
         return (
-          <button key={g} onClick={() => onPick(g)} style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 8, padding: '9px 18px', borderRadius: 99, fontSize: 15, fontWeight: 800, letterSpacing: -0.4, background: on ? '#F3F2F7' : 'transparent', color: on ? '#1B1A20' : '#fff', border: on ? '1px solid #F3F2F7' : '1px solid rgba(255,255,255,.14)' }}>
+          <button key={g} onClick={() => onPick(g)} style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 8, padding: '9px 18px', borderRadius: 99, fontSize: 15, fontWeight: 800, letterSpacing: -0.4, ...(on ? LG_ON : LG), color: on ? '#1B1A20' : '#fff' }}>
             {on && <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="#1B1A20" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"><polyline points="4 12 10 18 20 6" /></svg>}
             {g}
           </button>
@@ -349,10 +350,10 @@ export default function BrowsePage() {
     : items), [items, appliedFormat, searchQuery]);
 
   return (
-    <div className="bg-[#1B1A20] min-h-screen text-white max-w-md mx-auto pb-24">
+    <div className="min-h-screen text-white max-w-md mx-auto pb-24">
       {/* Pencarian + lonceng */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 14px 12px' }}>
-        <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 12, background: '#2E2D37', borderRadius: 99, padding: '14px 18px' }}>
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 12, ...LG, borderRadius: 99, padding: '14px 18px' }}>
           <svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={MUTED} strokeWidth={2} strokeLinecap="round"><circle cx={11} cy={11} r={7.5} /><line x1={21} y1={21} x2={16.5} y2={16.5} /></svg>
           <input
             type="text"
@@ -373,15 +374,15 @@ export default function BrowsePage() {
       </div>
 
       {/* Tab tipe */}
-      <div style={{ display: 'flex', margin: '0 14px', padding: 5, borderRadius: 99, background: '#25242B', border: '1px solid rgba(255,255,255,.06)' }}>
+      <div style={{ display: 'flex', margin: '0 14px', padding: 5, borderRadius: 99, ...LG }}>
         {tabs.map(t => (
-          <button key={t} onClick={() => pickTab(t)} style={{ flex: 1, padding: '10px 0', borderRadius: 99, fontSize: 15, fontWeight: 800, letterSpacing: -0.5, border: 0, background: activeTab === t ? '#18171C' : 'transparent', color: activeTab === t ? '#fff' : MUTED }}>{t}</button>
+          <button key={t} onClick={() => pickTab(t)} style={{ flex: 1, padding: '10px 0', borderRadius: 99, fontSize: 15, fontWeight: 800, letterSpacing: -0.5, border: activeTab === t ? '1px solid rgba(255,255,255,.28)' : '1px solid transparent', background: activeTab === t ? 'linear-gradient(145deg, rgba(255,255,255,.3), rgba(255,255,255,.1))' : 'transparent', boxShadow: activeTab === t ? 'inset 0 1px 0 rgba(255,255,255,.5), 0 2px 8px rgba(0,0,0,.25)' : 'none', color: activeTab === t ? '#fff' : MUTED }}>{t}</button>
         ))}
       </div>
 
       {/* Filter + chip genre */}
       <div className="no-scrollbar" style={{ display: 'flex', gap: 10, overflowX: 'auto', padding: '16px 14px 4px' }}>
-        <button onClick={openSheet} style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 8, padding: '9px 18px', borderRadius: 99, fontSize: 15, fontWeight: 800, letterSpacing: -0.4, color: '#fff', background: 'transparent', border: '1px solid rgba(255,255,255,.14)' }}>
+        <button onClick={openSheet} style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 8, padding: '9px 18px', borderRadius: 99, fontSize: 15, fontWeight: 800, letterSpacing: -0.4, color: '#fff', ...LG }}>
           <SlidersHorizontal className="w-4 h-4" />Filter
         </button>
         <GenreChips applied={appliedGenre} onPick={pickGenre} />
@@ -402,9 +403,9 @@ export default function BrowsePage() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '18px 10px' }} aria-busy="true" aria-label="Memuat komik...">
             {Array.from({ length: 9 }).map((_, i) => (
               <div key={i} className="animate-pulse">
-                <div style={{ paddingTop: '150%', borderRadius: 22, background: '#2E2D37' }} />
-                <div style={{ height: 12, borderRadius: 6, background: '#2E2D37', marginTop: 10, width: '85%' }} />
-                <div style={{ height: 10, borderRadius: 6, background: '#2E2D37', marginTop: 6, width: '45%' }} />
+                <div style={{ paddingTop: '150%', borderRadius: 22, background: 'rgba(255,255,255,.07)' }} />
+                <div style={{ height: 12, borderRadius: 6, background: 'rgba(255,255,255,.07)', marginTop: 10, width: '85%' }} />
+                <div style={{ height: 10, borderRadius: 6, background: 'rgba(255,255,255,.07)', marginTop: 6, width: '45%' }} />
               </div>
             ))}
           </div>
@@ -427,7 +428,7 @@ export default function BrowsePage() {
       {showSheet && (
         <div className="fixed inset-0 z-[60] flex flex-col justify-end">
           <div className="absolute inset-0 bg-black/60" onClick={() => setShowSheet(false)} />
-          <div className="relative bg-[#2E2D37] rounded-t-3xl max-h-[92vh] flex flex-col">
+          <div className="relative rounded-t-3xl max-h-[92vh] flex flex-col" style={LG_SHEET}>
             <div className="flex justify-center pt-3 pb-1 shrink-0">
               <div className="w-12 h-1.5 rounded-full bg-white/20" />
             </div>
@@ -438,12 +439,12 @@ export default function BrowsePage() {
 
             <div className="overflow-y-auto flex-1 px-5 pb-4">
               <h3 className="text-xl font-extrabold text-white mt-4 mb-3">Urutkan</h3>
-              <div className="flex rounded-full bg-[#33323A] p-1">
+              <div className="flex rounded-full p-1" style={LG}>
                 {([['update', 'Terkini'], ['popular', 'Populer']] as const).map(([v, label]) => (
                   <button
                     key={v}
                     onClick={() => setPendingSort(v)}
-                    className={'flex-1 py-3 rounded-full text-lg font-extrabold ' + (pendingSort === v ? 'bg-[#18171C] text-white' : 'text-[#8F94A3]')}
+                    className={'flex-1 py-3 rounded-full text-lg font-extrabold ' + (pendingSort === v ? 'bg-white/20 text-white' : 'text-[#A9A7B8]')}
                   >{label}</button>
                 ))}
               </div>
@@ -454,7 +455,7 @@ export default function BrowsePage() {
                   <button
                     key={v}
                     onClick={() => setPendingStatus(pendingStatus === v ? null : v)}
-                    className={'px-5 py-2.5 rounded-full border text-lg font-extrabold ' + (pendingStatus === v ? 'bg-[#F3F2F7] text-[#1B1A20] border-[#F3F2F7]' : 'text-white border-white/15')}
+                    className={'px-5 py-2.5 rounded-full border text-lg font-extrabold ' + (pendingStatus === v ? 'bg-white/90 text-[#1B1A20] border-white' : 'text-white border-white/15 bg-white/[.06]')}
                   >{label}</button>
                 ))}
               </div>
@@ -465,7 +466,7 @@ export default function BrowsePage() {
                   <button
                     key={f}
                     onClick={() => setPendingFormat(pendingFormat === f ? null : f)}
-                    className={'px-5 py-2.5 rounded-full border text-lg font-extrabold ' + (pendingFormat === f ? 'bg-[#F3F2F7] text-[#1B1A20] border-[#F3F2F7]' : 'text-white border-white/15')}
+                    className={'px-5 py-2.5 rounded-full border text-lg font-extrabold ' + (pendingFormat === f ? 'bg-white/90 text-[#1B1A20] border-white' : 'text-white border-white/15 bg-white/[.06]')}
                   >{f}</button>
                 ))}
               </div>
@@ -476,7 +477,7 @@ export default function BrowsePage() {
                   <button
                     key={g}
                     onClick={() => setPendingGenre(pendingGenre === g ? null : g)}
-                    className={'px-5 py-2.5 rounded-full border text-lg font-extrabold ' + (pendingGenre === g ? 'bg-[#F3F2F7] text-[#1B1A20] border-[#F3F2F7]' : 'text-white border-white/15')}
+                    className={'px-5 py-2.5 rounded-full border text-lg font-extrabold ' + (pendingGenre === g ? 'bg-white/90 text-[#1B1A20] border-white' : 'text-white border-white/15 bg-white/[.06]')}
                   >{g}</button>
                 ))}
               </div>

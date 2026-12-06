@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { LG, LG_ON, lgTint } from '@/lib/glass';
 
 // Ukuran UI disamakan dengan layar Jadwal Tayang (screenshot 1080px ≈ 393dp, 1dp = 2.75px).
-const BG = '#1B1A20', CARD = '#26252C', CHIP = '#34333D', MUTED = '#A9A7B8', GOLD = '#F5C242';
+const CHIP = 'rgba(255,255,255,.1)', MUTED = '#A9A7B8', GOLD = '#F5C242';
 
 type Item = { title: string; link: string; thumb: string; chapter?: string; time?: string; type?: string; score?: string; status?: string };
 type Tab = 'semua' | 'manhwa' | 'manga' | 'manhua';
@@ -163,7 +164,7 @@ export default function UpdatePage() {
   const selCount = byDay[sel].length;
 
   return (
-    <div style={{ background: BG, color: '#fff', minHeight: '100vh', padding: '14px 12px 130px' }}>
+    <div style={{ color: '#fff', minHeight: '100vh', padding: '14px 12px 130px' }}>
       <style>{`a{text-decoration:none;color:inherit} button{font-family:inherit;cursor:pointer} ::-webkit-scrollbar{display:none}`}</style>
 
       {/* header */}
@@ -182,10 +183,10 @@ export default function UpdatePage() {
           const future = i > todayIdx;
           const has = byDay[i].length > 0;
           return (
-            <button key={i} onClick={() => setSel(i)} disabled={future} style={{ flex: 1, minWidth: 0, height: 71, border: 0, borderRadius: 16, padding: 0, background: on ? '#fff' : CARD, color: on ? '#111' : '#fff', opacity: future ? 0.45 : 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 7, transition: 'background .2s' }}>
+            <button key={i} onClick={() => setSel(i)} disabled={future} style={{ flex: 1, minWidth: 0, height: 71, borderRadius: 16, padding: 0, ...(on ? LG_ON : LG), color: on ? '#111' : '#fff', opacity: future ? 0.45 : 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 7, transition: 'background .2s' }}>
               <span style={{ fontSize: 10.5, lineHeight: '13px', fontWeight: 700, letterSpacing: 0.6, color: on ? '#555' : MUTED }}>{DAY_SHORT[i]}</span>
               <span style={{ fontSize: 18, lineHeight: '22px', fontWeight: 800 }}>{d.getDate()}</span>
-              <span style={{ width: 5, height: 5, borderRadius: '50%', background: on ? GOLD : has ? GOLD : '#4A4955', opacity: on || has ? 1 : 0.9 }} />
+              <span style={{ width: 5, height: 5, borderRadius: '50%', background: on ? GOLD : has ? GOLD : 'rgba(255,255,255,.25)', opacity: on || has ? 1 : 0.9 }} />
             </button>
           );
         })}
@@ -196,7 +197,7 @@ export default function UpdatePage() {
         {TABS.map((t) => {
           const on = tab === t.k;
           return (
-            <button key={t.k} onClick={() => setTab(t.k)} style={{ flex: '0 0 auto', border: 0, borderRadius: 99, height: 28, padding: '0 14px', fontSize: 12.5, fontWeight: 700, background: on ? GOLD : CARD, color: on ? '#1B1A20' : MUTED }}>
+            <button key={t.k} onClick={() => setTab(t.k)} style={{ flex: '0 0 auto', borderRadius: 99, height: 28, padding: '0 14px', fontSize: 12.5, fontWeight: 700, ...(on ? lgTint('245,194,66') : LG), color: on ? '#1B1A20' : MUTED }}>
               {t.label}
             </button>
           );
@@ -221,7 +222,7 @@ export default function UpdatePage() {
 
       {loading && items.length === 0 && !error && (
         <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {[0, 1, 2].map((i) => <div key={i} style={{ height: 109, borderRadius: 20, background: CARD, opacity: 0.6, marginLeft: 60 }} />)}
+          {[0, 1, 2].map((i) => <div key={i} style={{ height: 109, borderRadius: 20, ...LG, opacity: 0.6, marginLeft: 60 }} />)}
         </div>
       )}
 
@@ -239,8 +240,8 @@ export default function UpdatePage() {
                 const tp = (m.type || 'Manga').toLowerCase();
                 const hasScore = m.score && m.score !== 'N/A';
                 return (
-                  <Link key={m.link} href={'/manga?url=' + encodeURIComponent(m.link)} style={{ display: 'flex', alignItems: 'center', gap: 12, background: CARD, borderRadius: 20, padding: 9, border: '1.5px solid rgba(255,255,255,.07)' }}>
-                    <div style={{ flex: '0 0 65px', width: 65, height: 88, borderRadius: 8, overflow: 'hidden', background: '#2E2D37' }}>
+                  <Link key={m.link} href={'/manga?url=' + encodeURIComponent(m.link)} className="lg-press" style={{ display: 'flex', alignItems: 'center', gap: 12, ...LG, borderRadius: 20, padding: 9, contentVisibility: 'auto', containIntrinsicSize: 'auto 109px' }}>
+                    <div style={{ flex: '0 0 65px', width: 65, height: 88, borderRadius: 10, overflow: 'hidden', background: 'rgba(255,255,255,.08)', boxShadow: '0 0 0 1px rgba(255,255,255,.16)' }}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img decoding="async" loading="lazy" src={m.thumb} alt="" referrerPolicy="no-referrer" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                     </div>
@@ -269,7 +270,7 @@ export default function UpdatePage() {
       )}
 
       {hasMore && items.length > 0 && (
-        <button onClick={loadMore} disabled={loading} style={{ display: 'block', margin: '24px auto 0', border: 0, borderRadius: 99, padding: '11px 26px', background: CARD, color: '#fff', fontWeight: 800, fontSize: 13.5, opacity: loading ? 0.6 : 1 }}>
+        <button onClick={loadMore} disabled={loading} style={{ display: 'block', margin: '24px auto 0', borderRadius: 99, padding: '11px 26px', ...LG, color: '#fff', fontWeight: 800, fontSize: 13.5, opacity: loading ? 0.6 : 1 }}>
           {loading ? 'Memuat…' : 'Muat lebih banyak'}
         </button>
       )}

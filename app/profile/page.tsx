@@ -31,6 +31,7 @@ import { LevelPill } from '@/components/LevelPill';
 import ExpBar from '@/components/ExpBar';
 import RolePill from '@/components/RolePill';
 import ClanTag from '@/components/clan/ClanTag';
+import { LG, LG_BLUR, LG_SHEET } from '@/lib/glass';
 import { nf as nfLv } from '@/lib/levelTiers';
 
 
@@ -940,7 +941,7 @@ function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () 
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,.7)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }} onClick={onClose}>
       <style>{'@keyframes kkSheetUp{from{transform:translateY(36px);opacity:0}to{transform:none;opacity:1}}'}</style>
-      <div onClick={e => e.stopPropagation()} style={{ background: 'linear-gradient(180deg,#2E2D37,#26252D)', borderRadius: '28px 28px 0 0', width: '100%', maxWidth: 480, maxHeight: '88vh', overflowY: 'auto', padding: '10px 16px 36px', border: '1px solid rgba(255,255,255,.07)', borderBottom: 0, boxShadow: '0 -12px 40px rgba(0,0,0,.5)', animation: 'kkSheetUp .22s ease-out' }}>
+      <div onClick={e => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, rgba(58,56,72,.84), rgba(30,29,38,.94))', backdropFilter: 'blur(16px) saturate(160%)', WebkitBackdropFilter: 'blur(16px) saturate(160%)', borderRadius: '28px 28px 0 0', width: '100%', maxWidth: 480, maxHeight: '88vh', overflowY: 'auto', padding: '10px 16px 36px', border: '1px solid rgba(255,255,255,.16)', borderBottom: 0, boxShadow: 'inset 0 1px 0 rgba(255,255,255,.3), 0 -12px 40px rgba(0,0,0,.5)', animation: 'kkSheetUp .22s ease-out' }}>
         <div style={{ width: 42, height: 5, background: '#4A4955', borderRadius: 3, margin: '0 auto 12px' }} />
         <div style={{ position: 'relative', textAlign: 'center', marginBottom: 14, paddingBottom: 12, borderBottom: '1px solid rgba(255,255,255,.07)' }}>
           <div style={{ fontSize: 17, fontWeight: 800, letterSpacing: -0.4 }}>{title}</div>
@@ -1125,12 +1126,12 @@ function Announcements({ uid, role }: { uid: string; role: string }) {
     }
   };
 
-  const FIELD: React.CSSProperties = { width: '100%', boxSizing: 'border-box', background: '#1B1A20', border: '1px solid rgba(255,255,255,.12)', borderRadius: 14, padding: '10px 13px', color: '#fff', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', outline: 'none' };
+  const FIELD: React.CSSProperties = { width: '100%', boxSizing: 'border-box', background: 'rgba(255,255,255,.06)', border: '1px solid rgba(255,255,255,.14)', borderRadius: 14, padding: '10px 13px', color: '#fff', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', outline: 'none', boxShadow: 'inset 0 1px 2px rgba(0,0,0,.25)' };
 
   return (
     <div style={{ padding: '0 16px' }}>
       {staff && (
-        <div style={{ margin: '14px 0 0', background: CARD, borderRadius: 18, padding: open ? 14 : 0, overflow: 'hidden' }}>
+        <div style={{ margin: '14px 0 0', ...LG, borderRadius: 18, padding: open ? 14 : 0, overflow: 'hidden' }}>
           {!open ? (
             <button onClick={() => setOpen(true)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, background: 'none', border: 0, color: MUTED, padding: '11px 14px', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', textAlign: 'left' }}>
               <Send size={16} color={ICON} /> Tulis pengumuman untuk semua user…
@@ -1180,7 +1181,7 @@ function Announcements({ uid, role }: { uid: string; role: string }) {
                   {menuId === p.id && (
                     <>
                       <div onClick={() => setMenuId(null)} style={{ position: 'fixed', inset: 0, zIndex: 40 }} />
-                      <div style={{ position: 'absolute', right: 0, top: 28, zIndex: 41, minWidth: 130, background: '#2E2D37', border: '1px solid rgba(255,255,255,.12)', borderRadius: 14, overflow: 'hidden', boxShadow: '0 8px 24px rgba(0,0,0,.45)' }}>
+                      <div style={{ position: 'absolute', right: 0, top: 28, zIndex: 41, minWidth: 130, ...LG_SHEET, borderRadius: 14, overflow: 'hidden' }}>
                         <button onClick={() => startEdit(p)} style={{ display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 0, color: '#fff', padding: '11px 16px', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer' }}>Edit</button>
                         <button onClick={() => { setMenuId(null); remove(p.id); }} style={{ display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 0, borderTop: '1px solid rgba(255,255,255,.08)', color: '#ff6b6b', padding: '11px 16px', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer' }}>Hapus</button>
                       </div>
@@ -1492,7 +1493,7 @@ export default function ProfilePage() {
   );
 
   return (
-    <div style={{ background: '#1B1A20', color: '#fff', minHeight: '100vh', paddingBottom: 130 }}>
+    <div style={{ color: '#fff', minHeight: '100vh', paddingBottom: 130 }}>
 
       {/* Header: gaya timeline (avatar + nama/ID + pil, Exp, dua kartu) */}
       <div style={{ padding: '18px 16px 0' }}>
@@ -1537,7 +1538,7 @@ export default function ProfilePage() {
             { icon: <svg width={22} height={22} viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 12L2 9l4-6z" fill="#4cc3f0" /><path d="M2 9h20M9 3l3 18M15 3l-3 18" stroke="rgba(255,255,255,.55)" fill="none" strokeWidth={1} /></svg>, v: fmt(koin), l: 'Crystal' },
             { icon: <svg width={22} height={22} viewBox="0 0 24 24" aria-hidden><path d="M6 3h12l4.5 6L12 21.5 1.5 9z" fill="#d23fe6" /><path d="M6 3h12l4.5 6h-21z" fill="#f08cff" /><path d="M12 21.5L7.5 9h9z" fill="#a51ec0" /><path d="M6 3h12l4.5 6L12 21.5 1.5 9z" fill="none" stroke="#7a1090" strokeWidth={1.1} strokeLinejoin="round" /></svg>, v: fmt(gems), l: 'Gems' },
           ].map((x) => (
-            <div key={x.l} style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, background: CARD, border: '1px solid rgba(255,255,255,.14)', borderRadius: 15, padding: '9px 14px' }}>
+            <div key={x.l} style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, ...LG, borderRadius: 15, padding: '9px 14px' }}>
               {x.icon}
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: 17, fontWeight: 800, letterSpacing: -0.5, lineHeight: 1.15 }}>{x.v}</div>
@@ -1547,11 +1548,11 @@ export default function ProfilePage() {
           ))}
         </div>
       </div>
-      <div style={{ height: 1, background: 'rgba(255,255,255,.1)', margin: '14px 0 0' }} />
+      <div style={{ height: 1, background: 'linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.22), rgba(255,255,255,0))', margin: '14px 0 0' }} />
 
       {/* Hadiah Border level: hanya muncul kalau sudah bisa diambil */}
       {rewardReady && nextReward && (
-        <div style={{ margin: '14px 16px 0', background: CARD, borderRadius: 18, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{ margin: '14px 16px 0', ...LG, borderRadius: 18, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 12 }}>
           <AvatarWithBorder src={photoURL} size={40} borderKey={nextReward.key} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 13, fontWeight: 800, color: MUTED, textTransform: 'uppercase', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Level {nfLv(nextReward.lv)} · Hadiah siap</div>
@@ -1567,10 +1568,10 @@ export default function ProfilePage() {
       {/* Tombol melayang */}
       <div style={{ position: 'fixed', right: 20, bottom: 96, zIndex: 40, display: 'flex', flexDirection: 'column', gap: 16 }}>
         {[
-          { href: '/ranking', label: 'Peringkat', icon: <Users size={28} color="#1B1A20" /> },
-          { href: '/notifikasi', label: 'Notifikasi', icon: <MessageCircle size={28} color="#1B1A20" /> },
+          { href: '/ranking', label: 'Peringkat', icon: <Users size={28} color="#fff" /> },
+          { href: '/notifikasi', label: 'Notifikasi', icon: <MessageCircle size={28} color="#fff" /> },
         ].map((b) => (
-          <Link key={b.href} href={b.href} aria-label={b.label} style={{ width: 64, height: 64, borderRadius: '50%', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 14px rgba(0,0,0,.45)' }}>
+          <Link key={b.href} href={b.href} aria-label={b.label} style={{ ...LG_BLUR, width: 64, height: 64, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }} className="lg-press">
             {b.icon}
           </Link>
         ))}

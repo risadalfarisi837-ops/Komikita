@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useHistory, useFavorites, FavoriteItem } from '@/lib/store';
 import { listDlAll } from '@/lib/downloads';
 import { Clock, Bookmark, Download } from 'lucide-react';
+import { LG, lgTint } from '@/lib/glass';
 
 
 
@@ -42,12 +43,12 @@ function EmptyState({ tab }: { tab: Tab }) {
   }[tab];
   return (
     <div className="flex flex-col items-center justify-center py-20 px-8 text-center">
-      <div className="w-16 h-16 rounded-2xl bg-[#1A1A1F] flex items-center justify-center mb-4 border border-white/5">
+      <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4" style={LG}>
         {cfg.icon}
       </div>
       <p className="text-white font-bold">{cfg.title}</p>
       <p className="text-gray-500 text-sm mt-1">{cfg.desc}</p>
-      <Link href="/" className="mt-6 px-6 py-3 bg-[#2E2D37] text-white font-bold text-sm rounded-full">Jelajahi Manga</Link>
+      <Link href="/" className="mt-6 px-6 py-3 text-white font-bold text-sm rounded-full lg-press" style={LG}>Jelajahi Manga</Link>
     </div>
   );
 }
@@ -61,15 +62,15 @@ function PosterFav({ v }: { v: FavView }) {
   const href = `/manga?url=${encodeURIComponent(v.item.link)}`;
   return (
     <Link href={href} style={{ minWidth: 0, display: 'block' }}>
-      <div style={{ position: 'relative', paddingTop: '138%', borderRadius: 20, overflow: 'hidden', background: '#26252C' }}>
+      <div className="lg-rim" style={{ position: 'relative', paddingTop: '138%', borderRadius: 20, overflow: 'hidden', background: 'rgba(255,255,255,.06)' }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img decoding="async" loading="lazy" src={v.item.thumb} alt={v.item.title} referrerPolicy="no-referrer" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
         <div aria-hidden style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '38%', background: 'linear-gradient(to top, rgba(0,0,0,.72), rgba(0,0,0,0))' }} />
         {v.unread > 0 && (
-          <span style={{ position: 'absolute', top: 0, left: 0, background: '#2196F3', color: '#fff', fontSize: 14, fontWeight: 800, padding: '7px 14px', borderRadius: '20px 0 14px 0' }}>New</span>
+          <span style={{ position: 'absolute', top: 0, left: 0, background: 'linear-gradient(145deg, rgba(33,150,243,.95), rgba(33,150,243,.7))', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.45)', color: '#fff', fontSize: 14, fontWeight: 800, padding: '7px 14px', borderRadius: '20px 0 14px 0', zIndex: 1 }}>New</span>
         )}
         {v.rating && (
-          <span style={{ position: 'absolute', top: 0, right: 0, display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(20,19,24,.78)', color: '#fff', fontSize: 13, fontWeight: 800, padding: '6px 9px', borderRadius: '0 20px 0 14px' }}>
+          <span style={{ position: 'absolute', top: 0, right: 0, display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(20,19,24,.55)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.3)', color: '#fff', fontSize: 13, fontWeight: 800, padding: '6px 9px', borderRadius: '0 20px 0 14px', zIndex: 1 }}>
             <span style={{ color: '#FBBF24' }}>★</span>{v.rating.replace('.', ',')}
           </span>
         )}
@@ -164,7 +165,7 @@ export default function HistoryPage() {
     };
   }), [favorites, history, meta]);
 
-  if (!mounted) return <div className="min-h-screen bg-[#1B1A20]" />;
+  if (!mounted) return <div className="min-h-screen" />;
 
 
   const q = search.toLowerCase();
@@ -195,7 +196,7 @@ export default function HistoryPage() {
   const totalNew = favViews.reduce((s, v) => s + v.unread, 0);
 
   return (
-    <div style={{ background: '#1B1A20', color: '#fff', minHeight: '100vh', padding: '20px 18px 140px' }}>
+    <div style={{ color: '#fff', minHeight: '100vh', padding: '20px 18px 140px' }}>
       <style>{`a{text-decoration:none;color:inherit} button{font-family:inherit;cursor:pointer}`}</style>
 
       {/* judul + urutkan */}
@@ -212,7 +213,7 @@ export default function HistoryPage() {
         )}
       </div>
 
-      <Link href="/unduhan" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginTop: 14, height: 36, padding: '0 16px', borderRadius: 99, background: '#2E2D37', fontSize: 14, fontWeight: 700 }}>
+      <Link href="/unduhan" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginTop: 14, height: 36, padding: '0 16px', borderRadius: 99, ...LG, fontSize: 14, fontWeight: 700 }}>
         <Download style={{ width: 16, height: 16 }} /> Unduhan{dlCount > 0 && <span style={{ color: '#A9A7B8', fontWeight: 600 }}>· {dlCount} chapter</span>}
       </Link>
 
@@ -225,7 +226,7 @@ export default function HistoryPage() {
             {chips.map(c => {
               const on = filter === c.key;
               return (
-                <button key={c.key} onClick={() => setFilter(c.key)} style={{ flex: '0 0 auto', border: 0, borderRadius: 99, height: 36, padding: '0 19px', fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', background: on ? '#2F6BFF' : '#26252C', color: on ? '#fff' : '#A19FAD', transition: 'background .2s' }}>
+                <button key={c.key} onClick={() => setFilter(c.key)} style={{ flex: '0 0 auto', borderRadius: 99, height: 36, padding: '0 19px', fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', ...(on ? lgTint('47,107,255') : LG), color: on ? '#fff' : '#C3C1CE' }}>
                   {c.label} {c.n}
                 </button>
               );

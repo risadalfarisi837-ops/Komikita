@@ -39,7 +39,7 @@ export default function ExpBar({ level, exp, max, compact = false, fs, bh }: { l
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
       <span style={compact ? { fontSize: 14, fontWeight: 500, color: '#A9A7B8' } : { fontSize: fs ?? 14, fontWeight: 700, letterSpacing: 0, color: '#A9A7B8' }}>{compact ? 'Exp' : 'EXP'}</span>
-      <div style={{ position: 'relative', flex: 1, height: bh ?? (compact ? 7 : 10), borderRadius: 99, background: '#3A3A3D' }}>
+      <div style={{ position: 'relative', flex: 1, height: bh ?? (compact ? 7 : 10), borderRadius: 99, background: 'rgba(255,255,255,.14)', boxShadow: 'inset 0 1px 2px rgba(0,0,0,.35)' }}>
         <div className={sweep ? 'tier-shine' : undefined} style={{ width: `${w}%`, minWidth: pct > 0 ? 8 : 0, height: '100%', borderRadius: 99, background: BAR[t.key] || BAR.stone, boxShadow: glow ? `0 0 ${idx >= 10 ? 14 : 9}px ${t.ring}aa` : 'none', transition: 'width 1s cubic-bezier(.2,.9,.25,1) .2s' }} />
         {twinkle && pct > 0 && (<>
           <i className="tier-spark" style={{ left: `max(2px, calc(${w}% - 12px))`, top: -4, width: 10, height: 10, transition: 'left 1s cubic-bezier(.2,.9,.25,1) .2s' }} />
