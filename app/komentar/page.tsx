@@ -117,6 +117,7 @@ function KomentarContent() {
         teks: t.slice(0, 300),
         waktu: Date.now(),
         chapterTitle: [title, ch && `Ch. ${ch}`].filter(Boolean).join(' · '),
+        url,
         ...(replyTo ? { parentId: replyTo.parentId || replyTo.id } : {}),
       });
       useMissions.getState().addComment();

@@ -25,6 +25,7 @@ import PremiumName from '@/components/PremiumName';
 import RolePill from '@/components/RolePill';
 import ClanTag from '@/components/clan/ClanTag';
 import { isPremiumRole } from '@/lib/premium';
+import '@/app/glass.css';
 import { Rel, getRel, countFriends, sendRequest, cancelRequest, declineRequest, acceptRequest, removeFriend } from '@/lib/friends';
 
 const MUTED = '#8e9bb8';
@@ -55,7 +56,21 @@ function timeAgo(ts: number) {
   return Math.floor(d / 30) + ' bulan lalu';
 }
 
-interface UserComment { id: string; teks: string; waktu: number; chapterTitle?: string; kind: string }
+interface UserComment { id: string; teks: string; waktu: number; chapterTitle?: string; kind: string; room?: string; url?: string }
+
+// Komentar lama belum menyimpan url, jadi dibangun ulang dari kunci ruangnya (url dengan . / diganti _)
+function rebuildUrl(key?: string) {
+  const m = /^https:__([^_]+)_([^_]+)_(.+)$/.exec(key || '');
+  return m ? 'https://' + m[1] + '.' + m[2] + '/' + m[3].replace(/_/g, '/') : '';
+}
+// Tujuan saat komentar diketuk: komentar manga -> halaman manga, komentar chapter -> pembaca chapter
+function commentHref(c: UserComment) {
+  const url = c.url || rebuildUrl(c.room);
+  if (!url) return '';
+  return c.kind === 'mangaComments'
+    ? '/manga?url=' + encodeURIComponent(url)
+    : '/chapter?url=' + encodeURIComponent(url) + '&mangaTitle=' + encodeURIComponent(c.chapterTitle || '');
+}
 
 function Shield({ color, size = 20 }: { color: string; size?: number }) {
   return (
@@ -147,7 +162,7 @@ function UserContent() {
             snap.forEach((room: any) => {
               room.forEach((c: any) => {
                 const v = c.val();
-                if (v && v.uid === uid && v.teks) list.push({ id: node + c.key, teks: v.teks, waktu: v.waktu || 0, chapterTitle: v.chapterTitle || v.mangaTitle || '', kind: node });
+                if (v && v.uid === uid && v.teks) list.push({ id: node + c.key, teks: v.teks, waktu: v.waktu || 0, chapterTitle: v.chapterTitle || v.mangaTitle || '', kind: node, room: String(room.key), url: typeof v.url === 'string' ? v.url : '' });
               });
             });
           } catch { /* node tidak bisa dibaca, lewati */ }
@@ -228,16 +243,19 @@ function UserContent() {
 
   return (
     <Wrap>
-      <div style={{ position: 'relative', background: bannerBg }}>
-        <WallpaperVideo wpKey={prof.activeWallpaper} />
-        <div aria-hidden style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,.38) 0%, rgba(0,0,0,.22) 38%, rgba(10,10,14,.78) 100%)' }} />
-        <div style={{ position: 'relative', paddingBottom: 16 }}>
+      <div style={{ position: 'relative' }}>
+        {/* Foto latar memanjang ke belakang tab lalu memudar ke warna halaman, jadi tidak terpotong di tengah */}
+        <div aria-hidden style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: -190, zIndex: 0, overflow: 'hidden', background: bannerBg, WebkitMaskImage: 'linear-gradient(to bottom,#000 0%,#000 62%,transparent 100%)', maskImage: 'linear-gradient(to bottom,#000 0%,#000 62%,transparent 100%)' }}>
+          <WallpaperVideo wpKey={prof.activeWallpaper} />
+          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,.38) 0%, rgba(0,0,0,.22) 30%, rgba(10,10,14,.62) 70%, rgba(23,24,28,.95) 100%)' }} />
+        </div>
+        <div style={{ position: 'relative', zIndex: 1, paddingBottom: 16 }}>
           {/* Bilah atas */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 'max(16px, env(safe-area-inset-top)) 16px 0' }}>
-            <button onClick={back} aria-label="Kembali" style={{ background: 'none', border: 0, padding: 4, display: 'flex' }}>
-              <svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M11 5l-7 7 7 7" /></svg>
+            <button onClick={back} aria-label="Kembali" className="kg-glass" style={{ width: 40, height: 40, borderRadius: '50%', padding: 0, display: 'grid', placeItems: 'center' }}>
+              <svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M11 5l-7 7 7 7" /></svg>
             </button>
-            {isMe ? <Link href="/settings" style={{ color: '#fff', fontSize: 15, fontWeight: 800, letterSpacing: -0.2, textShadow: '0 1px 4px rgba(0,0,0,.5)' }}>Setting</Link> : <span />}
+            {isMe ? <Link href="/settings" className="kg-glass" style={{ color: '#fff', fontSize: 14.5, fontWeight: 800, letterSpacing: -0.2, height: 38, padding: '0 18px', borderRadius: 99, display: 'inline-flex', alignItems: 'center' }}>Setting</Link> : <span />}
           </div>
 
           {/* Avatar + tombol kamera */}
@@ -330,7 +348,7 @@ function UserContent() {
       </div>
 
       {/* Tab */}
-      <div style={{ display: 'flex', background: '#17181C' }}>
+      <div style={{ display: 'flex', position: 'relative', zIndex: 1 }}>
         {([['semua', 'Semua'], ['komentar', 'Komentar'], ['riwayat', 'Riwayat']] as const).map(([k, label]) => (
           <button key={k} onClick={() => setTab(k)} style={{ flex: 1, background: 'none', border: 0, padding: '15px 0 0', color: tab === k ? '#fff' : '#8E8E98', fontSize: 17.5, fontWeight: 800, letterSpacing: -0.3 }}>
             <span style={{ display: 'inline-block', padding: '0 2px 10px', borderBottom: '3.5px solid ' + (tab === k ? YELLOW : 'transparent'), borderRadius: 2 }}>{label}</span>
@@ -339,7 +357,7 @@ function UserContent() {
       </div>
 
       {/* Isi */}
-      <div style={{ padding: '6px 16px 70px', background: '#17181C', minHeight: 300 }}>
+      <div style={{ padding: '6px 14px 70px', position: 'relative', zIndex: 1, minHeight: 300 }}>
         {tab === 'riwayat' && !isMe && private_('Riwayat baca bersifat pribadi.')}
         {!(tab === 'riwayat' && !isMe) && feed.length === 0 && private_(tab === 'riwayat' ? 'Belum ada riwayat.' : tab === 'komentar' ? 'Belum ada komentar.' : 'Belum ada aktivitas.')}
         {!(tab === 'riwayat' && !isMe) && feed.map((it) => {
@@ -355,27 +373,34 @@ function UserContent() {
           );
           if (it.k === 'c') {
             const c = it.c;
+            const href = commentHref(c);
             return (
-              <div key={it.id} style={{ padding: '18px 0 14px' }}>
+              <div key={it.id} className={'kg-card' + (href ? ' lg-press' : '')} role={href ? 'link' : undefined} onClick={href ? () => router.push(href) : undefined} style={{ margin: '12px 0', padding: '16px 16px 15px', borderRadius: 22, cursor: href ? 'pointer' : 'default' }}>
                 {head}
-                {c.chapterTitle ? <div style={{ marginTop: 12, color: '#C9CEDC', fontSize: 14, fontWeight: 700 }}>{c.chapterTitle}</div> : null}
+                {c.chapterTitle ? (
+                  <div style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 6, color: '#C9CEDC', fontSize: 14, fontWeight: 700 }}>
+                    <span style={{ flex: 1, minWidth: 0 }}>{c.chapterTitle}</span>
+                    {href && <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="#8E8E98" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>}
+                  </div>
+                ) : null}
                 <div style={{ marginTop: c.chapterTitle ? 4 : 12, fontSize: 16, fontWeight: 400, lineHeight: 1.4, wordBreak: 'break-word', whiteSpace: 'pre-wrap' }}>{c.teks}</div>
               </div>
             );
           }
           const h = it.h;
           const pct = h.totalPages ? Math.min(100, Math.round((h.pageRead / h.totalPages) * 100)) : 0;
+          const hHref = '/chapter?url=' + encodeURIComponent(h.chapterLink) + '&thumb=' + encodeURIComponent(h.mangaThumb || '') + '&mangaTitle=' + encodeURIComponent(h.mangaTitle || '');
           return (
-            <div key={it.id} style={{ padding: '18px 0 14px' }}>
+            <div key={it.id} className="kg-card lg-press" role="link" onClick={() => router.push(hHref)} style={{ margin: '12px 0', padding: '16px 16px 15px', borderRadius: 22, cursor: 'pointer' }}>
               {head}
-              <Link href={'/chapter?url=' + encodeURIComponent(h.chapterLink) + '&thumb=' + encodeURIComponent(h.mangaThumb || '') + '&mangaTitle=' + encodeURIComponent(h.mangaTitle || '')} style={{ display: 'flex', gap: 12, alignItems: 'center', marginTop: 14 }}>
+              <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginTop: 14 }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={h.mangaThumb} alt="" referrerPolicy="no-referrer" style={{ width: 48, height: 48, borderRadius: 11, objectFit: 'cover', background: '#1a1d24', flex: '0 0 48px' }} />
                 <span style={{ minWidth: 0 }}>
                   <span style={{ display: 'block', fontSize: 16, fontWeight: 400, letterSpacing: -0.3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{h.mangaTitle}</span>
                   <span style={{ display: 'block', fontSize: 12.5, fontWeight: 500, color: MUTED, marginTop: 2 }}>Chapter {h.chapterNumber}</span>
                 </span>
-              </Link>
+              </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 14 }}>
                 <span style={{ width: 20, height: 20, borderRadius: '50%', background: '#B9B9C0', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 20px' }}><BookOpen size={12} color="#17181C" /></span>
                 <span style={{ flex: 1, height: 2, borderRadius: 2, background: '#3A3A41', position: 'relative' }}>

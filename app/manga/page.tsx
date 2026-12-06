@@ -230,6 +230,7 @@ function ReviewsTab({ mangaUrl, mangaTitle }: { mangaUrl: string; mangaTitle: st
         teks: text.trim(),
         waktu: Date.now(),
         mangaTitle,
+        url: mangaUrl,
       };
       await dbRef.current.ref(`mangaComments/${mangaKey}`).push(newComment);
       setText('');

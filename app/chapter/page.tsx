@@ -367,6 +367,7 @@ function CommentPanel({ onClose, chapterUrl, chapterTitle }: { onClose: () => vo
                 teks: txt,
                 waktu: Date.now(),
                 chapterTitle,
+                url: chapterUrl,
             });
             useMissions.getState().addComment();
             setInputVal('');
