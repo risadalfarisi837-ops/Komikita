@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, X } from 'lucide-react';
 import { getFirebase } from '@/lib/firebase-client';
 import { BORDER_CATALOG } from '@/components/BorderSheet';
+import '@/app/glass.css';
 
 type Item = { key: string; nama: string; harga: number; url: string };
 const AV = 0.86;
@@ -118,13 +119,13 @@ export default function BorderShop() {
     } catch (e: any) { say('Gagal: ' + (e?.message || 'coba lagi')); }
   };
 
-  const card = 'rounded-2xl border border-white/10 bg-[#171c2b]';
+  const card = 'rounded-2xl kg-card';
 
   return (
-    <div className="fixed inset-0 overflow-y-auto text-white" style={{ background: '#151619' }}>
+    <div className="fixed inset-0 overflow-y-auto text-white">
       <div className="max-w-md mx-auto pb-28">
         <div className="flex items-center gap-3 px-5 pt-6 pb-3">
-          <button onClick={() => router.back()} aria-label="Kembali" className="active:scale-90 transition-transform"><ArrowLeft className="h-6 w-6" /></button>
+          <button onClick={() => router.back()} aria-label="Kembali" className="kg-glass flex h-10 w-10 items-center justify-center rounded-full active:scale-90 transition-transform"><ArrowLeft className="h-5 w-5" /></button>
           <h1 className="whitespace-nowrap text-[19px] font-extrabold leading-tight">Shop Border</h1>
         </div>
 
@@ -140,10 +141,10 @@ export default function BorderShop() {
               </div>
             </div>
 
-            <div className="mx-4 mt-4 mb-4 flex rounded-full bg-white/5 p-1 border border-white/10">
+            <div className="kg-glass mx-4 mt-4 mb-4 flex rounded-full p-1">
               {(['shop', 'koleksi'] as const).map((t) => (
                 <button key={t} onClick={() => setTab(t)} className="flex-1 py-2 rounded-full text-sm font-extrabold transition-colors"
-                  style={{ background: tab === t ? '#3b82f6' : 'transparent', color: tab === t ? '#fff' : 'rgba(255,255,255,.55)' }}>
+                  style={{ background: tab === t ? 'linear-gradient(180deg,#60a5fa,#2563eb)' : 'transparent', boxShadow: tab === t ? 'inset 0 1px 0 rgba(255,255,255,.4), 0 4px 12px rgba(37,99,235,.45)' : 'none', color: tab === t ? '#fff' : 'rgba(255,255,255,.6)' }}>
                   {t === 'shop' ? `Shop (${shopItems.length})` : `Dimiliki (${ownedItems.length})`}
                 </button>
               ))}
@@ -151,7 +152,7 @@ export default function BorderShop() {
 
             <div className="px-4">
               {tab === 'koleksi' && active && (
-                <button onClick={() => equip(active)} className="mb-3 rounded-full border border-white/10 bg-[#1c2233] px-4 py-2 text-[13px] font-extrabold active:scale-95 transition-transform">Lepas border</button>
+                <button onClick={() => equip(active)} className="mb-3 rounded-full kg-glass px-4 py-2 text-[13px] font-extrabold active:scale-95 transition-transform">Lepas border</button>
               )}
 
               {tab === 'shop' && shopItems.length === 0 && <p className="text-center text-sm font-bold text-white/45 py-10">Semua border sudah dimiliki!</p>}
@@ -167,7 +168,7 @@ export default function BorderShop() {
                       <p className="mt-1 w-full truncate text-center text-[13px] font-extrabold">{it.nama}</p>
                       {isOwned ? (
                         <button onClick={() => equip(it.key)} className="mt-2 w-full rounded-full border py-2.5 text-[13px] font-extrabold active:scale-95 transition-transform"
-                          style={{ background: active === it.key ? 'rgba(52,211,153,.18)' : '#1c2233', borderColor: active === it.key ? 'rgba(52,211,153,.5)' : 'rgba(255,255,255,.1)', color: active === it.key ? '#34D399' : '#fff' }}>
+                          style={{ background: active === it.key ? 'rgba(52,211,153,.18)' : 'rgba(255,255,255,.08)', borderColor: active === it.key ? 'rgba(52,211,153,.5)' : 'rgba(255,255,255,.1)', color: active === it.key ? '#34D399' : '#fff' }}>
                           {active === it.key ? '✓ Dipakai' : 'Pakai'}
                         </button>
                       ) : (
@@ -185,7 +186,7 @@ export default function BorderShop() {
       {uid && (
         <div className="pointer-events-none fixed inset-x-0 bottom-5 z-40">
           <div className="relative mx-auto flex max-w-md items-center justify-end px-4">
-            <div className="pointer-events-auto flex items-center gap-2.5 rounded-xl bg-[#1c2233] px-4 py-2 shadow-lg shadow-black/40">
+            <div className="pointer-events-auto flex items-center gap-2.5 rounded-xl kg-glass px-4 py-2">
               <Gem size={22} /><span className="text-[17px] font-extrabold">{koin.toLocaleString('id-ID')}</span>
             </div>
           </div>
@@ -194,15 +195,15 @@ export default function BorderShop() {
 
       {confirm && byKey[confirm] && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70" onClick={() => setConfirm(null)}>
-          <div className="relative w-full max-w-md rounded-t-3xl bg-[#1a2238] p-5 text-center" onClick={(e) => e.stopPropagation()}>
+          <div className="relative w-full max-w-md rounded-t-3xl kg-sheet p-5 text-center" onClick={(e) => e.stopPropagation()}>
             <button onClick={() => setConfirm(null)} aria-label="Tutup" className="absolute top-4 right-4 p-1"><X className="h-5 w-5" /></button>
             <p className="text-xl font-black">Konfirmasi Pembelian</p>
             <div className="mt-3 flex justify-center"><Preview it={byKey[confirm]} photo={photo} size={110} /></div>
             <p className="mt-1 text-sm font-extrabold text-white/80">{byKey[confirm].nama}</p>
             <p className="mt-1 flex items-center justify-center gap-1.5 text-xl font-black"><Gem size={22} />{byKey[confirm].harga.toLocaleString('id-ID')}</p>
             <div className="mt-5 flex gap-2">
-              <button onClick={() => setConfirm(null)} className="flex-1 rounded-2xl border border-white/10 bg-[#1c2233] py-3 font-extrabold text-white/70">Batal</button>
-              <button disabled={busy} onClick={() => { const k = confirm; setConfirm(null); buy(k); }} className="flex-1 rounded-2xl py-3 font-extrabold disabled:opacity-50" style={{ background: '#3b82f6' }}>Beli!</button>
+              <button onClick={() => setConfirm(null)} className="flex-1 rounded-2xl border border-white/15 bg-white/10 py-3 font-extrabold text-white/80">Batal</button>
+              <button disabled={busy} onClick={() => { const k = confirm; setConfirm(null); buy(k); }} className="flex-1 rounded-2xl py-3 font-extrabold disabled:opacity-50" style={{ background: 'linear-gradient(180deg,#60a5fa,#2563eb)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.4)' }}>Beli!</button>
             </div>
           </div>
         </div>

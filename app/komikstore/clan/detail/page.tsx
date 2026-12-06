@@ -17,6 +17,7 @@ import { nameRoleOf, isStaffRole } from '@/lib/premium';
 import { getRel, sendRequest, cancelRequest, acceptRequest as acceptFriend } from '@/lib/friends';
 import type { Rel } from '@/lib/friends';
 import { BLUE, CSS, Gem, MUTED, Sheet, Toast, field } from '@/components/clan/ui';
+import '@/app/glass.css';
 
 const ORANGE = '#f5a524';
 const URL_RE = /(https?:\/\/[^\s]+)/g;
@@ -421,7 +422,7 @@ function DetailInner() {
   });
   const TRACK = '#3a3b3f';
   const canJoin = !mine && !hasClan;
-  const card = (st?: CSSProperties): CSSProperties => ({ background: 'rgba(255,255,255,.07)', border: u(3) + 'px solid rgba(255,255,255,.13)', borderRadius: u(44), ...st });
+  const card = (st?: CSSProperties): CSSProperties => ({ background: 'linear-gradient(145deg, rgba(255,255,255,.13), rgba(255,255,255,.045))', border: '1px solid rgba(255,255,255,.16)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.24), 0 10px 28px rgba(0,0,0,.25)', WebkitBackdropFilter: 'blur(14px) saturate(145%)', backdropFilter: 'blur(14px) saturate(145%)', borderRadius: u(44), ...st });
   const nextDay = (Math.floor((now + 7 * 3600000) / 86400000) + 1) * 86400000 - 7 * 3600000;
   const left = Math.max(0, nextDay - now);
   const leftTxt = Math.floor(left / 3600000) + 'j ' + Math.floor((left % 3600000) / 60000) + 'm';
@@ -475,7 +476,7 @@ function DetailInner() {
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari member (nama)" style={{ flex: 1, minWidth: 0, background: 'transparent', border: 0, outline: 'none', color: '#fff', fontSize: u(32), fontWeight: 500, fontFamily: 'inherit', padding: 0 }} />
     </label>
   );
-  const chip = (on: boolean): CSSProperties => ({ height: u(79), padding: '0 ' + u(38) + 'px', borderRadius: 999, border: 0, background: on ? '#2f6fe4' : 'rgba(255,255,255,.07)', color: on ? '#fff' : '#d4d5da', fontSize: u(32), fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap', flex: '0 0 auto' });
+  const chip = (on: boolean): CSSProperties => ({ height: u(79), padding: '0 ' + u(38) + 'px', borderRadius: 999, border: 0, background: on ? 'linear-gradient(180deg,#5b93f0,#2f6fe4)' : 'rgba(255,255,255,.09)', boxShadow: on ? 'inset 0 1px 0 rgba(255,255,255,.4)' : 'inset 0 1px 0 rgba(255,255,255,.12)', color: on ? '#fff' : '#d4d5da', fontSize: u(32), fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap', flex: '0 0 auto' });
   const isAnggotaTab = tab === 'anggota' || !mine;
   const moreA = listA.slice(0, shown);
   const moreD = listD.slice(0, shown);
@@ -484,9 +485,9 @@ function DetailInner() {
   const tabsBlock = (
     <div style={{ marginTop: u(48) }}>
       {mine ? (
-      <div style={{ display: 'flex', padding: u(8), borderRadius: 999, background: 'rgba(255,255,255,.05)', border: u(2) + 'px solid ' + GB, height: u(105), boxSizing: 'border-box' }}>
+      <div style={{ display: 'flex', padding: u(8), borderRadius: 999, background: 'linear-gradient(145deg, rgba(255,255,255,.11), rgba(255,255,255,.04))', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.2)', WebkitBackdropFilter: 'blur(14px) saturate(140%)', backdropFilter: 'blur(14px) saturate(140%)', border: u(2) + 'px solid ' + GB, height: u(105), boxSizing: 'border-box' }}>
         {(['anggota', 'donasi'] as const).map((t) => (
-          <button key={t} type="button" onClick={() => setTab(t)} style={{ flex: 1, borderRadius: 999, border: 0, background: tab === t ? '#2f6fe4' : 'transparent', color: tab === t ? '#fff' : '#b9bac1', fontSize: u(32), fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>{t === 'anggota' ? 'Anggota' : 'Donasi'}</button>
+          <button key={t} type="button" onClick={() => setTab(t)} style={{ flex: 1, borderRadius: 999, border: 0, background: tab === t ? 'linear-gradient(180deg,#5b93f0,#2f6fe4)' : 'transparent', boxShadow: tab === t ? 'inset 0 1px 0 rgba(255,255,255,.4), 0 4px 12px rgba(47,111,228,.4)' : 'none', color: tab === t ? '#fff' : '#b9bac1', fontSize: u(32), fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>{t === 'anggota' ? 'Anggota' : 'Donasi'}</button>
         ))}
       </div>
       ) : (
@@ -578,7 +579,7 @@ function DetailInner() {
           <svg width={u(48)} height={u(48)} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M11 5l-7 7 7 7" /></svg>
         </button>
         {mine && (
-          <button type="button" onClick={openMenu} aria-label="Menu clan" style={{ width: u(192), height: u(98), borderRadius: u(49), border: 0, background: 'rgba(0,0,0,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
+          <button type="button" onClick={openMenu} aria-label="Menu clan" style={{ width: u(192), height: u(98), borderRadius: u(49), border: '1px solid rgba(255,255,255,.2)', background: 'rgba(255,255,255,.13)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.25)', WebkitBackdropFilter: 'blur(12px)', backdropFilter: 'blur(12px)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
             <svg width={u(16)} height={u(84)} viewBox="0 0 16 84" fill="#fff"><circle cx="8" cy="8" r="7" /><circle cx="8" cy="42" r="7" /><circle cx="8" cy="76" r="7" /></svg>
           </button>
         )}
@@ -744,7 +745,7 @@ function DetailInner() {
       {sheet === 'menu' && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 60 }}>
           <div onClick={() => setSheet('')} style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,.5)' }} />
-          <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, maxWidth: 448, margin: '0 auto', maxHeight: '92%', overflowY: 'auto', background: '#18191d', borderRadius: u(64) + 'px ' + u(64) + 'px 0 0', padding: u(20) + 'px ' + u(42) + 'px calc(env(safe-area-inset-bottom, 0px) + ' + u(50) + 'px)', animation: 'clUp .22s ease-out', border: '1px solid rgba(255,255,255,.06)', borderBottom: 0 }}>
+          <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, maxWidth: 448, margin: '0 auto', maxHeight: '92%', overflowY: 'auto', background: 'rgba(24,25,29,.78)', WebkitBackdropFilter: 'blur(22px) saturate(150%)', backdropFilter: 'blur(22px) saturate(150%)', borderRadius: u(64) + 'px ' + u(64) + 'px 0 0', padding: u(20) + 'px ' + u(42) + 'px calc(env(safe-area-inset-bottom, 0px) + ' + u(50) + 'px)', animation: 'clUp .22s ease-out', border: '1px solid rgba(255,255,255,.14)', borderBottom: 0, boxShadow: 'inset 0 1px 0 rgba(255,255,255,.2)' }}>
             <div style={{ width: u(105), height: u(10), borderRadius: 5, background: 'rgba(255,255,255,.28)', margin: '0 auto' }} />
             <div style={{ marginTop: u(46), fontSize: u(52), lineHeight: u(64) + 'px', fontWeight: 900, letterSpacing: -0.5 }}>Menu Clan</div>
             <div style={{ marginTop: u(8), fontSize: u(22), lineHeight: u(32) + 'px', fontWeight: 500, color: MUTED }}>Tutorial dan pilihan lain untuk clan ini.</div>

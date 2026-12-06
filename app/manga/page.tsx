@@ -23,6 +23,7 @@ import { useSettings } from '@/lib/settings';
 import Link from 'next/link';
 import { useFavorites, useHistory } from '@/lib/store';
 import { getFirebase } from '@/lib/firebase-client';
+import '@/app/glass.css';
 
 // ─── Rank System (sama persis animeku) ───────────────────────────────────────
 const RANK_TIERS = [
@@ -478,16 +479,16 @@ function MangaDetailContent() {
   };
 
   const MUTE = 'rgba(255,255,255,.45)';
-  const circleBtn = 'w-11 h-11 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center active:scale-95 transition-transform';
+  const circleBtn = 'kg-glass w-11 h-11 rounded-full flex items-center justify-center active:scale-95 transition-transform';
   const chipBg = 'rgba(255,107,107,.19)';
 
   return (
-    <div className="bg-[#1B1A20] min-h-screen text-white max-w-md mx-auto relative pb-16" style={{ fontFamily: 'inherit' }}>
+    <div className="min-h-screen text-white max-w-md mx-auto relative pb-16" style={{ fontFamily: 'inherit' }}>
       {/* Hero background */}
-      <div className="absolute top-0 inset-x-0 overflow-hidden z-0" style={{ height: 340 }}>
+      <div className="absolute top-0 inset-x-0 overflow-hidden z-0" style={{ height: 340, WebkitMaskImage: 'linear-gradient(to bottom,#000 55%,transparent 100%)', maskImage: 'linear-gradient(to bottom,#000 55%,transparent 100%)' }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={detail.thumb} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" decoding="async" style={{ transform: 'scale(1.3)', opacity: 0.8 }} />
-        <div className="absolute inset-0" style={{ background: 'linear-gradient(to bottom, rgba(27,26,32,.45) 0%, rgba(27,26,32,.72) 55%, #1B1A20 100%)' }} />
+        <div className="absolute inset-0" style={{ background: 'linear-gradient(to bottom, rgba(27,26,32,.35) 0%, rgba(27,26,32,.6) 60%, rgba(27,26,32,.85) 100%)' }} />
       </div>
 
       {/* Tombol melayang di atas hero */}
@@ -500,7 +501,7 @@ function MangaDetailContent() {
       </div>
 
       {/* Bar atas saat di-scroll */}
-      <div className={'fixed top-0 inset-x-0 z-30 max-w-md mx-auto flex items-center bg-[#1B1A20] transition-opacity ' + (scrolled ? 'opacity-100' : 'opacity-0 pointer-events-none')} style={{ height: 46, padding: '0 6px', gap: 4 }}>
+      <div className={'fixed top-0 inset-x-0 z-30 max-w-md mx-auto flex items-center kg-glass transition-opacity ' + (scrolled ? 'opacity-100' : 'opacity-0 pointer-events-none')} style={{ height: 46, padding: '0 6px', gap: 4 }}>
         <button onClick={() => router.back()} aria-label="Kembali" className="flex items-center justify-center" style={{ width: 40, height: 40 }}><ArrowLeft style={{ width: 21, height: 21 }} /></button>
         <h2 className="flex-1 truncate" style={{ fontSize: 16, fontWeight: 700, letterSpacing: -0.2 }}>{detail.title}</h2>
         <button onClick={share} aria-label="Bagikan" className="flex items-center justify-center" style={{ width: 40, height: 40 }}><Share2 style={{ width: 19, height: 19 }} /></button>
@@ -509,7 +510,7 @@ function MangaDetailContent() {
 
       {menuOpen && (
         <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)}>
-          <div className="absolute right-4 top-16 w-56 rounded-2xl bg-[#2E2D37] border border-white/10 shadow-2xl overflow-hidden max-w-md" onClick={e => e.stopPropagation()}>
+          <div className="absolute right-4 top-16 w-56 rounded-2xl kg-sheet border border-white/10 shadow-2xl overflow-hidden max-w-md" onClick={e => e.stopPropagation()}>
             <a href={url as string} target="_blank" rel="noopener noreferrer" className="block px-4 py-3.5 text-base font-bold">Buka di MangaDex</a>
           </div>
         </div>
@@ -535,7 +536,7 @@ function MangaDetailContent() {
         </div>
 
         {/* Statistik */}
-        <div className="flex items-center" style={{ marginTop: 15, height: 58, borderRadius: 16, background: '#2A272D' }}>
+        <div className="flex items-center" style={{ marginTop: 15, height: 58, borderRadius: 18, background: 'linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.045))', border: '1px solid rgba(255,255,255,.15)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.22)', WebkitBackdropFilter: 'blur(14px) saturate(145%)', backdropFilter: 'blur(14px) saturate(145%)' }}>
           <div className="flex-1 text-center">
             <p className="flex items-center justify-center" style={{ gap: 5, fontSize: 16, fontWeight: 800, lineHeight: 1.2 }}><Star style={{ width: 14, height: 14 }} className="fill-yellow-400 text-yellow-400" />{detail.rating != null ? String(detail.rating).replace('.', ',') : '-'}</p>
             <p style={{ fontSize: 11.5, fontWeight: 500, color: MUTE }}>Rating</p>
@@ -579,7 +580,7 @@ function MangaDetailContent() {
         {detail.genres?.length > 0 && (
           <div className="flex overflow-x-auto no-scrollbar" style={{ marginTop: 14, marginLeft: -15, marginRight: -15, padding: '0 15px', gap: 8 }}>
             {detail.genres.map((g: string) => (
-              <span key={g} className="shrink-0" style={{ height: 31, padding: '0 13px', borderRadius: 99, fontSize: 13.5, fontWeight: 500, background: chipBg, display: 'inline-flex', alignItems: 'center' }}>{g}</span>
+              <span key={g} className="shrink-0" style={{ height: 31, padding: '0 13px', borderRadius: 99, fontSize: 13.5, fontWeight: 500, background: chipBg, border: '1px solid rgba(255,107,107,.28)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.14)', display: 'inline-flex', alignItems: 'center' }}>{g}</span>
             ))}
           </div>
         )}
@@ -592,7 +593,7 @@ function MangaDetailContent() {
         </div>
 
         {/* Header chapter (sticky) */}
-        <div className="sticky z-20 bg-[#1B1A20]" style={{ top: 46, marginLeft: -15, marginRight: -15, padding: '34px 15px 8px', marginTop: 6 }}>
+        <div className="sticky z-20 kg-glass" style={{ borderLeft: 0, borderRight: 0, borderRadius: 0, boxShadow: 'none', top: 46, marginLeft: -15, marginRight: -15, padding: '34px 15px 8px', marginTop: 6 }}>
           <div className="flex items-center justify-between">
             <h3 style={{ fontSize: 20, fontWeight: 800, letterSpacing: -0.4, lineHeight: 1.2 }}>Chapter <span style={{ color: MUTE, fontSize: 13, fontWeight: 600 }}>· {chapters.length}</span></h3>
             <div className="flex items-center" style={{ marginRight: -6 }}>
@@ -637,7 +638,7 @@ function MangaDetailContent() {
       {commentsOpen && (
         <div className="fixed inset-0 z-50 flex flex-col justify-end">
           <div className="absolute inset-0 bg-black/60" onClick={() => setCommentsOpen(false)} />
-          <div className="relative bg-[#2E2D37] rounded-t-3xl max-h-[85vh] w-full max-w-md mx-auto flex flex-col">
+          <div className="relative kg-sheet rounded-t-3xl max-h-[85vh] w-full max-w-md mx-auto flex flex-col">
             <div className="flex items-center justify-between px-5 pt-5 pb-2 shrink-0">
               <h3 className="text-2xl font-extrabold">Komentar</h3>
               <button onClick={() => setCommentsOpen(false)} aria-label="Tutup" className="p-1"><X className="w-6 h-6" /></button>

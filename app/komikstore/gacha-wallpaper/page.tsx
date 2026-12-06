@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowRight, ArrowUp, CalendarCheck, Check, Coins, Eye, EyeOff, Fish, Info, Lock, ShoppingBag, Target } from 'lucide-react';
 import { getFirebase } from '@/lib/firebase-client';
 import WallpaperVideo from '@/components/WallpaperVideo';
+import '@/app/glass.css';
 import { WALLPAPER_CATALOG, RARITY_STYLE, RARITY_INFO, RARITIES, RATES, COST_1, COST_10, TOKEN_DUP, TOKEN_PRICE, rollMany, type Rarity } from '@/lib/wallpapers';
 
 // Background gambar diam saja (webp -> gradien). SVG lama sengaja tidak dipakai karena animasinya ikut jalan.
@@ -20,17 +21,17 @@ const INFO_ORDER = [...RARITIES].reverse().map((r) => ({ r, keys: Object.keys(WA
 
 // Bonus EXP & warna header per rarity untuk daftar koleksi
 const SEC: Record<Rarity, { bonus: number; border: string; bg: string }> = {
-  Mythic:    { bonus: 25, border: '#ec4899', bg: '#3b0f3a' },
-  Legendary: { bonus: 20, border: '#fbbf24', bg: '#2a2312' },
-  Epic:      { bonus: 15, border: '#a855f7', bg: '#211a37' },
-  Rare:      { bonus: 10, border: '#2f9bff', bg: '#172033' },
-  Normal:    { bonus: 5,  border: '#ffffff', bg: '#161b28' },
+  Mythic:    { bonus: 25, border: '#ec4899', bg: 'rgba(236,72,153,.18)' },
+  Legendary: { bonus: 20, border: '#fbbf24', bg: 'rgba(251,191,36,.15)' },
+  Epic:      { bonus: 15, border: '#a855f7', bg: 'rgba(168,85,247,.17)' },
+  Rare:      { bonus: 10, border: '#2f9bff', bg: 'rgba(47,155,255,.15)' },
+  Normal:    { bonus: 5,  border: '#ffffff', bg: 'rgba(255,255,255,.07)' },
 };
 const SEC_ORDER = [...RARITIES].reverse();
 
 function SecHead({ title, pill, border, bg, pillBg }: { title: string; pill: string; border: string; bg: string; pillBg?: string }) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl px-4 py-2.5" style={{ border: '1.5px solid ' + border, background: bg }}>
+    <div className="kg-card flex items-center gap-3 rounded-2xl px-4 py-2.5" style={{ border: '1.5px solid ' + border, background: bg }}>
       <span className="h-8 w-1.5 shrink-0 rounded-full" style={{ background: border }} />
       <h2 className="text-[17px] font-extrabold">{title}</h2>
       <span className="ml-auto whitespace-nowrap rounded-xl px-3 py-1 text-[12.5px] font-extrabold" style={{ border: '1.5px solid ' + (pillBg ? 'rgba(255,255,255,.55)' : border), background: pillBg || 'transparent' }}>{pill}</span>
@@ -372,10 +373,10 @@ export default function GachaWallpaperPage() {
     return { r, total: all.length, have: own.length, items: pool };
   }).filter((x) => x.items.length > 0);
   const lockedNow = busy || opening || cool > 0;
-  const card = 'rounded-2xl border border-white/10 bg-[#171c2b]';
+  const card = 'rounded-2xl kg-card';
 
   return (
-    <div ref={scroller} onScroll={(e) => setShowTop(e.currentTarget.scrollTop > 400)} className="fixed inset-0 overflow-y-auto text-white" style={{ background: '#151619' }}>
+    <div ref={scroller} onScroll={(e) => setShowTop(e.currentTarget.scrollTop > 400)} className="fixed inset-0 overflow-y-auto text-white">
       <style>{KFX}</style>
       <div className="max-w-md mx-auto pb-28">
         <div className="flex items-center gap-3 px-5 pt-6 pb-3">
@@ -383,8 +384,8 @@ export default function GachaWallpaperPage() {
           <h1 className="whitespace-nowrap text-[19px] font-extrabold leading-tight">Komikita Gacha</h1>
           {uid && (
             <div className="ml-auto flex items-center gap-2">
-              <button onClick={() => setInfo(true)} aria-label="Info Rarity" className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-[#1c2233] active:scale-90 transition-transform"><Info className="h-[18px] w-[18px]" /></button>
-              <button onClick={() => setShop(true)} aria-label={'Toko Token (' + token.toLocaleString('id-ID') + ')'} className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-[#1c2233] active:scale-90 transition-transform"><ShoppingBag className="h-[18px] w-[18px]" /></button>
+              <button onClick={() => setInfo(true)} aria-label="Info Rarity" className="flex h-9 w-9 items-center justify-center rounded-full kg-glass active:scale-90 transition-transform"><Info className="h-[18px] w-[18px]" /></button>
+              <button onClick={() => setShop(true)} aria-label={'Toko Token (' + token.toLocaleString('id-ID') + ')'} className="flex h-9 w-9 items-center justify-center rounded-full kg-glass active:scale-90 transition-transform"><ShoppingBag className="h-[18px] w-[18px]" /></button>
             </div>
           )}
         </div>
@@ -411,16 +412,16 @@ export default function GachaWallpaperPage() {
               <span className="ml-auto flex shrink-0 items-center gap-1 whitespace-nowrap text-[12px] font-medium text-[#3b9cff]">Lihat info <ArrowRight className="w-4 h-4" /></span>
             </button>
 
-            <div className="mx-4 mt-5 rounded-2xl border bg-[#171c2b] p-4" style={{ borderColor: '#46474c' }}>
+            <div className="mx-4 mt-5 rounded-2xl kg-card p-4">
               <h2 className="text-[15px] font-extrabold">Bonus EXP Wallpaper</h2>
               <p className="mt-0.5 text-[12px] text-white/65">Hanya wallpaper yang sedang dipakai yang memberi bonus.</p>
               <div className="mt-3 space-y-2">
-                <div className="flex items-center justify-between rounded-xl border border-white/20 bg-[#0b0c13] px-3 py-2">
+                <div className="flex items-center justify-between rounded-xl border border-white/20 bg-black/25 px-3 py-2">
                   {bonusPill(EXP_BONUS[0])}<span className="text-[14px] font-extrabold">+{EXP_BONUS[0].pct}%</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   {EXP_BONUS.slice(1).map((b) => (
-                    <div key={b.name} className="flex items-center justify-between rounded-xl border border-white/20 bg-[#0b0c13] px-3 py-2">
+                    <div key={b.name} className="flex items-center justify-between rounded-xl border border-white/20 bg-black/25 px-3 py-2">
                       {bonusPill(b)}<span className="text-[14px] font-extrabold">+{b.pct}%</span>
                     </div>
                   ))}
@@ -430,11 +431,11 @@ export default function GachaWallpaperPage() {
 
             <div className="mx-4 mt-7 flex items-center justify-between">
               <h2 className="text-[20px] font-extrabold">Koleksi</h2>
-              <button onClick={() => setLockedOn(v => !v)} className="flex items-center gap-2.5 rounded-2xl border border-white/10 bg-[#1c2233] px-4 py-2.5 text-[14px] font-extrabold active:scale-95 transition-transform">
+              <button onClick={() => setLockedOn(v => !v)} className="flex items-center gap-2.5 rounded-2xl kg-glass px-4 py-2.5 text-[14px] font-extrabold active:scale-95 transition-transform">
                 {lockedOn ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}{lockedOn ? 'Sembunyikan terkunci' : 'Tampilkan terkunci'}
               </button>
             </div>
-            <div className="mx-4 mt-3 rounded-2xl border border-white/15 bg-[#171c2b] px-4 py-3">
+            <div className="mx-4 mt-3 rounded-2xl kg-card px-4 py-3">
               <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Cari koleksi wallpaper" className="w-full bg-transparent text-[14px] text-white outline-none placeholder:text-white/55" />
             </div>
 
@@ -482,7 +483,7 @@ export default function GachaWallpaperPage() {
                 <ArrowUp className="h-7 w-7" />
               </button>
             )}
-            <div className="pointer-events-auto flex items-center gap-2.5 rounded-xl bg-[#1c2233] px-4 py-2 shadow-lg shadow-black/40">
+            <div className="pointer-events-auto flex items-center gap-2.5 rounded-xl kg-glass px-4 py-2">
               <Gem size={22} /><span className="text-[17px] font-extrabold">{koin.toLocaleString('id-ID')}</span>
             </div>
           </div>
@@ -491,7 +492,7 @@ export default function GachaWallpaperPage() {
 
       {result && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70" onClick={() => setResult(null)}>
-          <div className="w-full max-w-md rounded-t-3xl bg-[#1a2238] p-5" onClick={(e) => e.stopPropagation()}>
+          <div className="w-full max-w-md rounded-t-3xl kg-sheet p-5" onClick={(e) => e.stopPropagation()}>
             <p className="text-center text-xl font-black">Hasil Summon</p>
             <div className={'mt-4 grid gap-2 ' + (result.length > 1 ? 'grid-cols-5' : 'grid-cols-1 w-40 mx-auto')}>
               {result.map((it, i) => {
@@ -515,7 +516,7 @@ export default function GachaWallpaperPage() {
 
       {shop && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70" onClick={() => setShop(false)}>
-          <div className="w-full max-w-md max-h-[85vh] overflow-y-auto rounded-t-3xl bg-[#1a2238] p-5" onClick={(e) => e.stopPropagation()}>
+          <div className="w-full max-w-md max-h-[85vh] overflow-y-auto rounded-t-3xl kg-sheet p-5" onClick={(e) => e.stopPropagation()}>
             <p className="text-center text-xl font-black">Toko Token</p>
             <div className="mt-2 flex items-center justify-center gap-2">
               <Coins className="w-5 h-5 text-amber-300" />
@@ -596,7 +597,7 @@ export default function GachaWallpaperPage() {
 
       {info && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70" onClick={() => setInfo(false)}>
-          <div className="w-full max-w-md max-h-[85vh] overflow-y-auto rounded-t-3xl bg-[#1a2238] p-5" onClick={(e) => e.stopPropagation()}>
+          <div className="w-full max-w-md max-h-[85vh] overflow-y-auto rounded-t-3xl kg-sheet p-5" onClick={(e) => e.stopPropagation()}>
             <p className="text-center text-xl font-black">Info Rarity</p>
             <div className="mt-3 grid grid-cols-1 gap-2">
               <button onClick={() => { setInfo(false); setShop(true); }} className="flex items-center justify-center gap-2 rounded-2xl border border-amber-300/30 bg-[#2a2112] py-2.5 text-sm font-black text-amber-200 active:scale-95"><ShoppingBag className="w-4 h-4" />Toko Token ({token.toLocaleString('id-ID')})</button>
@@ -609,7 +610,7 @@ export default function GachaWallpaperPage() {
                 const avg = Math.max(1, Math.round(100 / RATES[r]));
                 const have = keys.filter((k) => owned[k]).length;
                 return (
-                  <div key={r} className="rounded-2xl border bg-[#111a2e] p-3" style={{ borderColor: st.border, boxShadow: st.glow }}>
+                  <div key={r} className="rounded-2xl border kg-card p-3" style={{ borderColor: st.border, boxShadow: st.glow }}>
                     <div className="flex items-center gap-2">
                       <span className="text-lg font-black" style={{ color: st.color }}>{r}</span>
                       <span className="rounded-full px-2 py-0.5 text-[10px] font-black text-black" style={{ background: st.color }}>{inf.label}</span>

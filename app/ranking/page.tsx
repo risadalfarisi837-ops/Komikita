@@ -24,6 +24,7 @@ import type { Clan } from '@/lib/clan';
 import { ADMIN_TIER, tierFor, nf } from '@/lib/levelTiers';
 import { isPremiumRole } from '@/lib/premium';
 import { formatShortId } from '@/lib/utils';
+import '../glass.css';
 
 // Ukuran mengikuti desain acuan: 1u = 1% lebar layar (maks. kolom 448px), jadi proporsinya sama di semua HP.
 const U = (n: number) => `calc(var(--u) * ${n})`;
@@ -46,7 +47,7 @@ const THEMES: Record<BoardId, Theme> = {
   clan: { id: 'clan', title: 'Top Clan', accent: '#2F6FE4', accentText: '#FFFFFF', cardBg: 'linear-gradient(180deg,#7B7B7D 0%,#58585C 30%,#2E2E32 68%,#1C1C1F 100%)', cardBorder: 'rgba(255,255,255,.22)', rowRing: 'linear-gradient(135deg,#FF6B8E,#C13584)', rowGlow: 'rgba(255,92,154,.45)' },
   reader: { id: 'reader', title: 'Top Pembaca', accent: '#35D6EE', accentText: '#062B33', cardBg: 'linear-gradient(180deg,#17566A 0%,#10394A 45%,#0C2531 100%)', cardBorder: '#2A8197', rowRing: 'linear-gradient(135deg,#FF6B8E,#C13584)', rowGlow: 'rgba(255,92,154,.45)' },
   premium: { id: 'premium', title: 'Top Premium', accent: '#F5C451', accentText: '#2A2208', cardBg: 'linear-gradient(180deg,#6B5420 0%,#443515 45%,#261D0C 100%)', cardBorder: '#9A7B2E', rowRing: 'linear-gradient(135deg,#FFD66B,#B8860B)', rowGlow: 'rgba(245,196,81,.4)' },
-  giveaway: { id: 'giveaway', title: 'Top Giveaway', accent: '#35D6EE', accentText: '#062B33', cardBg: 'linear-gradient(180deg,#17566A 0%,#10394A 45%,#0C2531 100%)', cardBorder: '#2A8197', rowRing: 'linear-gradient(135deg,#FF6B8E,#C13584)', rowGlow: 'rgba(255,92,154,.45)' },
+  giveaway: { id: 'giveaway', title: 'Top Giveaway', accent: '#7DE3F4', accentText: '#062B33', cardBg: 'linear-gradient(165deg,rgba(56,189,248,.24) 0%,rgba(129,140,248,.14) 50%,rgba(255,255,255,.04) 100%)', cardBorder: 'rgba(255,255,255,.18)', rowRing: 'linear-gradient(135deg,#FF6B8E,#C13584)', rowGlow: 'rgba(255,92,154,.45)' },
 };
 const CHIPS: { k: Chip; label: string }[] = [
   { k: 'premium', label: 'Premium' },
@@ -56,7 +57,7 @@ const CHIPS: { k: Chip; label: string }[] = [
 ];
 const PILL_TXT: Record<Chip, string> = { level: 'Peringkat Level', premium: 'Peringkat Premium', giveaway: 'Peringkat Giveaway', clan: 'Peringkat Level' };
 // alamat ?board=... <-> tab (Level memakai papan 'reader' supaya link lama tetap jalan)
-const chipOf = (b: string): Chip => (b === 'premium' ? 'premium' : b === 'giveaway' ? 'giveaway' : b === 'clan' ? 'clan' : 'level');
+const chipOf = (_b: string): Chip => 'giveaway'; // hanya papan Giveaway yang tersisa
 const boardParam = (k: Chip) => (k === 'level' ? 'reader' : k);
 
 // ───────────────────────── data ─────────────────────────
@@ -258,9 +259,9 @@ function LvPill({ e, size = 3.1, dot = false }: { e?: Extra; size?: number; dot?
 const DOTS: [number, number][] = [[69, 3.5], [64.8, 12], [78.6, 31.5], [83.8, 80], [93, 58], [96.5, 40], [51, 68], [8, 20], [22, 46], [12, 62]];
 
 const POD = {
-  1: { blockH: 17.1, blockBg: 'linear-gradient(180deg,#6A5524 0%,#3B3014 100%)', edge: '#E3B53A', num: '#E9B93C', numSz: 7.4, flex: '31.2 1 0', ring: '#F2B420', avD: 20.6, nameSz: 4.3, priSz: 6.4 },
-  2: { blockH: 11.6, blockBg: 'linear-gradient(180deg,#3E434A 0%,#24272C 100%)', edge: '#A5ACB4', num: '#C9CFD6', numSz: 5.9, flex: '26.5 1 0', ring: '#C7CCD4', avD: 15, nameSz: 3.7, priSz: 4.5 },
-  3: { blockH: 8.1, blockBg: 'linear-gradient(180deg,#52341A 0%,#2F1D0D 100%)', edge: '#C98B3F', num: '#D98C35', numSz: 5.4, flex: '26.6 1 0', ring: '#E39A2D', avD: 15, nameSz: 3.7, priSz: 4.5 },
+  1: { blockH: 17.1, blockBg: 'linear-gradient(180deg,rgba(245,196,81,.46) 0%,rgba(245,196,81,.10) 100%)', edge: '#E3B53A', num: '#E9B93C', numSz: 7.4, flex: '31.2 1 0', ring: '#F2B420', avD: 20.6, nameSz: 4.3, priSz: 6.4 },
+  2: { blockH: 11.6, blockBg: 'linear-gradient(180deg,rgba(203,213,225,.34) 0%,rgba(203,213,225,.06) 100%)', edge: '#A5ACB4', num: '#C9CFD6', numSz: 5.9, flex: '26.5 1 0', ring: '#C7CCD4', avD: 15, nameSz: 3.7, priSz: 4.5 },
+  3: { blockH: 8.1, blockBg: 'linear-gradient(180deg,rgba(217,140,53,.38) 0%,rgba(217,140,53,.07) 100%)', edge: '#C98B3F', num: '#D98C35', numSz: 5.4, flex: '26.6 1 0', ring: '#E39A2D', avD: 15, nameSz: 3.7, priSz: 4.5 },
 } as const;
 
 // Nilai utama yang tampil (XP / Level / hari Premium) — label & satuan sama seperti sebelumnya
@@ -278,7 +279,7 @@ function PodiumCol({ it, pos, chip, board, ex, giv = false }: { it?: Item; pos: 
   const r = it?.r;
   const nm = r ? (ex?.displayName || r.name) : '';
   return (
-    <div style={{ flex: c.flex, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', position: 'relative', zIndex: pos === 1 ? 2 : 1 }}>
+    <div className="rk-pop" style={{ animationDelay: (pos === 1 ? 0.05 : pos === 2 ? 0.18 : 0.28) + 's', flex: c.flex, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', position: 'relative', zIndex: pos === 1 ? 2 : 1 }}>
       {r && (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
           <Link href={`/user?uid=${r.uid}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', color: 'inherit', textDecoration: 'none' }}>
@@ -294,7 +295,7 @@ function PodiumCol({ it, pos, chip, board, ex, giv = false }: { it?: Item; pos: 
           </Link>
         </div>
       )}
-      <div style={{ position: 'relative', marginTop: U(2.4), width: '100%', height: U(blockH), borderRadius: `${U(3.8)} ${U(3.8)} 0 0`, background: c.blockBg, borderTop: `2px solid ${c.edge}`, borderLeft: `1px solid ${c.edge}55`, borderRight: `1px solid ${c.edge}55`, boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: F(c.numSz, 20), fontWeight: 900, color: c.num, textShadow: '0 2px 6px rgba(0,0,0,.35)' }}>
+      <div style={{ position: 'relative', marginTop: U(2.4), width: '100%', height: U(blockH), borderRadius: `${U(3.8)} ${U(3.8)} 0 0`, background: c.blockBg, borderTop: `2px solid ${c.edge}`, borderLeft: `1px solid ${c.edge}55`, borderRight: `1px solid ${c.edge}55`, boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: F(c.numSz, 20), fontWeight: 900, color: c.num, textShadow: '0 2px 6px rgba(0,0,0,.35)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.3)' }}>
         {pos}
       </div>
     </div>
@@ -306,9 +307,9 @@ function Podium({ items, ex, chip, board, theme, giv = false, pillTxt }: { items
     <PodiumCol it={items[i]} pos={pos} chip={chip} board={board} giv={giv} ex={items[i] ? ex[items[i].r.uid] : undefined} />
   );
   return (
-    <div style={{ position: 'relative', margin: `${U(3)} ${U(giv ? 3.06 : 3.9)} 0`, borderRadius: U(5.6), border: `${giv ? 3 : 1.5}px solid ${theme.cardBorder}`, background: theme.cardBg, overflow: 'hidden', padding: `${U(3.3)} ${U(giv ? 1.85 : 2.2)} 0`, minHeight: U(giv ? 79.9 : 89.8), boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ position: 'relative', margin: `${U(3)} ${U(giv ? 3.06 : 3.9)} 0`, borderRadius: U(5.6), border: '1px solid ' + theme.cardBorder, background: theme.cardBg, boxShadow: 'inset 0 1px 0 rgba(255,255,255,.24), 0 14px 36px rgba(0,0,0,.35)', WebkitBackdropFilter: 'blur(14px) saturate(140%)', backdropFilter: 'blur(14px) saturate(140%)', overflow: 'hidden', padding: `${U(3.3)} ${U(giv ? 1.85 : 2.2)} 0`, minHeight: U(giv ? 79.9 : 89.8), boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}>
       {/* sorotan cahaya + titik kilau (diam) */}
-      <div aria-hidden style={{ position: 'absolute', left: '50%', top: 0, width: giv ? '41%' : '34%', height: giv ? '56%' : '54%', transform: 'translateX(-50%)', clipPath: giv ? 'polygon(38% 0, 62% 0, 100% 100%, 0 100%)' : 'polygon(36% 0, 64% 0, 100% 100%, 0 100%)', background: giv ? 'linear-gradient(180deg, rgba(205,222,200,.42) 0%, rgba(205,222,200,.16) 62%, rgba(205,222,200,0) 100%)' : 'linear-gradient(180deg, rgba(224,200,142,.5) 0%, rgba(224,200,142,.18) 62%, rgba(224,200,142,0) 100%)', pointerEvents: 'none' }} />
+      <div aria-hidden style={{ position: 'absolute', left: '50%', top: 0, width: giv ? '41%' : '34%', height: giv ? '56%' : '54%', transform: 'translateX(-50%)', clipPath: giv ? 'polygon(38% 0, 62% 0, 100% 100%, 0 100%)' : 'polygon(36% 0, 64% 0, 100% 100%, 0 100%)', background: giv ? 'linear-gradient(180deg, rgba(255,236,170,.40) 0%, rgba(255,236,170,.14) 62%, rgba(255,236,170,0) 100%)' : 'linear-gradient(180deg, rgba(224,200,142,.5) 0%, rgba(224,200,142,.18) 62%, rgba(224,200,142,0) 100%)', pointerEvents: 'none' }} />
       <div aria-hidden style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
         {DOTS.map(([x, y], i) => (
           <span key={i} style={{ position: 'absolute', left: x + '%', top: y + '%', width: U(0.7), height: U(0.7), borderRadius: '50%', background: 'rgba(214,214,214,.55)' }} />
@@ -319,7 +320,7 @@ function Podium({ items, ex, chip, board, theme, giv = false, pillTxt }: { items
         <div style={{ display: 'flex', alignItems: 'center', gap: U(1.9), fontSize: F(4, 15), fontWeight: 800, color: theme.accent, whiteSpace: 'nowrap' }}>
           <Crown w={U(3.2)} />{giv ? 'The Big 3' : 'Pembaca Teratas'}
         </div>
-        <span style={{ fontSize: F(2.8, 10.5), fontWeight: 500, color: '#DADADD', background: 'rgba(0,0,0,.28)', padding: `0 ${U(2.3)}`, height: U(5.1), display: 'flex', alignItems: 'center', borderRadius: 99, whiteSpace: 'nowrap' }}>{pillTxt || PILL_TXT[chip]}</span>
+        <span style={{ fontSize: F(2.8, 10.5), fontWeight: 500, color: '#E6E6EA', background: 'rgba(255,255,255,.10)', border: '1px solid rgba(255,255,255,.16)', padding: `0 ${U(2.3)}`, height: U(5.1), display: 'flex', alignItems: 'center', borderRadius: 99, whiteSpace: 'nowrap' }}>{pillTxt || PILL_TXT[chip]}</span>
       </div>
 
       <div style={{ position: 'relative', zIndex: 2, flex: 1, display: 'flex', alignItems: 'flex-end', gap: U(1.75), marginTop: U(4) }}>
@@ -335,7 +336,7 @@ function Podium({ items, ex, chip, board, theme, giv = false, pillTxt }: { items
 const ListRow = memo(function ListRow({ r, rank, e, board, chip, mineRow, theme, giv = false }: { r: BRow; rank: number; e?: Extra; board: BoardId; chip: Chip; mineRow: boolean; theme: Theme; giv?: boolean }) {
   const nm = e?.displayName || r.name;
   return (
-    <div style={{ borderRadius: U(4.2), borderStyle: 'solid', borderWidth: 2, borderColor: mineRow ? '#5B4BD6' : '#2B2B31', background: '#1B1B1F', contentVisibility: 'auto', containIntrinsicSize: 'auto 80px' }}>
+    <div className="kg-card" style={{ borderRadius: U(4.2), ...(mineRow ? { borderColor: 'rgba(129,140,248,.8)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.2), inset 0 0 18px rgba(99,102,241,.28)' } : null), contentVisibility: 'auto', containIntrinsicSize: 'auto 80px' }}>
       <div style={{ display: 'flex', alignItems: 'center', minHeight: giv ? undefined : U(17), boxSizing: 'border-box', padding: `${U(1.5)} ${U(1.2)} ${U(1.5)} 0` }}>
         <Link href={`/user?uid=${r.uid}`} style={{ display: 'flex', alignItems: 'center', flex: 1, minWidth: 0, color: 'inherit', textDecoration: 'none' }}>
           <span style={{ width: U(8.8), flex: `0 0 ${U(8.8)}`, textAlign: 'center', fontSize: F(3.9, 15), fontWeight: 800, letterSpacing: -0.3 }}>{rank}</span>
@@ -584,32 +585,26 @@ function RankingInner() {
       : <>Belum ada pembaca di peringkat ini.<br />Baca chapter untuk jadi yang pertama.</>;
 
   return (
-    <div className={'rk-root  font-rob'} style={{ ['--u' as string]: 'min(1vw, 4.48px)', background: '#141416', color: '#fff', minHeight: '100vh', paddingBottom: 152, maxWidth: 448, margin: '0 auto -112px' } as CSSProperties}>
+    <div className={'rk-root  font-rob'} style={{ ['--u' as string]: 'min(1vw, 4.48px)', background: 'transparent', color: '#fff', minHeight: '100vh', paddingBottom: 152, maxWidth: 448, margin: '0 auto -112px' } as CSSProperties}>
       <style>{`
 a{text-decoration:none;color:inherit} button{font-family:inherit;cursor:pointer}
 .rk-chips{scrollbar-width:none}.rk-chips::-webkit-scrollbar{display:none}
 `}</style>
 
       {/* header */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: U(3.4), padding: `${U(3.4)} ${U(3.5)} ${U(1.6)}` }}>
-        <button onClick={goBack} aria-label="Kembali" style={{ background: 'none', border: 0, padding: 6, display: 'flex', color: '#fff' }}>
-          <svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2.3} strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
+      <div style={{ display: 'flex', alignItems: 'center', gap: U(3.4), padding: `calc(env(safe-area-inset-top, 0px) + ${U(3.4)}) ${U(3.9)} ${U(1.6)}` }}>
+        <button onClick={goBack} aria-label="Kembali" className="kg-glass" style={{ width: 42, height: 42, borderRadius: '50%', display: 'grid', placeItems: 'center', padding: 0, color: '#fff', flex: '0 0 auto' }}>
+          <svg width={21} height={21} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2.3} strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
         </button>
-        <span style={{ flex: 1, minWidth: 0, fontSize: F(5.2, 19), fontWeight: 700, letterSpacing: -0.4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{giv ? 'Orang Orang Baik' : theme.title}</span>
-        {!giv && <button onClick={() => setSheet(true)} aria-label="Info peringkat" style={{ background: 'none', border: 0, padding: 8, display: 'flex' }}>
-          <svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="#D5D3DE" strokeWidth={1.8} strokeLinecap="round"><circle cx={12} cy={12} r={9.5} /><line x1={12} y1={11} x2={12} y2={17} /><circle cx={12} cy={7.6} r={0.6} fill="#D5D3DE" /></svg>
-        </button>}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: F(5.2, 19), fontWeight: 800, letterSpacing: -0.4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Orang Orang Baik</div>
+          <div style={{ fontSize: F(2.9, 11.5), fontWeight: 500, color: 'rgba(255,255,255,.6)', marginTop: 1 }}>Donatur giveaway sepanjang masa</div>
+        </div>
+        <button onClick={() => setSheet(true)} aria-label="Info peringkat" className="kg-glass" style={{ width: 42, height: 42, borderRadius: '50%', display: 'grid', placeItems: 'center', padding: 0, flex: '0 0 auto' }}>
+          <svg width={21} height={21} viewBox="0 0 24 24" fill="none" stroke="#E4E3EC" strokeWidth={1.8} strokeLinecap="round"><circle cx={12} cy={12} r={9.5} /><line x1={12} y1={11} x2={12} y2={17} /><circle cx={12} cy={7.6} r={0.6} fill="#E4E3EC" /></svg>
+        </button>
       </div>
 
-      {/* tab papan: Premium | Level | Giveaway | Clan (selalu tampil supaya bisa pindah papan) */}
-      <div style={{ margin: `${U(1.6)} ${U(3.9)} 0`, display: 'flex', padding: U(1), borderRadius: U(4.2), border: '2px solid #2B2D33', background: '#16171A', gap: U(1) }}>
-        {CHIPS.map((c) => {
-          const on = c.k === chip;
-          return (
-            <button key={c.k} onClick={() => pickChip(c.k)} style={{ flex: 1, height: U(9.4), minHeight: 36, borderRadius: U(3.4), border: 0, fontSize: F(4.2, 15), fontWeight: 800, background: on ? theme.accent : 'transparent', color: on ? theme.accentText : '#8A8D96' }}>{c.label}</button>
-          );
-        })}
-      </div>
       {chip === 'clan' ? (
         <ClanBoard theme={theme} />
       ) : loading ? (
@@ -643,7 +638,7 @@ a{text-decoration:none;color:inherit} button{font-family:inherit;cursor:pointer}
       <div style={{ position: 'fixed', left: '50%', transform: 'translateX(-50%)', width: 'min(100%, 448px)', bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))', padding: `0 ${U(2.5)}`, boxSizing: 'border-box', zIndex: 40 }}>
         {me ? null : (
           !loading && (
-            <Link href="/profile" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#2A2268', border: '2.5px solid #5F4FE0', borderRadius: U(4.2), padding: '10px 14px', fontSize: 14, fontWeight: 700, boxShadow: '0 8px 24px rgba(0,0,0,.45)' }}>
+            <Link href="/profile" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'linear-gradient(145deg,rgba(99,102,241,.40),rgba(99,102,241,.14))', border: '1px solid rgba(165,180,252,.45)', borderRadius: U(4.2), padding: '10px 14px', fontSize: 14, fontWeight: 700, boxShadow: 'inset 0 1px 0 rgba(255,255,255,.25), 0 8px 24px rgba(0,0,0,.4)', WebkitBackdropFilter: 'blur(14px)', backdropFilter: 'blur(14px)' }}>
               <span>Masuk untuk ikut peringkat</span>
               <span style={{ background: ACCENT_BLUE, color: '#fff', padding: '8px 18px', borderRadius: 99 }}>Masuk</span>
             </Link>
@@ -655,7 +650,7 @@ a{text-decoration:none;color:inherit} button{font-family:inherit;cursor:pointer}
       {sheet && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 60, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
           <div onClick={() => setSheet(false)} style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,.6)' }} />
-          <div style={{ position: 'relative', background: '#16151A', borderRadius: '28px 28px 0 0', maxHeight: '82vh', overflowY: 'auto', padding: '14px 20px 28px', width: 'min(100%, 448px)', margin: '0 auto' }}>
+          <div className="kg-sheet" style={{ position: 'relative', borderRadius: '28px 28px 0 0', maxHeight: '82vh', overflowY: 'auto', padding: '14px 20px 28px', width: 'min(100%, 448px)', margin: '0 auto' }}>
             <div style={{ width: 40, height: 4, borderRadius: 2, background: 'rgba(255,255,255,.2)', margin: '0 auto 16px' }} />
             {board === 'reader' && (
               <>
@@ -725,7 +720,7 @@ a{text-decoration:none;color:inherit} button{font-family:inherit;cursor:pointer}
 
 export default function RankingPage() {
   return (
-    <Suspense fallback={<div style={{ background: '#141416', minHeight: '100vh' }} />}>
+    <Suspense fallback={<div style={{ minHeight: '100vh' }} />}>
       <RankingInner />
     </Suspense>
   );
