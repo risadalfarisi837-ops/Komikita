@@ -73,7 +73,7 @@ function Header({ onSearch }: { onSearch: () => void }) {
   const router = useRouter();
   const u = useU();
   const [hasGift, setHasGift] = useState(false);
-  const [me, setMe] = useState<{ uid: string; name: string; photo: string; level: number; exp: number; role: string; adminLevel: boolean; border: string; sid: string } | null>(null);
+  const [me, setMe] = useState<{ uid: string; name: string; photo: string; level: number; exp: number; role: string; sultan?: boolean; adminLevel: boolean; border: string; sid: string } | null>(null);
   const [ready, setReady] = useState(false);   // false = masih memuat → tampil kerangka, bukan data default "Komikita / Lvl. 1"
   useEffect(() => {
     let alive = true;
@@ -81,7 +81,7 @@ function Header({ onSearch }: { onSearch: () => void }) {
     let cached = false;
     try {
       const c = JSON.parse(localStorage.getItem('komikita-home-me') || 'null');
-      if (c && typeof c.name === 'string') { setMe({ uid: c.uid || '', name: c.name, photo: c.photo || '', level: Math.max(1, Number(c.level) || 1), exp: Math.max(0, Number(c.exp) || 0), role: c.role || 'Member', adminLevel: !!c.adminLevel, border: c.border || '', sid: c.sid || '' }); setHasGift(!!c.gift); setReady(true); cached = true; }
+      if (c && typeof c.name === 'string') { setMe({ uid: c.uid || '', name: c.name, photo: c.photo || '', level: Math.max(1, Number(c.level) || 1), exp: Math.max(0, Number(c.exp) || 0), role: c.role || 'Member', sultan: !!c.sultan, adminLevel: !!c.adminLevel, border: c.border || '', sid: c.sid || '' }); setHasGift(!!c.gift); setReady(true); cached = true; }
     } catch {}
     const t = setTimeout(async () => {
       try {
@@ -93,7 +93,7 @@ function Header({ onSearch }: { onSearch: () => void }) {
         if (!alive) return;
         const lv = Math.max(1, Math.floor(Number(d.level) || 1));
         const rawExp = d.exp === undefined || d.exp === null || !Number.isFinite(Number(d.exp)) ? (lv - 1) * 200 : Number(d.exp);
-        const fresh = { uid: u.uid as string, name: d.displayName || u.displayName || 'User', photo: d.photoURL || u.photoURL || '', level: lv, exp: Math.max(0, Math.min(199, Math.floor(rawExp - (lv - 1) * 200))), role: (d.role as string) || 'Member', adminLevel: !!d.adminLevel, border: (d.activeBorder as string) || '', sid: formatShortId(d.shortId, u.uid) };
+        const fresh = { uid: u.uid as string, name: d.displayName || u.displayName || 'User', photo: d.photoURL || u.photoURL || '', level: lv, exp: Math.max(0, Math.min(199, Math.floor(rawExp - (lv - 1) * 200))), role: (d.role as string) || 'Member', sultan: d.sultan === true, adminLevel: !!d.adminLevel, border: (d.activeBorder as string) || '', sid: formatShortId(d.shortId, u.uid) };
         const v = d.gifts || {};
         const gift = Object.values(v).some((g: any) => g && !g.claimed);
         setMe(fresh); setHasGift(gift); setReady(true);
@@ -170,7 +170,7 @@ function Header({ onSearch }: { onSearch: () => void }) {
                 {isMaou && (
                   <span className="tier-shine mao-ring" style={{ background: 'linear-gradient(90deg,#0a0a0f,#7f1d1d,#dc2626,#3b0764)', border: '1.5px solid #ef4444', color: '#fff', padding: '2px 10px', borderRadius: 99, fontSize: 11.5, fontWeight: 800, letterSpacing: 0.6 }}>MAOU</span>
                 )}
-                {isSultan && (
+                {(isSultan || me?.sultan) && (
                   <span className="tier-shine sul-ring" style={{ background: 'linear-gradient(90deg,#92400e,#d97706,#f5c84b,#b45309)', border: '1.5px solid #fde68a', color: '#fff', padding: '2px 10px', borderRadius: 99, fontSize: 11.5, fontWeight: 800, letterSpacing: 0.6 }}>SULTAN</span>
                 )}
                 {isPremium && !isSultan && !isDev && (

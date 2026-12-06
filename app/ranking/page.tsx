@@ -61,9 +61,9 @@ const boardParam = (k: Chip) => (k === 'level' ? 'reader' : k);
 
 // ───────────────────────── data ─────────────────────────
 type BRow = { uid: string; name: string; photo: string; value: number; points?: number; win?: boolean };
-type Extra = { displayName?: string; photoURL?: string; role?: string; premiumUntil?: number; activeBorder?: string; activeWallpaper?: string; level?: number; adminLevel?: boolean; lencana?: string; shortId?: number };
+type Extra = { displayName?: string; photoURL?: string; role?: string; premiumUntil?: number; activeBorder?: string; activeWallpaper?: string; level?: number; adminLevel?: boolean; lencana?: string; shortId?: number; sultan?: boolean };
 type Item = { r: BRow; rank: number };
-const XF = ['displayName', 'photoURL', 'role', 'premiumUntil', 'activeBorder', 'activeWallpaper', 'level', 'adminLevel', 'shortId'];
+const XF = ['displayName', 'photoURL', 'role', 'premiumUntil', 'activeBorder', 'activeWallpaper', 'level', 'adminLevel', 'shortId', 'sultan'];
 
 // Ambil detail profil (role, border, wallpaper, nama, foto, level, lencana, ID) per kelompok kecil supaya tidak membanjiri jaringan.
 async function fetchExtras(uids: string[], put: (o: Record<string, Extra>) => void, have: Record<string, Extra>) {
@@ -224,7 +224,7 @@ function NameLine({ name, ex, size = '16px', weight = 700, prefix, prefixColor, 
       {streamer && <StreamerBadge size={15} />}
       {teman && <TemanBadge size={15} />}
       {maou && <MaouBadge size={15} />}
-      {sultan && <RolePill role="Sultan" height={16} fontSize={9.5} />}
+      {(sultan || ex?.sultan === true) && <RolePill role="Sultan" height={16} fontSize={9.5} />}
     </div>
   );
 }

@@ -10,7 +10,11 @@
           ".read": true,
           ".write": "root.child('users').child(auth.uid).child('role').val() === 'Developer'"
         },
-        "premiumUntil": {
+        "sultan": {
+        ".read": true,
+        ".write": "false"
+      },
+      "premiumUntil": {
           ".read": true,
           ".write": "root.child('users').child(auth.uid).child('role').val() === 'Developer'"
         },

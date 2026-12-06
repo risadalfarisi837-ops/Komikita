@@ -1,11 +1,14 @@
 import { adminAuth, adminDb } from '@/lib/firebase-admin';
 import { UID_RE, guard, json, logAction } from '@/lib/adminApi';
+import { syncSultan } from '@/lib/sultan';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const ROLES = ['Member', 'Komikita Premium', 'Wibu Premium', 'Streamer', 'Teman', 'Maou', 'Admin', 'Developer'];
 const PREMIUM_ROLES = ['Komikita Premium', 'Wibu Premium', 'Sultan'];
+// Role biasa yang boleh "menumpang" di bawah gelar Sultan (lihat lib/sultan.ts). Role khusus tidak bisa berbarengan dengan Sultan.
+const BASE_ROLES = ['Member', 'Komikita Premium', 'Wibu Premium'];
 const DAY = 86400_000;
 
 const pick = (uid: string, v: any) => ({
@@ -104,7 +107,13 @@ export async function POST(req: Request) {
     if (action === 'role') {
       const role = String(b?.role || '');
       if (!ROLES.includes(role)) return json({ error: 'Role tidak dikenal' }, 400);
-      await db.ref(`users/${uid}/role`).set(role);
+      if (cur.user.role === 'Sultan' && BASE_ROLES.includes(role)) {
+        // Pemegang gelar Sultan (Top 1 Premium): JANGAN timpa 'Sultan'. Role yang dipilih admin dicatat sebagai role
+        // dasarnya, dipakai saat dia turun tahta. Kalau ditimpa, gelar hilang sampai sinkron berikutnya.
+        await db.ref('sultanState/prevRole').set(role);
+      } else {
+        await db.ref(`users/${uid}/role`).set(role);
+      }
       await logAction(g.user, 'role', `${who}: ${cur.user.role} -> ${role}`);
     } else if (action === 'gems' || action === 'crystal') {
       const delta = Math.trunc(Number(b?.delta));
@@ -120,7 +129,7 @@ export async function POST(req: Request) {
       const from = [...PREMIUM_ROLES, 'Admin', 'Developer'].includes(u.role) && Number(u.premiumUntil) > now ? Number(u.premiumUntil) : now;
       const until = from + days * DAY;
       const upd: Record<string, any> = { [`users/${uid}/premiumUntil`]: until, [`users/${uid}/premiumPlan`]: 'admin' };
-      if (u.role !== 'Developer' && u.role !== 'Admin') upd[`users/${uid}/role`] = 'Komikita Premium';
+      if (u.role !== 'Developer' && u.role !== 'Admin' && u.role !== 'Sultan') upd[`users/${uid}/role`] = 'Komikita Premium';
       await db.ref().update(upd);
       await db.ref(`users/${uid}/inbox`).push().set({ jenis: 'premium_ok', judul: 'Premium aktif!', waktu: now, isi: `Premium aktif ${days} hari dari Admin, berlaku sampai ${new Date(until).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}.` });
       await logAction(g.user, 'premium', `${who}: +${days} hari`);
@@ -144,6 +153,9 @@ export async function POST(req: Request) {
     } else {
       return json({ error: 'Aksi tidak dikenal' }, 400);
     }
+
+    // pasang/cabut gelar Sultan langsung (tidak perlu menunggu sinkron 5 menit)
+    if (action === 'role' || action === 'premium' || action === 'premiumOff') { try { await syncSultan(db, true); } catch {} }
 
     return json({ ok: true, ...(await detail(uid)) });
   } catch (e: any) {

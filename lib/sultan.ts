@@ -4,7 +4,8 @@
 //  - Kandidat diambil dari kolom `prem` leaderboard musim ini, tapi urutan & masa aktif Premium DICEK ULANG dari
 //    users/<uid>/premiumUntil (kolom leaderboard ditulis klien sendiri, jadi tidak dipercaya mentah-mentah).
 //  - Developer tidak ikut (sama seperti papan). Kalau Top 1 punya role khusus (Admin/Streamer/Teman/Maou),
-//    role-nya TIDAK ditimpa dan tidak ada Sultan sampai Top 1 berganti.
+//    role-nya TIDAK ditimpa; gelar Sultan dipasang sebagai penanda terpisah users/<uid>/sultan = true (pil SULTAN
+//    tampil di samping role-nya). Penanda ini hanya bisa ditulis server (lihat firebase-rules.json).
 //  - Saat Top 1 berganti, pemegang lama dikembalikan ke role Premium-nya (atau Member kalau Premium sudah habis).
 //  - Status disimpan di `sultanState` (tidak ada di firebase-rules, jadi klien tidak bisa membaca/menulis; admin SDK bisa).
 import type { Database } from 'firebase-admin/database';
@@ -33,13 +34,15 @@ export async function syncSultan(db: Database, force = false): Promise<SultanRes
   const top = ranked[0] || null;
 
   const prevUid = st.uid ? String(st.uid) : '';
-  const newUid = top && !SPECIAL.includes(top.role) ? top.uid : '';
+  const newUid = top ? top.uid : '';
+  const topSpecial = !!top && SPECIAL.includes(top.role);
   const upd: Record<string, unknown> = {};
   let prevRole = String(st.prevRole || 'Komikita Premium');
 
   // pemegang lama turun tahta
   if (prevUid && prevUid !== newUid) {
     const [r, p] = await Promise.all([db.ref(`users/${prevUid}/role`).get(), db.ref(`users/${prevUid}/premiumUntil`).get()]);
+    upd[`users/${prevUid}/sultan`] = null;
     if (r.val() === 'Sultan') {
       const aktif = (Number(p.val()) || 0) > now;
       upd[`users/${prevUid}/role`] = aktif ? (BASE_PREMIUM.includes(prevRole) ? prevRole : 'Komikita Premium') : 'Member';
@@ -47,7 +50,9 @@ export async function syncSultan(db: Database, force = false): Promise<SultanRes
   }
   // pemegang baru naik tahta
   if (newUid && top) {
-    if (top.role !== 'Sultan') { upd[`users/${newUid}/role`] = 'Sultan'; prevRole = top.role; }
+    upd[`users/${newUid}/sultan`] = topSpecial ? true : null;
+    if (topSpecial) { /* role khusus dibiarkan; gelar lewat penanda sultan */ }
+    else if (top.role !== 'Sultan') { upd[`users/${newUid}/role`] = 'Sultan'; prevRole = top.role; }
     else if (newUid !== prevUid) prevRole = 'Komikita Premium';
   }
 

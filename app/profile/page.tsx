@@ -1519,7 +1519,7 @@ export default function ProfilePage() {
               {isStreamer && <RolePill role="Streamer" height={26} fontSize={12.5} />}
               {isTeman && <RolePill role="Teman" height={26} fontSize={12.5} />}
               {isMaou && <RolePill role="Maou" height={26} fontSize={12.5} />}
-              {isSultan && <RolePill role="Sultan" height={26} fontSize={12.5} />}
+              {(isSultan || userData?.sultan === true) && <RolePill role="Sultan" height={26} fontSize={12.5} />}
               {isPremium && !isSultan && !isDev && (
                 <span style={{ background: GOLD, color: '#2E2615', padding: '3px 10px', borderRadius: 99, fontSize: 11.5, fontWeight: 800 }}>PREMIUM</span>
               )}

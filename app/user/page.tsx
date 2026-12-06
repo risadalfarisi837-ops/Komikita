@@ -269,6 +269,7 @@ function UserContent() {
               <ClanTag uid={uid} height={34} />
               <LevelPill level={level} admin={!!prof.adminLevel} label="Lvl." fontSize="15px" iconSize={17} style={{ height: 29, padding: '0 14px 0 9px' }} />
               {(dev || admin || streamer || teman || maou || sultan) && <RolePill role={dev ? 'Developer' : admin ? 'Admin' : streamer ? 'Streamer' : maou ? 'Maou' : sultan ? 'Sultan' : 'Teman'} height={29} fontSize={14} />}
+              {!sultan && (prof as any).sultan === true && <RolePill role="Sultan" height={29} fontSize={14} />}
               {!dev && !admin && !streamer && !teman && !maou && !sultan && prof.role && prof.role !== 'Member' && (
                 <span style={{ display: 'inline-flex', alignItems: 'center', height: 29, padding: '0 13px', borderRadius: 99, background: 'rgba(255,255,255,.14)', color: '#fff', fontSize: 13, fontWeight: 800 }}>{prof.role}</span>
               )}
