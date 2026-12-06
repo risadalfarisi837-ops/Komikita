@@ -42,7 +42,7 @@ const TIERS = [
 ];
 const tierOf = (lv: number) => TIERS.find((t) => lv >= t.min && lv <= t.max) || TIERS[0];
 
-const FIELDS = ['displayName', 'photoURL', 'level', 'role', 'adminLevel', 'joinedAt', 'menitMenonton', 'exp', 'activeBorder', 'activeWallpaper', 'premiumUntil', 'lencana', 'shortId'];
+const FIELDS = ['displayName', 'photoURL', 'level', 'role', 'adminLevel', 'joinedAt', 'menitMenonton', 'exp', 'activeBorder', 'activeWallpaper', 'premiumUntil', 'sultan', 'lencana', 'shortId'];
 
 function timeAgo(ts: number) {
   const m = Math.floor((Date.now() - ts) / 60000);

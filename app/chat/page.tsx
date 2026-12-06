@@ -281,7 +281,7 @@ export default function ChatGlobalPage() {
     return {
       nama: p.displayName || 'User',
       foto: p.photoURL || '',
-      role, nr,
+      role, nr, sultan: p.sultan === true,
       level: Number(p.level) || 1,
       idText: formatShortId(p.shortId, uid),
       lencana: findLencana(p.lencana),
@@ -371,6 +371,7 @@ export default function ChatGlobalPage() {
                       {i.lencana && <span style={{ display: 'inline-flex', zoom: 0.62 } as React.CSSProperties}><LencanaPill l={i.lencana} /></span>}
                       <LevelPill level={i.level} admin={isStaffRole(i.role)} label="Lvl" fontSize="10.5px" iconSize={11} />
                       {(i.role === 'Developer' || i.role === 'Admin' || i.role === 'Streamer' || i.role === 'Teman' || i.role === 'Maou' || i.role === 'Sultan') && <RolePill role={i.role} height={19} fontSize={10.5} />}
+                      {i.sultan && i.role !== 'Sultan' && <RolePill role="Sultan" height={19} fontSize={10.5} />}
                     </div>
                     <div style={{ fontSize: 14.5, fontWeight: 600, letterSpacing: -0.2, lineHeight: 1.3, marginTop: 5, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}><Linkify text={m.teks} /></div>
                     {m.giveaway && <GiveawayCard id={m.giveaway} meUid={me?.uid} onToast={say} onClaimed={onGvClaimed} />}

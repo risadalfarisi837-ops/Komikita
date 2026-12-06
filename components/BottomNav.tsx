@@ -77,21 +77,18 @@ function BottomNavInner() {
   return (
     <nav
       style={{
-        position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 50,
-        display: 'flex', justifyContent: 'center',
-        background: 'var(--nav)',
-        borderTop: '1px solid rgba(255,255,255,0.06)',
-        paddingBottom: 'max(env(safe-area-inset-bottom), 6px)',
+        position: 'fixed', bottom: 'max(env(safe-area-inset-bottom), 10px)', left: 12, right: 12, zIndex: 50,
+        display: 'flex', justifyContent: 'center', pointerEvents: 'none',
       }}
     >
-      <div style={{ display: 'flex', width: '100%', maxWidth: 448, padding: '8px 6px 0' }}>
+      <div style={{ display: 'flex', width: '100%', maxWidth: 448, padding: '6px', borderRadius: 34, pointerEvents: 'auto', background: 'linear-gradient(135deg, rgba(255,255,255,.14), rgba(255,255,255,.05) 50%, rgba(255,255,255,.09))', backdropFilter: 'blur(24px) saturate(180%)', WebkitBackdropFilter: 'blur(24px) saturate(180%)', border: '1px solid rgba(255,255,255,.18)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.4), 0 12px 34px rgba(0,0,0,.6)' }}>
         {links.map(({ href, Icon, label }) => {
           const active = pathname === href;
           const color = '#fff';
           const isProfile = href === '/profile';
           return (
             <Link key={href} href={href} aria-label={label} style={{ flex: 1, minHeight: 58, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, textDecoration: 'none' }}>
-              <div style={{ width: 62, height: 34, borderRadius: 17, display: 'flex', alignItems: 'center', justifyContent: 'center', background: active ? '#46405A' : 'transparent', transition: 'background .2s' }}>
+              <div style={{ width: 62, height: 34, borderRadius: 17, display: 'flex', alignItems: 'center', justifyContent: 'center', background: active ? 'rgba(255,255,255,.2)' : 'transparent', boxShadow: active ? 'inset 0 1px 0 rgba(255,255,255,.35)' : 'none', transition: 'background .2s' }}>
                 {isProfile && photoURL ? (
                   <img src={photoURL} alt="" style={{ width: 26, height: 26, borderRadius: '50%', objectFit: 'cover', outline: active ? '2px solid #fff' : 'none', opacity: 1 }} />
                 ) : (

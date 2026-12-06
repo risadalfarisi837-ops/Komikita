@@ -57,6 +57,14 @@ function getRating(desc: string): string | null {
 const ACCENT = '#FF6B6B';
 const CARD = '#2E2D37';
 const MUTED = '#A9A7B8';
+// Liquid glass: kaca bening di atas latar hitam (highlight tipis di tepi atas, blur + saturasi, bayangan dalam)
+const GLASS: React.CSSProperties = {
+  background: 'linear-gradient(135deg, rgba(255,255,255,.13) 0%, rgba(255,255,255,.04) 48%, rgba(255,255,255,.08) 100%)',
+  backdropFilter: 'blur(22px) saturate(170%)',
+  WebkitBackdropFilter: 'blur(22px) saturate(170%)',
+  border: '1px solid rgba(255,255,255,.17)',
+  boxShadow: 'inset 0 1px 0 rgba(255,255,255,.38), inset 0 -1px 0 rgba(255,255,255,.05), 0 10px 30px rgba(0,0,0,.55)',
+};
 
 function typeLabel(item: any): string {
   const f = getFlag(item.title, item.type, item.flag);
@@ -112,11 +120,11 @@ function Header({ onSearch }: { onSearch: () => void }) {
   const isMaou = role === 'Maou';
   const isSultan = role === 'Sultan';
   const isPremium = role === 'Komikita Premium' || isSultan;
-  const BOX: React.CSSProperties = { background: '#27272A', border: `${Math.max(1, u(2.5))}px solid rgba(255,255,255,.12)`, borderRadius: u(40) };
+  const BOX: React.CSSProperties = { ...GLASS, borderRadius: u(40) };
 
   return (
     <div style={{ padding: `${u(42)}px ${u(42)}px 0` }}>
-      <div style={{ ...BOX, background: 'linear-gradient(180deg,#303033,#29292C)', padding: `${u(31)}px ${u(32)}px ${u(22)}px`, borderRadius: u(50) }}>
+      <div style={{ ...BOX, padding: `${u(31)}px ${u(32)}px ${u(22)}px`, borderRadius: u(50) }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: u(42) }}>
         <div style={{ flex: '0 0 auto', margin: 0 }}>
           {!ready ? (
@@ -185,7 +193,7 @@ function Header({ onSearch }: { onSearch: () => void }) {
             </>
           )}
         </div>
-        <button onClick={() => { router.push('/notifikasi'); }} aria-label="Notifikasi" style={{ position: 'relative', flex: '0 0 auto', width: u(126), height: u(126), borderRadius: '50%', background: '#3B3B3E', border: 0, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <button onClick={() => { router.push('/notifikasi'); }} aria-label="Notifikasi" style={{ position: 'relative', flex: '0 0 auto', width: u(126), height: u(126), borderRadius: '50%', ...GLASS, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <svg width={u(56)} height={u(56)} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 01-3.4 0" /></svg>
           {hasGift && <span style={{ position: 'absolute', top: 12, right: 13, width: 9, height: 9, borderRadius: '50%', background: ACCENT }} />}
         </button>
@@ -200,7 +208,7 @@ function Header({ onSearch }: { onSearch: () => void }) {
           <span style={ell}>Cari komik di sini</span>
         </button>
         <button onClick={() => router.push('/komikstore')} style={{ ...BOX, flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: u(24), padding: `0 ${u(36)}px`, height: u(124), color: '#fff', fontSize: u(34), fontWeight: 700 }}>
-          <svg width={u(58)} height={u(58)} viewBox="0 0 24 24" fill="#4ADE80"><path d="M7 7h10a5 5 0 014.9 6l-.9 4.3a2.6 2.6 0 01-4.4 1.3L15 17H9l-1.6 1.6A2.6 2.6 0 013 17.3L2.1 13A5 5 0 017 7zm1 3v1.5H6.5V13H8v1.5h1.5V13H11v-1.5H9.5V10H8zm7.5.5a1 1 0 100 2 1 1 0 000-2zm2 2a1 1 0 100 2 1 1 0 000-2z" /></svg>
+          <span aria-hidden style={{ width: u(78), height: u(78), borderRadius: u(24), display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(145deg,#6EE7A0 0%,#10B981 55%,#047857 100%)', boxShadow: '0 0 18px rgba(52,211,153,.55), inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 4px rgba(0,0,0,.25)' }}><svg width={u(50)} height={u(50)} viewBox="0 0 24 24" fill="#fff" style={{ filter: 'drop-shadow(0 1px 1px rgba(0,0,0,.3))' }}><path d="M7 7h10a5 5 0 014.9 6l-.9 4.3a2.6 2.6 0 01-4.4 1.3L15 17H9l-1.6 1.6A2.6 2.6 0 013 17.3L2.1 13A5 5 0 017 7zm1 3v1.5H6.5V13H8v1.5h1.5V13H11v-1.5H9.5V10H8zm7.5.5a1 1 0 100 2 1 1 0 000-2zm2 2a1 1 0 100 2 1 1 0 000-2z" /></svg></span>
           Minigame
         </button>
       </div>
@@ -481,6 +489,38 @@ function BoardSlide({ theme, rows, onOpen, on = true }: { theme: BoardTheme; row
 }
 
 
+
+// ─── Papan peringkat gaya podium (juara 2 · 1 · 3) di kartu kaca ────────────
+function PodiumSlide({ theme, rows, onOpen }: { theme: BoardTheme; rows: BoardRow[]; onOpen: () => void }) {
+  const u = useU();
+  const [r1, r2, r3] = rows;
+  const RING = ['', '#F2C14E', '#C9D1DA', '#C99A3A'];
+  const col = (r: BoardRow | undefined, rank: number, size: number, lift: number) => r ? (
+    <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, marginBottom: lift }}>
+      <BoardAvatar row={r} size={size} ring={RING[rank]} rank={rank} crown={rank === 1} />
+      <div style={{ maxWidth: '100%', marginTop: 4, fontSize: 13, fontWeight: 800, color: '#fff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</div>
+      <div style={{ fontSize: rank === 1 ? 16 : 14, fontWeight: 800, color: theme.accent, lineHeight: 1.1, whiteSpace: 'nowrap' }}>{r.lvl ?? theme.fmt(r.value)}</div>
+      <div style={{ fontSize: 10.5, fontWeight: 600, color: MUTED, lineHeight: 1 }}>{r.sub ?? (r.lvl ? 'level' : theme.unit)}</div>
+    </div>
+  ) : <div style={{ flex: 1 }} />;
+  return (
+    <div role="button" onClick={onOpen} style={{ ...GLASS, position: 'relative', flex: '0 0 100%', aspectRatio: '984 / 446', borderRadius: 28, overflow: 'hidden', scrollSnapAlign: 'start', cursor: 'pointer', padding: '3.4% 4.5% 3%', display: 'flex', flexDirection: 'column', boxSizing: 'border-box' }}>
+      <div aria-hidden style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: `radial-gradient(60% 70% at 50% 0%, ${theme.accent}33 0%, transparent 75%)` }} />
+      <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 14, fontWeight: 800, letterSpacing: 1, color: theme.accent }}>
+          {theme.title}<span aria-hidden style={{ width: 7, height: 7, borderRadius: '50%', background: '#34D399', boxShadow: '0 0 8px #34D399' }} />
+        </span>
+        <span style={{ fontSize: 12.5, fontWeight: 700, color: theme.accent }}>Lihat Semua ›</span>
+      </div>
+      <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', alignItems: 'flex-end', gap: 8 }}>
+        {col(r2, 2, 44, 0)}
+        {col(r1, 1, 56, 10)}
+        {col(r3, 3, 44, 0)}
+      </div>
+    </div>
+  );
+}
+
 // ─── Slide Musik: ikut digeser bersama papan peringkat, membuka /musik ───────
 function MusicSlide({ onOpen, on = true }: { onOpen: () => void; on?: boolean }) {
   const u = useU();
@@ -585,7 +625,9 @@ function Hero({ onGlow }: { onGlow?: (id: string) => void }) {
       <div ref={ref} onScroll={onScroll} onTouchStart={() => { lastTouch.current = Date.now(); }} className="no-scrollbar" style={{ position: 'relative', display: 'flex', gap: 12, overflowX: 'auto', scrollSnapType: 'x mandatory', borderRadius: 20 }}>
         {ready && <MusicSlide on={active === 0} onOpen={() => router.push('/musik')} />}
         {boardSlides.map(({ t, rows }, i) => (
-          <BoardSlide key={t.id} theme={t} rows={rows} on={i + (ready ? 1 : 0) === active} onOpen={() => router.push(t.href)} />
+          rows[0]?.clan
+            ? <BoardSlide key={t.id} theme={t} rows={rows} on={i + (ready ? 1 : 0) === active} onOpen={() => router.push(t.href)} />
+            : <PodiumSlide key={t.id} theme={t} rows={rows} onOpen={() => router.push(t.href)} />
         ))}
       </div>
     </div>
@@ -603,7 +645,7 @@ function SectionTitle({ title, sub, action, onAction, href }: { title: string; s
   const u = useU();
   const col = '#B9B9BF';
   const inner = (
-    <span style={{ color: col, fontWeight: 700, fontSize: u(32), display: 'flex', alignItems: 'center', gap: u(10), height: u(82), padding: `0 ${u(28)}px 0 ${u(34)}px`, background: '#27272A', border: `${Math.max(1, u(2.5))}px solid rgba(255,255,255,.12)`, borderRadius: 99, whiteSpace: 'nowrap', boxSizing: 'border-box' }}>
+    <span style={{ color: col, fontWeight: 700, fontSize: u(32), display: 'flex', alignItems: 'center', gap: u(10), height: u(82), padding: `0 ${u(28)}px 0 ${u(34)}px`, ...GLASS, borderRadius: 99, whiteSpace: 'nowrap', boxSizing: 'border-box' }}>
       {action}
       <svg width={u(34)} height={u(34)} viewBox="0 0 24 24" fill="none" stroke={col} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"><polyline points="9 6 15 12 9 18" /></svg>
     </span>
@@ -699,33 +741,20 @@ const Cover = ({ src, alt = '' }: { src: string; alt?: string }) => (
 // ─── Pembaruan terbaru: grid 3 kolom (badge New + rating + chapter di poster) ─
 const LatestList = memo(function LatestList({ items }: { items: any[] }) {
   const u = useU();
+  const pill: React.CSSProperties = { ...GLASS, boxShadow: 'inset 0 1px 0 rgba(255,255,255,.3)', borderRadius: 12, fontSize: 12.5, fontWeight: 800, color: '#fff', padding: '4px 9px' };
   return (
-    <div style={{ padding: `0 ${u(42)}px`, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: `${u(34)}px ${u(21)}px` }}>
+    <div className="no-scrollbar" style={{ display: 'flex', gap: 12, overflowX: 'auto', scrollSnapType: 'x mandatory', padding: `0 ${u(42)}px` }}>
       {items.map((m, i) => {
-        const views = fmtViews(m.views);
         const ch = chNum(m.chapter);
-        const fresh = isFresh(m.time);
         return (
-          <Link key={i} href={mangaHref(m)} style={{ minWidth: 0 }}>
-            <div style={{ position: 'relative', paddingTop: '138%', borderRadius: u(30), overflow: 'hidden', background: CARD }}>
+          <Link key={i} href={mangaHref(m)} style={{ flex: '0 0 38%', minWidth: 0, scrollSnapAlign: 'start' }}>
+            <div style={{ position: 'relative', paddingTop: '142%', borderRadius: 24, overflow: 'hidden', background: CARD, border: '1px solid rgba(255,255,255,.14)' }}>
               <Cover src={m.thumb} alt={m.title} />
-              <div aria-hidden style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '38%', background: 'linear-gradient(to top, rgba(0,0,0,.72), rgba(0,0,0,0))' }} />
-              {fresh && (
-                <span style={{ position: 'absolute', top: 0, left: 0, background: '#2196F3', color: '#fff', fontSize: u(38), fontWeight: 700, padding: `${u(17)}px ${u(32)}px`, borderRadius: `${u(30)}px 0 ${u(28)}px 0` }}>New</span>
-              )}
-              <span style={{ position: 'absolute', top: 0, right: 0, display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(20,19,24,.78)', color: '#fff', fontSize: u(34), fontWeight: 600, padding: `${u(16)}px ${u(24)}px`, borderRadius: `0 ${u(30)}px 0 ${u(28)}px` }}>
-                <span style={{ color: '#FBBF24' }}>★</span>{ratingId(m, true)}
-              </span>
-              {ch && (
-                <span style={{ position: 'absolute', left: 9, bottom: 8, fontSize: 17, fontWeight: 800, letterSpacing: -0.5, color: '#fff', textShadow: '0 1px 4px rgba(0,0,0,.6)' }}>{ch}</span>
-              )}
+              <div aria-hidden style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '30%', background: 'linear-gradient(to top, rgba(0,0,0,.6), rgba(0,0,0,0))' }} />
+              {ch && <span style={{ ...pill, position: 'absolute', top: 8, left: 8 }}>{ch}</span>}
+              <span style={{ ...pill, position: 'absolute', top: 8, right: 8 }}><span style={{ color: '#FBBF24' }}>★</span> {ratingId(m, true)}</span>
             </div>
-            {views && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 8, fontSize: 12.5, fontWeight: 700, color: MUTED }}>
-                <Eye /> <span style={ell}>{views}</span>
-              </div>
-            )}
-            <div style={{ fontSize: 14, fontWeight: 700, letterSpacing: 0, lineHeight: 1.25, marginTop: views ? 4 : 8, ...clamp(2) }}>{m.title}</div>
+            <div style={{ fontSize: 15, fontWeight: 700, letterSpacing: 0, marginTop: 9, ...ell }}>{m.title}</div>
           </Link>
         );
       })}
@@ -736,7 +765,7 @@ const LatestList = memo(function LatestList({ items }: { items: any[] }) {
 // ─── Kartu Premium (strip biru: pill Premium + harga + panah) ────────────────
 const PremiumStrip = memo(function PremiumStrip() {
   return (
-    <Link href="/premium" style={{ display: 'flex', alignItems: 'center', gap: 14, margin: '14px 14px 4px', padding: '12px 14px', borderRadius: 22, border: '1px solid #26406B', background: 'linear-gradient(100deg, #17233F 0%, #1B2A4A 60%, #16203A 100%)', textDecoration: 'none', color: '#fff' }}>
+    <Link href="/premium" style={{ display: 'flex', alignItems: 'center', gap: 14, margin: '14px 14px 4px', padding: '12px 14px', borderRadius: 22, ...GLASS, textDecoration: 'none', color: '#fff' }}>
       <span style={{ display: 'flex', alignItems: 'center', gap: 6, background: '#1E90FF', borderRadius: 14, padding: '8px 14px', fontSize: 17, fontWeight: 800 }}>
         <svg width="22" height="18" viewBox="0 0 24 20" fill="#FFC53D"><path d="M2 6l5 4 5-8 5 8 5-4-2 12H4z" /></svg>Premium
       </span>
@@ -956,12 +985,7 @@ export default function Home() {
         @media (prefers-reduced-motion: reduce) { .bs-in, .bs-twk { animation: none !important; } }
       `}</style>
 
-      <div style={{ position: 'relative', isolation: 'isolate', background: '#1A1A1D', color: '#fff', minHeight: '100vh', paddingBottom: 24, fontFamily: '"Montserrat", system-ui, sans-serif', letterSpacing: 0 }}>
-        <div aria-hidden style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 760, zIndex: -1, pointerEvents: 'none' }}>
-          {Object.entries(GLOW).map(([id, c]) => (
-            <div key={id} className="bs-glow" style={{ position: 'absolute', inset: 0, willChange: 'opacity', opacity: glow === id ? 1 : 0, transition: 'opacity .8s ease', background: `radial-gradient(190% 60% at 50% 34%, ${c} 0%, transparent 80%)` }} />
-          ))}
-        </div>
+      <div style={{ position: 'relative', isolation: 'isolate', background: '#000', color: '#fff', minHeight: '100vh', paddingBottom: 24, fontFamily: '"Montserrat", system-ui, sans-serif', letterSpacing: 0 }}>
         <Header onSearch={goSearch} />
         {loading ? (
           <SkeletonHome />

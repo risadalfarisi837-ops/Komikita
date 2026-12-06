@@ -52,9 +52,9 @@ export default function GlobalChatBar() {
 
   if (!ok) return null;
   return (
-    <Link href="/chat" aria-label="Buka Chat Global" style={{ display: 'flex', alignItems: 'center', gap: u(22), margin: `${u(40)}px ${u(42)}px 0`, padding: `${u(20)}px`, borderRadius: u(34), background: '#262629', border: `${Math.max(1, u(2.5))}px solid rgba(255,255,255,.12)` }}>
+    <Link href="/chat" aria-label="Buka Chat Global" style={{ display: 'flex', alignItems: 'center', gap: u(22), margin: `${u(40)}px ${u(42)}px 0`, padding: `${u(20)}px`, borderRadius: u(34), background: 'linear-gradient(135deg, rgba(255,255,255,.13), rgba(255,255,255,.04) 48%, rgba(255,255,255,.08))', backdropFilter: 'blur(22px) saturate(170%)', WebkitBackdropFilter: 'blur(22px) saturate(170%)', border: '1px solid rgba(255,255,255,.17)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.38), 0 10px 30px rgba(0,0,0,.55)' }}>
       <span style={{ flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', gap: u(14), height: u(62), padding: `0 ${u(26)}px 0 ${u(20)}px`, borderRadius: u(18), background: 'rgba(33,150,243,.20)', color: '#6DB4FF', fontSize: u(34), fontWeight: 700 }}>
-        <svg width={u(40)} height={u(40)} viewBox="0 0 24 24" fill="none" stroke="#6DB4FF" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z" /></svg>Global
+        <svg width={u(40)} height={u(40)} viewBox="0 0 24 24" fill="none" stroke="#6DB4FF" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z" /></svg>Public Diskusi
       </span>
       <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: u(20) }}>
         {last ? (
