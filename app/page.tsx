@@ -526,7 +526,7 @@ function MusicSlide({ onOpen, on = true }: { onOpen: () => void; on?: boolean })
   const u = useU();
   const bars = [0.9, 1.3, 0.7, 1.5, 1.0, 1.4, 0.8, 1.2, 0.95];
   return (
-    <div role="button" onClick={onOpen} style={{ position: 'relative', flex: '0 0 100%', aspectRatio: '984 / 446', borderRadius: 20, overflow: 'hidden', scrollSnapAlign: 'start', cursor: 'pointer', border: '1.5px solid rgba(30,215,96,.55)', boxShadow: '0 10px 30px rgba(29,185,84,.18), inset 0 1px 0 rgba(255,255,255,.08)', background: 'radial-gradient(60% 95% at 22% 62%, rgba(29,185,84,.5) 0%, rgba(29,185,84,0) 70%), radial-gradient(45% 70% at 100% 0%, rgba(30,215,96,.22) 0%, rgba(30,215,96,0) 70%), linear-gradient(160deg, #1E2A24 0%, #18201C 55%, #121815 100%)' }}>
+    <div role="button" onClick={onOpen} style={{ position: 'relative', flex: '0 0 100%', aspectRatio: '984 / 446', borderRadius: 20, overflow: 'hidden', scrollSnapAlign: 'start', cursor: 'pointer', border: '1px solid rgba(255,255,255,.2)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.38), 0 10px 30px rgba(29,185,84,.2)', background: 'radial-gradient(60% 95% at 22% 62%, rgba(29,185,84,.5) 0%, rgba(29,185,84,0) 70%), radial-gradient(45% 70% at 100% 0%, rgba(30,215,96,.22) 0%, rgba(30,215,96,0) 70%), linear-gradient(160deg, #1E2A24 0%, #18201C 55%, #121815 100%)' }}>
       <Sparkles color="#B7F5CD" />
       <div aria-hidden className="fx" style={{ ['--ps' as string]: on ? 'running' : 'paused', position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none' } as React.CSSProperties}>
         <div style={{ position: 'absolute', top: '-10%', bottom: '-10%', left: 0, width: '26%', background: 'linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.1) 50%, rgba(255,255,255,0) 100%)', animation: 'fxSweep 5.4s ease-in-out infinite', willChange: 'transform' }} />
@@ -633,7 +633,7 @@ function Hero({ onGlow }: { onGlow?: (id: string) => void }) {
     </div>
     {total > 1 && (
       <div style={{ display: 'flex', justifyContent: 'center', gap: u(22), marginTop: u(40) }}>
-        {Array.from({ length: total }).map((_, i) => <span key={i} style={{ width: u(21), height: u(21), borderRadius: 99, background: i === active ? '#2F8CFF' : '#5E5E62', transition: 'background .25s' }} />)}
+        {Array.from({ length: total }).map((_, i) => <span key={i} style={{ width: u(21), height: u(21), borderRadius: 99, background: i === active ? '#fff' : 'rgba(255,255,255,.28)', transition: 'background .25s' }} />)}
       </div>
     )}
     </>
@@ -682,12 +682,12 @@ function ContinueReading() {
           const ch = (h.chapterNumber || h.chapterTitle || '').toString().replace(/^ch(apter)?\.?\s*/i, '');
           return (
             <Link key={i} href={`/chapter?url=${encodeURIComponent(h.chapterLink)}&thumb=${encodeURIComponent(h.mangaThumb||'')}&mangaTitle=${encodeURIComponent(h.mangaTitle||'')}`} style={{ flex: `0 0 ${u(252)}px`, minWidth: 0 }}>
-              <div style={{ position: 'relative', aspectRatio: '252 / 140', borderRadius: u(28), overflow: 'hidden', background: CARD }}>
+              <div style={{ position: 'relative', aspectRatio: '252 / 140', borderRadius: u(28), overflow: 'hidden', background: CARD, border: '1px solid rgba(255,255,255,.2)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.3)' }}>
                 <img decoding="async" src={h.mangaThumb} alt="" referrerPolicy="no-referrer" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top' }} />
                 <div aria-hidden style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '55%', background: 'linear-gradient(to top, rgba(0,0,0,.7), rgba(0,0,0,0))' }} />
                 <span style={{ position: 'absolute', left: u(18), bottom: u(14), fontSize: u(30), fontWeight: 700, letterSpacing: 0, color: '#fff', textShadow: '0 1px 4px rgba(0,0,0,.6)' }}>Ch. {ch}</span>
               </div>
-              <div style={{ height: u(5), borderRadius: 2, background: '#4A4A4D', marginTop: u(6) }}>
+              <div style={{ height: u(5), borderRadius: 2, background: 'rgba(255,255,255,.18)', marginTop: u(6) }}>
                 <div style={{ width: `${pct}%`, height: '100%', borderRadius: 2, background: '#E5191F' }} />
               </div>
               <div style={{ fontSize: u(31), fontWeight: 500, letterSpacing: 0, marginTop: u(18), ...ell }}>{h.mangaTitle}</div>
@@ -729,7 +729,7 @@ const Eye = () => (
   <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={MUTED} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx={12} cy={12} r={3} /></svg>
 );
 const TypeBadge = ({ item, size = 11 }: { item: any; size?: number }) => (
-  <span style={{ background: BADGE_BG, fontSize: size, fontWeight: 800, padding: '3px 8px', borderRadius: 7 }}>{typeLabel(item)}</span>
+  <span style={{ ...GLASS, boxShadow: 'inset 0 1px 0 rgba(255,255,255,.3)', fontSize: size, fontWeight: 800, padding: '3px 8px', borderRadius: 7 }}>{typeLabel(item)}</span>
 );
 const NewBadge = ({ size = 11 }: { size?: number }) => (
   <span style={{ background: ACCENT, color: '#fff', fontSize: size, fontWeight: 800, padding: '3px 8px', borderRadius: 7 }}>BARU</span>
@@ -786,7 +786,7 @@ const Ranked = memo(function Ranked({ items }: { items: any[] }) {
             const n = ci * 3 + ri + 1;
             const views = fmtViews(m.views);
             return (
-              <Link key={ri} href={mangaHref(m)} style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+              <Link key={ri} href={mangaHref(m)} style={{ ...GLASS, boxShadow: 'inset 0 1px 0 rgba(255,255,255,.3)', display: 'flex', alignItems: 'center', gap: 14, padding: '8px 12px 8px 2px', borderRadius: 22 }}>
                 <span style={{ width: 40, textAlign: 'center', fontSize: 41, fontWeight: 800, letterSpacing: -2, color: n <= 3 ? ACCENT : '#6B6976' }}>{n}</span>
                 <div style={{ position: 'relative', flex: '0 0 62px', height: 92, borderRadius: 10, overflow: 'hidden', background: CARD }}>
                   <Cover src={m.thumb} alt={m.title} />
@@ -812,7 +812,7 @@ const PosterCard = memo(function PosterCard({ m, w }: { m: any; w: string }) {
   const ch = chNum(m.chapter);
   return (
     <Link href={mangaHref(m)} style={{ flex: `0 0 ${w}`, minWidth: 0 }}>
-      <div style={{ position: 'relative', paddingTop: '150%', borderRadius: 22, overflow: 'hidden', background: CARD }}>
+      <div style={{ position: 'relative', paddingTop: '150%', borderRadius: 22, overflow: 'hidden', background: CARD, border: '1px solid rgba(255,255,255,.16)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.3)' }}>
         <Cover src={m.thumb} alt={m.title} />
         <div style={{ position: 'absolute', top: 8, left: 8, display: 'flex', gap: 4 }}>
           <TypeBadge item={m} />
@@ -836,7 +836,7 @@ function GenreSection({ categories }: { categories: { category: string; items: a
         {categories.map((c, i) => {
           const on = i === sel;
           return (
-            <button key={c.category} onClick={() => setSel(i)} style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 8, padding: '9px 18px', borderRadius: 99, fontSize: 15, fontWeight: 800, letterSpacing: -0.4, background: on ? '#F3F2F7' : 'transparent', color: on ? '#1B1A20' : '#fff', border: on ? '1px solid #F3F2F7' : '1px solid rgba(255,255,255,.14)' }}>
+            <button key={c.category} onClick={() => setSel(i)} style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 8, padding: '9px 18px', borderRadius: 99, fontSize: 15, fontWeight: 800, letterSpacing: -0.4, ...GLASS, background: on ? 'linear-gradient(135deg,rgba(255,255,255,.97),rgba(255,255,255,.76))' : GLASS.background, color: on ? '#1B1A20' : '#fff', border: on ? '1px solid rgba(255,255,255,.9)' : GLASS.border }}>
               {on && <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="#1B1A20" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"><polyline points="4 12 10 18 20 6" /></svg>}
               {c.category}
             </button>
@@ -859,9 +859,9 @@ function OriginSection({ all, origins }: { all: any[]; origins: { category: stri
   return (
     <>
       <SectionTitle title="Berdasarkan asal" action="Lihat semua" href={`/search?format=${tab}`} />
-      <div style={{ margin: '0 14px 16px', display: 'inline-flex', padding: 5, borderRadius: 99, background: '#25242B', border: '1px solid rgba(255,255,255,.06)' }}>
+      <div style={{ margin: '0 14px 16px', display: 'inline-flex', padding: 5, borderRadius: 99, ...GLASS }}>
         {tabs.map(t => (
-          <button key={t} onClick={() => setTab(t)} style={{ padding: '10px 26px', borderRadius: 99, fontSize: 16, fontWeight: 800, letterSpacing: -0.5, background: tab === t ? '#18171C' : 'transparent', color: tab === t ? '#fff' : MUTED, border: 0 }}>{t}</button>
+          <button key={t} onClick={() => setTab(t)} style={{ padding: '10px 26px', borderRadius: 99, fontSize: 16, fontWeight: 800, letterSpacing: -0.5, background: tab === t ? 'rgba(255,255,255,.2)' : 'transparent', boxShadow: tab === t ? 'inset 0 1px 0 rgba(255,255,255,.35)' : 'none', color: tab === t ? '#fff' : MUTED, border: 0 }}>{t}</button>
         ))}
       </div>
       {list.length ? (
@@ -985,7 +985,7 @@ export default function Home() {
         @media (prefers-reduced-motion: reduce) { .bs-in, .bs-twk { animation: none !important; } }
       `}</style>
 
-      <div style={{ position: 'relative', isolation: 'isolate', background: '#000', color: '#fff', minHeight: '100vh', paddingBottom: 24, fontFamily: '"Montserrat", system-ui, sans-serif', letterSpacing: 0 }}>
+      <div style={{ position: 'relative', isolation: 'isolate', background: 'var(--bg)', color: '#fff', minHeight: '100vh', paddingBottom: 24, fontFamily: '"Montserrat", system-ui, sans-serif', letterSpacing: 0 }}>
         <Header onSearch={goSearch} />
         {loading ? (
           <SkeletonHome />
