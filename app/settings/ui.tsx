@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
+import { LG } from '@/lib/glass';
 
 // ─── Warna (diambil dari video referensi) ────────────────────────────────────
 export const BG = '#151619';
@@ -34,7 +35,7 @@ export function Switch({ on }: { on: boolean }) {
   const p = useP();
   return (
     <span aria-hidden style={{ position: 'relative', display: 'block', width: p(68), height: p(34), flexShrink: 0 }}>
-      <span style={{ position: 'absolute', left: p(14), top: p(5), width: p(40), height: p(24), borderRadius: p(12), background: on ? BLUE_TRACK : OFF_TRACK, transition: 'background .18s' }} />
+      <span style={{ position: 'absolute', left: p(14), top: p(5), width: p(40), height: p(24), borderRadius: p(12), background: on ? 'rgba(32,146,238,.45)' : 'rgba(255,255,255,.16)', boxShadow: 'inset 0 1px 2px rgba(0,0,0,.35)', transition: 'background .18s' }} />
       <span style={{ position: 'absolute', top: 0, left: on ? p(34) : 0, width: p(34), height: p(34), borderRadius: '50%', background: on ? BLUE : OFF_THUMB, boxShadow: '0 1px 3px rgba(0,0,0,.4)', transition: 'left .18s, background .18s' }} />
     </span>
   );
@@ -55,7 +56,7 @@ export function Row({ title, value, chevron, toggle, onClick, href }: RowProps) 
   const style: CSSProperties = {
     display: 'flex', alignItems: 'center', gap: p(16), width: '100%', boxSizing: 'border-box',
     height: p(toggle ? 98 : 68.5), padding: `0 ${p(toggle ? 35 : 28)}px 0 ${p(28)}px`,
-    borderRadius: 999, background: CARD, color: 'inherit', textDecoration: 'none', border: 0,
+    borderRadius: 999, ...LG, color: 'inherit', textDecoration: 'none',
     font: 'inherit', textAlign: 'left', margin: 0, WebkitTapHighlightColor: 'transparent',
     cursor: toggle || onClick || href ? 'pointer' : 'default',
   };
@@ -93,6 +94,6 @@ export function Section({ title, children }: { title: string; children: ReactNod
 export function Pill({ children, onClick }: { children: ReactNode; onClick: () => void }) {
   const p = useP();
   return (
-    <button onClick={onClick} style={{ height: p(68.5), padding: `0 ${p(28)}px`, borderRadius: 999, border: 0, background: CARD, color: TXT, font: 'inherit', fontSize: p(22.8), fontWeight: 500, cursor: 'pointer', whiteSpace: 'nowrap', WebkitTapHighlightColor: 'transparent' }}>{children}</button>
+    <button onClick={onClick} style={{ height: p(68.5), padding: `0 ${p(28)}px`, borderRadius: 999, ...LG, color: TXT, font: 'inherit', fontSize: p(22.8), fontWeight: 500, cursor: 'pointer', whiteSpace: 'nowrap', WebkitTapHighlightColor: 'transparent' }}>{children}</button>
   );
 }

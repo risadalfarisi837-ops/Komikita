@@ -5,6 +5,7 @@ import { MoreHorizontal, Trash2 } from 'lucide-react';
 import Image from 'next/image';
 import { getHighResImage } from '@/lib/utils';
 import { MarqueeText } from './MarqueeText';
+import { LG } from '@/lib/glass';
 
 export function TrackItem({ track, queue, onRemove }: { track: Track; queue?: Track[]; onRemove?: (track: Track) => void }) {
   const playTrack = usePlayerStore((state) => state.playTrack);
@@ -18,10 +19,11 @@ export function TrackItem({ track, queue, onRemove }: { track: Track; queue?: Tr
 
   return (
     <div
-      className="flex items-center p-3 hover:bg-white/5 rounded-xl cursor-pointer group transition-colors"
+      className="flex items-center p-2.5 mb-2 rounded-2xl cursor-pointer group lg-press"
+      style={{ ...LG, contentVisibility: 'auto', containIntrinsicSize: 'auto 72px' }}
       onClick={() => playTrack(track, queue)}
     >
-      <div className="relative w-12 h-12 rounded-md overflow-hidden shrink-0">
+      <div className="relative w-12 h-12 rounded-xl overflow-hidden shrink-0 lg-rim">
         <Image unoptimized src={thumbnail} alt={track.name} fill sizes="48px" className="object-cover" />
         {isCurrent && isPlaying && (
           <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
@@ -33,7 +35,7 @@ export function TrackItem({ track, queue, onRemove }: { track: Track; queue?: Tr
           </div>
         )}
       </div>
-      <div className="ml-4 flex-1 min-w-0 border-b border-white/5 pb-3 group-hover:border-transparent transition-colors">
+      <div className="ml-3 flex-1 min-w-0">
         <MarqueeText text={track.name} className={`font-medium ${isCurrent ? 'text-[#1DB954]' : 'text-white'}`} />
         <MarqueeText text={artistName} className="text-sm text-[#A9A7B8] mt-0.5" />
       </div>

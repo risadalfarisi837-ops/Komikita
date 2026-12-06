@@ -8,7 +8,8 @@ import { PREMIUM_PLANS, hematPersen } from '@/lib/premiumPlans';
 import { CONTACT_WA } from '@/lib/site';
 import { PAY_NUMBER, QRIS_IMAGE, QRIS_NAME, TOPUP_PACKS, rp } from '@/lib/payment';
 
-const BG = '#0F1218', PANEL = '#181D27', ITEM = '#141922', LINE = '#262D3B', MUTED = '#9AA3B5', BLUE = '#1E90FF';
+import { LG, LG_BG, LG_SHEET, lgTint } from '@/lib/glass';
+const BG = '#0F1218', ITEM = 'rgba(255,255,255,.08)', LINE = 'rgba(255,255,255,.15)', MUTED = '#9AA3B5', BLUE = '#1E90FF';
 type Opt = { id: string; title: string; sub: string; harga: number; badge?: string; hemat?: number; crystal?: number };
 
 async function call(body: Record<string, unknown>) {
@@ -73,13 +74,13 @@ export default function PayFlow({ mode }: { mode: 'premium' | 'topup' }) {
   const closePop = () => { setOpen(false); setMsg(''); setWa(''); };
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 60, background: BG, color: '#fff', overflowY: 'auto', fontFamily: "'Montserrat', sans-serif" }}>
+    <div style={{ position: 'fixed', inset: 0, zIndex: 60, background: LG_BG, color: '#fff', overflowY: 'auto', fontFamily: "'Montserrat', sans-serif" }}>
       <div style={{ maxWidth: 448, margin: '0 auto', padding: '0 20px calc(110px + env(safe-area-inset-bottom, 0px))' }}>
-        <button onClick={() => router.back()} aria-label="Kembali" style={{ marginTop: 'calc(14px + env(safe-area-inset-top, 0px))', width: 52, height: 52, borderRadius: 26, border: 0, background: '#0A0C10', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ArrowLeft size={24} /></button>
+        <button onClick={() => router.back()} aria-label="Kembali" style={{ marginTop: 'calc(14px + env(safe-area-inset-top, 0px))', width: 52, height: 52, borderRadius: 26, ...LG, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ArrowLeft size={24} /></button>
         <h1 style={{ margin: '34px 0 6px', fontSize: 36, fontWeight: 800, letterSpacing: -1 }}>{isPrem ? 'Komikita Premium' : 'Top Up'}</h1>
         <p style={{ margin: '0 0 20px', fontSize: 15, color: MUTED }}>{isPrem ? 'Pilih paket premium kamu, tenang ini bukan berlangganan' : 'Pilih jumlah Gems atau Crystal yang mau dibeli'}</p>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14, background: PANEL, border: `1px solid ${LINE}`, borderRadius: 24, padding: '16px 18px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, ...LG, borderRadius: 24, padding: '16px 18px' }}>
           <div style={{ width: 58, height: 58, borderRadius: 29, overflow: 'hidden', background: '#2A3142', flex: '0 0 58px' }}>{me?.photo && <img src={me.photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}</div>
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: 18, fontWeight: 800, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{me ? `${me.name}${me.shortId ? '#' + me.shortId : ''}` : 'Belum login'}</div>
@@ -87,10 +88,10 @@ export default function PayFlow({ mode }: { mode: 'premium' | 'topup' }) {
           </div>
         </div>
 
-        <div style={{ marginTop: 18, background: PANEL, border: `1px solid ${LINE}`, borderRadius: 28, padding: 20 }}>
+        <div style={{ marginTop: 18, ...LG, borderRadius: 28, padding: 20 }}>
           <div style={{ fontSize: 24, fontWeight: 800, marginBottom: 16 }}>Pilih Paket</div>
           {opts.map((o) => (
-            <button key={o.id} onClick={() => setSel(o.id)} style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', textAlign: 'left', color: '#fff', marginBottom: 12, padding: '16px 18px', borderRadius: 22, border: `1.5px solid ${sel === o.id ? '#2AA8D8' : LINE}`, background: sel === o.id ? 'linear-gradient(100deg,#1B3A55,#1A3550)' : ITEM, cursor: 'pointer' }}>
+            <button key={o.id} onClick={() => setSel(o.id)} style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', textAlign: 'left', color: '#fff', marginBottom: 12, padding: '16px 18px', borderRadius: 22, ...(sel === o.id ? { ...lgTint('30,144,255'), border: '1.5px solid rgba(120,200,255,.8)' } : LG), cursor: 'pointer' }}>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 21, fontWeight: 800 }}>{o.title}{o.badge && <span style={{ background: BLUE, borderRadius: 14, padding: '3px 12px', fontSize: 13 }}>{o.badge}</span>}</div>
                 <div style={{ fontSize: 14, color: MUTED, margin: '4px 0 8px' }}>{o.sub}</div>
@@ -105,10 +106,10 @@ export default function PayFlow({ mode }: { mode: 'premium' | 'topup' }) {
         </div>
 
         {isPrem && (
-          <div style={{ marginTop: 18, background: PANEL, border: `1px solid ${LINE}`, borderRadius: 28, padding: 20 }}>
+          <div style={{ marginTop: 18, ...LG, borderRadius: 28, padding: 20 }}>
             <div style={{ fontSize: 24, fontWeight: 800, marginBottom: 14 }}>Fitur Premium</div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-              {FITUR.map((f) => <div key={f} style={{ border: `1px solid ${LINE}`, background: ITEM, borderRadius: 18, padding: '16px 14px', fontSize: 15 }}>{f}</div>)}
+              {FITUR.map((f) => <div key={f} style={{ ...LG, boxShadow: 'inset 0 1px 0 rgba(255,255,255,.25)', borderRadius: 18, padding: '16px 14px', fontSize: 15 }}>{f}</div>)}
             </div>
             <div style={{ marginTop: 14, border: '1px solid #6B5420', background: 'rgba(245,196,81,.08)', borderRadius: 18, padding: '14px 16px', fontSize: 15, textAlign: 'center' }}>1x pembayaran, bukan perpanjangan otomatis. No refund.</div>
           </div>
@@ -118,7 +119,7 @@ export default function PayFlow({ mode }: { mode: 'premium' | 'topup' }) {
           <div style={{ marginTop: 18 }}>
             <div style={{ fontSize: 13, fontWeight: 800, color: MUTED, marginBottom: 8 }}>PESANAN TERAKHIR</div>
             {orders.slice(0, 5).map((o) => (
-              <div key={o.oid} style={{ display: 'flex', justifyContent: 'space-between', background: PANEL, borderRadius: 16, padding: '12px 16px', marginBottom: 8, fontSize: 14 }}>
+              <div key={o.oid} style={{ display: 'flex', justifyContent: 'space-between', ...LG, borderRadius: 16, padding: '12px 16px', marginBottom: 8, fontSize: 14 }}>
                 <span>{o.label} · {rp(o.harga)}</span>
                 <b style={{ color: o.status === 'approved' ? '#3DDC84' : o.status === 'rejected' ? '#FF6B6B' : '#F5C451' }}>{o.status === 'approved' ? 'Berhasil' : o.status === 'rejected' ? 'Ditolak' : 'Menunggu'}</b>
               </div>
@@ -127,13 +128,13 @@ export default function PayFlow({ mode }: { mode: 'premium' | 'topup' }) {
         )}
       </div>
 
-      <div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, padding: '12px 20px calc(14px + env(safe-area-inset-bottom, 0px))', background: 'linear-gradient(transparent, #0F1218 38%)' }}>
-        <button onClick={() => setOpen(true)} disabled={!pick} style={{ display: 'block', width: '100%', maxWidth: 408, margin: '0 auto', height: 54, borderRadius: 27, border: 0, background: BLUE, color: '#fff', fontSize: 17, fontWeight: 800 }}>Bayar {pick ? rp(pick.harga) : ''}</button>
+      <div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, padding: '12px 20px calc(14px + env(safe-area-inset-bottom, 0px))', background: 'linear-gradient(transparent, rgba(27,26,32,.85) 42%)' }}>
+        <button onClick={() => setOpen(true)} disabled={!pick} style={{ display: 'block', width: '100%', maxWidth: 408, margin: '0 auto', height: 54, borderRadius: 27, ...lgTint('30,144,255'), color: '#fff', fontSize: 17, fontWeight: 800 }}>Bayar {pick ? rp(pick.harga) : ''}</button>
       </div>
 
       {open && pick && (
         <div onClick={closePop} style={{ position: 'fixed', inset: 0, zIndex: 70, background: 'rgba(0,0,0,.72)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-          <div onClick={(e) => e.stopPropagation()} style={{ position: 'relative', width: '100%', maxWidth: 340, background: PANEL, borderRadius: 26, padding: 20, textAlign: 'center', border: `1px solid ${LINE}` }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ position: 'relative', width: '100%', maxWidth: 340, ...LG_SHEET, borderRadius: 26, padding: 20, textAlign: 'center' }}>
             <button onClick={closePop} aria-label="Tutup" style={{ position: 'absolute', top: 12, right: 12, width: 34, height: 34, borderRadius: 17, border: 0, background: '#0A0C10', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><X size={18} /></button>
             <div style={{ fontSize: 16, fontWeight: 800 }}>{isPrem ? `Premium ${pick.title}` : pick.title}</div>
             <div style={{ fontSize: 24, fontWeight: 800, color: '#F5C451', margin: '2px 0 12px' }}>{rp(pick.harga)}</div>

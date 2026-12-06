@@ -7,6 +7,7 @@ import YouTube from 'react-youtube';
 import { Capacitor } from '@capacitor/core';
 import { PiPPlugin } from '@/lib/music/pip';
 import { BackgroundMode } from '@anuradev/capacitor-background-mode';
+import { LG_BLUR, LG_SHEET } from '@/lib/glass';
 import { motion, AnimatePresence } from 'motion/react';
 import { Play, Pause, SkipForward, SkipBack, Heart, ChevronDown, ListMusic, Mic2, Shuffle, Repeat, Repeat1, Maximize2, MoreVertical, ListPlus, User, Minimize2, MoreHorizontal, Volume2, Timer, PictureInPicture2, PanelRight, X } from 'lucide-react';
 import { cn, getHighResImage } from '@/lib/utils';
@@ -656,7 +657,8 @@ export function Player() {
             initial={{ y: 100, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 100, opacity: 0 }}
-            className={`fixed ${NAV_HIDDEN.some(h => pathname.startsWith(h)) ? 'bottom-[calc(16px+env(safe-area-inset-bottom))]' : 'bottom-[84px]'} left-4 right-4 max-w-[448px] mx-auto z-50 bg-[#2E2D37] rounded-full flex items-center p-2 pr-4 cursor-pointer shadow-2xl border border-white/10`}
+            className={`fixed ${NAV_HIDDEN.some(h => pathname.startsWith(h)) ? 'bottom-[calc(16px+env(safe-area-inset-bottom))]' : 'bottom-[84px]'} left-4 right-4 max-w-[448px] mx-auto z-50 rounded-full flex items-center p-2 pr-4 cursor-pointer`}
+            style={LG_BLUR}
             onClick={() => setExpanded(true)}
           >
             <AnimatePresence mode="wait">
@@ -1017,7 +1019,8 @@ export function Player() {
                             initial={{ opacity: 0, y: 10, scale: 0.95 }}
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                            className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 bg-[#2E2D37] border border-white/10 rounded-2xl p-3 shadow-2xl w-56 z-50"
+                            className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 rounded-2xl p-3 w-56 z-50"
+                            style={LG_SHEET}
                           >
                             <p className="text-white/50 text-xs font-semibold uppercase tracking-wider mb-2 text-center">Sleep Timer</p>
                             <div className="space-y-1">

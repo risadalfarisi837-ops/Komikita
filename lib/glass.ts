@@ -47,3 +47,14 @@ export const LG_FIELD: CSSProperties = {
   border: '1px solid rgba(255,255,255,.14)',
   boxShadow: 'inset 0 1px 2px rgba(0,0,0,.25)',
 };
+
+// Latar ambient yang sama dengan .lg-ambient, untuk halaman fixed/overlay yang menutup layar sendiri
+export const LG_BG = 'radial-gradient(60% 38% at 12% 6%, rgba(111,92,255,.30), rgba(111,92,255,0) 100%), radial-gradient(55% 34% at 100% 38%, rgba(255,79,139,.17), rgba(255,79,139,0) 100%), radial-gradient(70% 40% at 0% 100%, rgba(31,182,201,.20), rgba(31,182,201,0) 100%), #1B1A20';
+
+// Header/footer lengket: satu elemen, jadi blur sungguhan aman
+export const LG_BAR: CSSProperties = {
+  background: 'rgba(27,26,32,.55)',
+  backdropFilter: 'blur(14px) saturate(160%)',
+  WebkitBackdropFilter: 'blur(14px) saturate(160%)',
+  borderBottom: '1px solid rgba(255,255,255,.1)',
+};

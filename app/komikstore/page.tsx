@@ -12,7 +12,6 @@ import { primeGameFullscreen } from '@/components/GameMode';
 
 // 1u = 1% lebar layar (maks. selebar kolom 448px) → seluruh tata letak ikut mengecil/membesar
 const U = (n: number) => `calc(var(--u) * ${n})`;
-const SQ = Math.SQRT1_2; // diagonal → sisi persegi yang diputar 45°
 
 // ---------- latar: bintang & garis melayang (deterministik, server = klien) ----------
 const rng = (seed: number) => { let s = seed; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; };
@@ -145,41 +144,34 @@ const ART_BORDER = (
   </svg>
 );
 
-// ---------- ubin berlian ----------
-type D = {
-  cx: number; cy: number; d: number; // pusat & diagonal (satuan u)
-  from: string; to: string; edge: string; ghost?: string;
-  title: string; sub?: string; art?: ReactNode; artSize?: number; artDy?: number;
-  dark?: boolean; tsize?: number; onClick?: () => void; float?: number; gx?: number; gy?: number;
-  enter?: 'l' | 'r' | 'p' | 'f'; delay?: number; // animasi muncul: l = dari kiri, r = dari kanan, p = fade+zoom, f = pop
-  ghost2?: string; g2x?: number; g2y?: number;
-  glow?: boolean; // cahaya radial di tengah (ubin Gacha)
-};
-const Diamond = memo(function Diamond(p: D) {
-  const L = p.d * SQ;
-  const ink = p.dark ? '#3a2400' : '#fff';
-  const delay = p.delay || 0;
-  const sq = (extra: CSSProperties): CSSProperties => ({ position: 'absolute', left: '50%', top: '50%', width: U(L), height: U(L), borderRadius: U(L * 0.2), transform: 'translate(-50%,-50%) rotate(45deg)', ...extra });
+// ---------- kartu kaca (menggantikan ubin berlian miring) ----------
+// Kartu tegak berbingkai kaca bertinta. Tanpa backdrop-filter (ringan); hidup lewat ilustrasi beranimasi di dalamnya.
+const tint = (rgb: string): CSSProperties => ({
+  position: 'relative', overflow: 'hidden', width: '100%', textAlign: 'left', color: '#fff', cursor: 'pointer', padding: 0, font: 'inherit',
+  borderRadius: U(7),
+  background: `linear-gradient(150deg, rgba(${rgb},.82) 0%, rgba(${rgb},.36) 56%, rgba(${rgb},.55) 100%)`,
+  border: '1px solid rgba(255,255,255,.28)',
+  boxShadow: `inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(255,255,255,.06), 0 ${U(2.2)} ${U(6)} rgba(${rgb},.3)`,
+});
+const SHEEN: CSSProperties = { position: 'absolute', inset: 0, pointerEvents: 'none', background: 'linear-gradient(155deg, rgba(255,255,255,.26) 0%, rgba(255,255,255,.06) 32%, rgba(255,255,255,0) 55%)' };
+const TEXT_SH = '0 1px 3px rgba(0,0,0,.4)';
+
+const Card = memo(function Card({ rgb, title, sub, art, artSize, onClick, delay = 0, layout, tag }: {
+  rgb: string; title: string; sub?: string; art: ReactNode; artSize: number; onClick: () => void; delay?: number; layout: 'wide' | 'tall'; tag?: string;
+}) {
+  const wide = layout === 'wide';
   return (
-    <div className={p.enter ? 'k-in-' + p.enter : undefined} style={{ position: 'absolute', inset: 0, pointerEvents: 'none', animationDelay: delay + 's' }}>
-      <div className="k-float" style={{ position: 'absolute', left: U(p.cx - p.d / 2), top: U(p.cy - p.d / 2), width: U(p.d), height: U(p.d), pointerEvents: 'none', animationDuration: 5 + (p.float || 0) * 0.7 + 's', animationDelay: -(p.float || 0) + 's' }}>
-        <div className="k-press" style={{ position: 'absolute', inset: 0 }}>
-          {p.ghost2 && <div style={sq({ background: p.ghost2, opacity: 0.55, transform: `translate(-50%,-50%) translate(${U(p.d * (p.g2x ?? 0.05))},${U(p.d * (p.g2y ?? 0.05))}) rotate(45deg) scale(0.93)` })} />}
-          {p.ghost && <div style={sq({ background: p.ghost, opacity: 0.6, transform: `translate(-50%,-50%) translate(${U(p.d * (p.gx ?? 0.1))},${U(p.d * (p.gy ?? -0.1))}) rotate(45deg) scale(0.93)` })} />}
-          <button type="button" aria-label={p.title} onClick={p.onClick} className="k-tile"
-            style={sq({ pointerEvents: 'auto', cursor: p.onClick ? 'pointer' : 'default', padding: 0, border: `${U(0.55)} solid ${p.edge}`, background: `linear-gradient(135deg,${p.from},${p.to})`, boxShadow: `0 ${U(1)} ${U(3)} rgba(0,0,0,0.45), inset 0 0 ${U(5)} rgba(255,255,255,0.12)`, overflow: 'hidden' })}>
-            {/* kilau statis (mirip acuan) — tidak dianimasikan supaya tidak repaint */}
-            <span style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, rgba(255,255,255,.30) 0%, rgba(255,255,255,.07) 34%, rgba(255,255,255,0) 55%)' }} />
-            {p.glow && <span style={{ position: 'absolute', inset: 0, background: 'radial-gradient(circle at 50% 42%, rgba(190,225,255,.5) 0%, rgba(120,190,255,.16) 38%, rgba(120,190,255,0) 62%)' }} />}
-          </button>
-          <div style={{ position: 'absolute', left: '50%', top: '50%', width: U(p.d * (p.sub && p.sub.length > 12 ? 0.62 : 0.8)), height: U(p.d * 0.8), transform: 'translate(-50%,-50%)', pointerEvents: 'none' }}>
-            <div className="k-ct" style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', color: ink, textShadow: p.dark ? 'none' : '0 1px 3px rgba(0,0,0,0.35)', animationDelay: delay + 0.28 + 's' }}>
-              {p.art && <div style={{ width: U(p.artSize || p.d * 0.34), height: U(p.artSize || p.d * 0.34), marginTop: U(p.artDy || 0), flex: '0 0 auto' }}>{p.art}</div>}
-              <div style={{ fontWeight: 800, fontSize: U(p.tsize || 5), lineHeight: 1.05, marginTop: U(p.art ? 1.2 : 0) }}>{p.title}</div>
-              {p.sub && <div style={{ fontWeight: 500, fontSize: U(2.6), lineHeight: 1.15, marginTop: U(0.8), opacity: 0.95, maxWidth: '100%' }}>{p.sub}</div>}
-            </div>
+    <div className="k-in-p" style={{ animationDelay: delay + 's' }}>
+      <div className="k-press">
+        <button type="button" aria-label={title} onClick={onClick} className="k-tile" style={{ ...tint(rgb), display: 'flex', flexDirection: wide ? 'row' : 'column', alignItems: 'center', justifyContent: wide ? 'space-between' : 'flex-start', gap: U(wide ? 3 : 1.5), padding: wide ? `${U(5)} ${U(5.5)}` : `${U(5)} ${U(4)} ${U(5.5)}`, minHeight: wide ? U(38) : U(58) }}>
+          <span aria-hidden style={SHEEN} />
+          <div style={{ position: 'relative', minWidth: 0, flex: wide ? 1 : '0 0 auto', textAlign: wide ? 'left' : 'center', order: wide ? 0 : 1, textShadow: TEXT_SH, marginTop: wide ? 0 : U(1) }}>
+            <div style={{ fontWeight: 800, fontSize: U(wide ? 7.4 : 5.8), lineHeight: 1.05 }}>{title}</div>
+            {sub && <div style={{ fontWeight: 600, fontSize: U(wide ? 3.5 : 2.9), lineHeight: 1.3, marginTop: U(1.2), opacity: 0.92 }}>{sub}</div>}
+            {tag && <span style={{ display: 'inline-block', marginTop: U(2.6), padding: `${U(1)} ${U(3)}`, borderRadius: 99, fontSize: U(3), fontWeight: 800, background: 'rgba(255,255,255,.2)', border: '1px solid rgba(255,255,255,.35)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.4)' }}>{tag}</span>}
           </div>
-        </div>
+          <div style={{ position: 'relative', flex: '0 0 auto', width: U(artSize), height: U(artSize), order: wide ? 1 : 0, pointerEvents: 'none' }}>{art}</div>
+        </button>
       </div>
     </div>
   );
@@ -282,7 +274,7 @@ export default function KomikStorePage() {
     return () => document.removeEventListener('visibilitychange', f);
   }, []);
 
-  // handler stabil supaya <Diamond> (memo) tidak render ulang tiap data masuk
+  // handler stabil supaya <Card> (memo) tidak render ulang tiap data masuk
   const nav = useMemo(() => ({
     profile: () => router.push('/profile'),
     border: () => router.push('/komikstore/avatar-border'),
@@ -301,7 +293,7 @@ export default function KomikStorePage() {
   const first = (name || 'Tamu').split(' ')[0];
 
   return (
-    <div ref={rootRef} className={'k-root fixed inset-0 text-white max-w-md mx-auto  font-mont'} style={{ '--u': 'min(1vw, 4.48px)', background: 'linear-gradient(180deg, #0a0c11 0%, #05070b 60%, #030508 100%)' } as CSSProperties}>
+    <div ref={rootRef} className={'k-root fixed inset-0 text-white max-w-md mx-auto  font-mont'} style={{ '--u': 'min(1vw, 4.48px)', background: 'radial-gradient(70% 32% at 10% 4%, rgba(111,92,255,.30), rgba(111,92,255,0) 100%), radial-gradient(60% 30% at 100% 46%, rgba(31,182,201,.18), rgba(31,182,201,0) 100%), radial-gradient(70% 34% at 0% 100%, rgba(255,170,40,.16), rgba(255,170,40,0) 100%), linear-gradient(180deg, #0a0c11 0%, #05070b 70%, #030508 100%)' } as CSSProperties}>
       <style>{CSS}</style>
 
       {/* latar bintang + garis melayang (diam di layar, tidak ikut scroll) */}
@@ -313,7 +305,7 @@ export default function KomikStorePage() {
       <div className="absolute inset-0 overflow-y-auto overflow-x-hidden" style={{ overscrollBehavior: 'contain' }}>
         {/* header */}
         <div className="relative flex items-center k-head" style={{ gap: U(4.3), padding: `${U(3.6)} ${U(3.5)} 0` }}>
-          <button onClick={() => router.back()} aria-label="Kembali" className="flex items-center justify-center border border-white/25 bg-black/40 active:scale-90 transition-transform" style={{ width: U(12.5), height: U(12.5), borderRadius: U(3.7) }}>
+          <button onClick={() => router.back()} aria-label="Kembali" className="flex items-center justify-center active:scale-90 transition-transform" style={{ width: U(12.5), height: U(12.5), borderRadius: U(4.2), background: 'linear-gradient(145deg, rgba(255,255,255,.16), rgba(255,255,255,.05))', border: '1px solid rgba(255,255,255,.22)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.35)' }}>
             <ArrowLeft style={{ width: U(5.2), height: U(5.2) }} />
           </button>
           <h1 className="font-extrabold tracking-tight relative" style={{ fontSize: U(7.8) }}>
@@ -321,14 +313,35 @@ export default function KomikStorePage() {
           </h1>
         </div>
 
-        {/* peta ubin (posisi & ukuran mengikuti desain acuan Wibu Play) */}
-        <div className="relative" style={{ height: U(190), contain: 'layout style' }}>
-          <Diamond cx={25.6} cy={25.9} d={42.4} from="#14171c" to="#0e1115" edge="#2e3640" title={first} tsize={4.4} float={0} enter="p" delay={0} onClick={nav.profile} art={avatar} artSize={11.6} artDy={-2.5} />
-          <Diamond cx={15.6} cy={64.2} d={29.4} from="#07907f" to="#06786b" edge="#12c9ab" title="Border" tsize={4.4} float={2} enter="l" delay={0.06} onClick={nav.border} art={ART_BORDER} artSize={7} artDy={-1.5} />
-          <Diamond cx={72} cy={68.4} d={70} from="#1394ee" to="#1f55a6" edge="#4cc3ff" ghost="#0d4a78" gx={-0.086} gy={-0.068} ghost2="#0d3f66" g2x={0.045} g2y={0.045} glow title="Gacha" sub="Wallpaper" float={1} enter="r" delay={0.12} onClick={nav.gacha} art={ART_GACHA} artSize={17.6} artDy={-5} tsize={5.5} />
-          <Diamond cx={69.8} cy={123.1} d={61.2} from="#13b88a" to="#0a5a62" edge="#5ff0c4" ghost="#0b4b4a" gx={-0.14} gy={-0.075} ghost2="#0a3f40" g2x={0.11} g2y={0.075} title="Mancing" sub="Mancing ikan, dan Hangout bareng teman" float={4} enter="r" delay={0.24} onClick={nav.mancing} art={ART_FISH} artSize={18.5} artDy={-4} tsize={4.8} />
-          <Diamond cx={27.7} cy={119} d={69.8} from="#ffd21f" to="#ffae3a" edge="#ffd400" ghost="#8a6a12" gx={-0.11} gy={-0.07} ghost2="#6a4f2c" g2x={0.06} g2y={0.1} dark title="Clan" sub="Gabung Clan, Donasi dan Naik Level" float={3} enter="l" delay={0.18} onClick={nav.clan} art={ART_CLAN} artSize={20} artDy={-4} tsize={5.3} />
-          <Diamond cx={78.6} cy={170.3} d={36.5} from="#14171c" to="#0e1115" edge="#2e3640" title={koin === null ? '–' : koin.toLocaleString('id-ID')} sub="Crystal" tsize={3.6} float={5} enter="f" delay={0.5} art={ART_GEM} artSize={7} artDy={-1.5} />
+        <div className="relative" style={{ padding: `${U(5)} ${U(4)} ${U(12)}`, display: 'flex', flexDirection: 'column', gap: U(3.5) }}>
+          {/* profil + saldo */}
+          <div className="k-in-p">
+            <div className="k-press">
+              <button type="button" onClick={nav.profile} className="k-tile" style={{ width: '100%', display: 'flex', alignItems: 'center', gap: U(3.5), padding: `${U(3.2)} ${U(4)}`, borderRadius: U(7), color: '#fff', font: 'inherit', textAlign: 'left', cursor: 'pointer', background: 'linear-gradient(145deg, rgba(255,255,255,.14), rgba(255,255,255,.04) 55%, rgba(255,255,255,.08))', border: '1px solid rgba(255,255,255,.18)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.35), 0 8px 22px rgba(0,0,0,.35)' }}>
+                <div style={{ width: U(13), height: U(13), flex: '0 0 auto' }}>{avatar}</div>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div style={{ fontWeight: 800, fontSize: U(4.8), lineHeight: 1.1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{first}</div>
+                  <div style={{ fontWeight: 600, fontSize: U(3), opacity: 0.65, marginTop: U(0.8) }}>Lihat profil ›</div>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: U(2), padding: `${U(1.8)} ${U(3.4)}`, borderRadius: 99, background: 'rgba(255,255,255,.1)', border: '1px solid rgba(255,255,255,.2)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.3)', flex: '0 0 auto' }}>
+                  <div style={{ width: U(5.2), height: U(5.2) }}>{ART_GEM}</div>
+                  <div style={{ lineHeight: 1.1 }}>
+                    <div style={{ fontWeight: 800, fontSize: U(3.9) }}>{koin === null ? '–' : koin.toLocaleString('id-ID')}</div>
+                    <div style={{ fontWeight: 600, fontSize: U(2.6), opacity: 0.65 }}>Crystal</div>
+                  </div>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <Card layout="wide" rgb="19,148,238" title="Gacha" sub="Wallpaper" tag="Buka ›" art={ART_GACHA} artSize={32} onClick={nav.gacha} delay={0.06} />
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: U(3.5) }}>
+            <Card layout="tall" rgb="255,178,30" title="Clan" sub="Gabung Clan, donasi, dan naik level" art={ART_CLAN} artSize={26} onClick={nav.clan} delay={0.12} />
+            <Card layout="tall" rgb="19,184,138" title="Mancing" sub="Mancing ikan dan hangout bareng teman" art={ART_FISH} artSize={28} onClick={nav.mancing} delay={0.18} />
+          </div>
+
+          <Card layout="wide" rgb="7,150,130" title="Border" sub="Bingkai avatar" art={<div style={{ width: '100%', height: '100%', color: '#fff' }}>{ART_BORDER}</div>} artSize={15} onClick={nav.border} delay={0.24} />
         </div>
       </div>
     </div>

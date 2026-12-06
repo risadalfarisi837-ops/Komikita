@@ -19,12 +19,13 @@ import StreamerBadge from '@/components/StreamerBadge';
 import TemanBadge from '@/components/TemanBadge';
 import MaouBadge from '@/components/MaouBadge';
 import ClanTag from '@/components/clan/ClanTag';
+import { LG, LG_BG, LG_BAR, LG_BLUR, LG_SHEET, LG_FIELD, lgTint } from '@/lib/glass';
 import GiveawayCard from '@/components/GiveawayCard';
 import GiveawayModal from '@/components/GiveawayModal';
 import GiveawayClaimFx from '@/components/GiveawayClaimFx';
 
 const BG = '#1B1A20';
-const BUBBLE = '#26252C';
+const BUBBLE = 'rgba(255,255,255,.08)';
 const MUTED = '#A9A7B8';
 const BLUE = '#1D9BF0';
 const MAX = 255;
@@ -300,18 +301,18 @@ export default function ChatGlobalPage() {
   const count = text.length;
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 300, background: BG, color: '#fff', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ position: 'fixed', inset: 0, zIndex: 300, background: LG_BG, color: '#fff', display: 'flex', flexDirection: 'column' }}>
       <style>{`button { font-family: inherit; cursor: pointer; } input { font-family: inherit; } .chat-chips::-webkit-scrollbar { display: none; }`}</style>
 
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', padding: 'max(10px, env(safe-area-inset-top)) 10px 4px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', padding: 'max(10px, env(safe-area-inset-top)) 10px 4px', ...LG_BAR }}>
         <button onClick={() => router.back()} aria-label="Kembali" style={{ background: 'none', border: 0, padding: 8, display: 'flex' }}><Back /></button>
         <div style={{ flex: 1, textAlign: 'center', fontSize: 18, fontWeight: 800, letterSpacing: -0.4, marginRight: 38 }}>{tab === 'Teman' ? 'Chat Teman' : tab === 'Clan' ? 'Chat Clan' : 'Chat Global'}</div>
       </div>
 
       {tab === 'Global' ? (
         <>
-          <div style={{ margin: '2px 12px 8px', background: '#43351A', borderRadius: 16, padding: '9px 12px', display: 'flex', gap: 10, alignItems: 'center' }}>
+          <div style={{ margin: '2px 12px 8px', background: 'linear-gradient(145deg, rgba(245,190,60,.30), rgba(245,190,60,.10))', border: '1px solid rgba(245,190,60,.38)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.3)', borderRadius: 16, padding: '9px 12px', display: 'flex', gap: 10, alignItems: 'center' }}>
             <svg width={18} height={18} viewBox="0 0 24 24" style={{ flex: '0 0 auto' }}><path d="M12 3L2 21h20z" fill="#F5C84B" stroke="#F5C84B" strokeWidth={1.5} strokeLinejoin="round" /><path d="M12 10v5M12 17.8v.2" stroke="#43351A" strokeWidth={2.2} strokeLinecap="round" /></svg>
             <div style={{ fontSize: 12, fontWeight: 600, lineHeight: 1.3, color: '#F3E9CE' }}>Hati hati banyak Scam, jangan mudah percaya orang lain, dan dilarang berjualan Premium di Komikita</div>
           </div>
@@ -320,7 +321,7 @@ export default function ChatGlobalPage() {
             {CHANNELS.map((c) => {
               const on = c.k === ch;
               return (
-                <button key={c.k} onClick={() => setCh(c.k)} style={{ flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', gap: 6, height: 36, padding: '0 14px 0 11px', borderRadius: 99, background: on ? 'rgba(29,155,240,.12)' : '#222127', border: `1.5px solid ${on ? BLUE : 'rgba(255,255,255,.1)'}`, color: on ? '#fff' : '#C8C6D2', fontSize: 13, fontWeight: 700, letterSpacing: -0.2 }}>
+                <button key={c.k} onClick={() => setCh(c.k)} style={{ flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', gap: 6, height: 36, padding: '0 14px 0 11px', borderRadius: 99, ...(on ? lgTint('29,155,240') : LG), color: on ? '#fff' : '#C8C6D2', fontSize: 13, fontWeight: 700, letterSpacing: -0.2 }}>
                   <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke={on ? BLUE : MUTED} strokeWidth={2} strokeLinecap="round"><path d="M9 3L7 21M17 3l-2 18M4 9h17M3 15h17" /></svg>{c.l}
                 </button>
               );
@@ -346,7 +347,7 @@ export default function ChatGlobalPage() {
               return (
                 <SwipeRow key={m.id} mid={m.id} onReply={() => replyKe(m)}>
                   <a href={`/user?uid=${m.uid}`} aria-label="Lihat profil" style={{ display: 'inline-flex', flex: '0 0 auto', marginBottom: 2 }}><Avatar src={i.foto} ring={ring} /></a>
-                  <button onClick={() => setMenu(m)} style={{ textAlign: 'left', color: '#fff', background: BUBBLE, border: 0, borderRadius: 18, padding: '8px 12px 10px', maxWidth: 'calc(100% - 100px)', minWidth: 0 }}>
+                  <button onClick={() => setMenu(m)} style={{ textAlign: 'left', color: '#fff', ...LG, borderRadius: 18, padding: '8px 12px 10px', maxWidth: 'calc(100% - 100px)', minWidth: 0 }}>
                     {m.reply && rp && (
                       <div onClick={(e) => { e.stopPropagation(); if (m.reply) scrollToMsg(m.reply.id); }} style={{ display: 'flex', background: 'rgba(0,0,0,.26)', borderRadius: 10, overflow: 'hidden', minWidth: 170, marginBottom: 6, cursor: 'pointer' }}>
                         <span style={{ width: 4, background: rp.color === '#fff' ? BLUE : rp.color, flex: '0 0 4px' }} />
@@ -383,7 +384,7 @@ export default function ChatGlobalPage() {
           </div>
 
           {/* Kolom pesan */}
-          <div style={{ background: BG, padding: '2px 10px 6px' }}>
+          <div style={{ padding: '2px 10px 6px' }}>
             {replyTo && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: BUBBLE, borderRadius: 14, overflow: 'hidden', padding: '0 6px 0 0', marginBottom: 6 }}>
                 <span style={{ width: 4, alignSelf: 'stretch', background: BLUE }} />
@@ -406,12 +407,12 @@ export default function ChatGlobalPage() {
                 onKeyDown={(e) => { if (e.key === 'Enter') send(); }}
                 maxLength={MAX}
                 placeholder="Silakan masukkan pesan…"
-                style={{ flex: 1, minWidth: 0, height: 42, borderRadius: 99, border: 0, outline: 'none', background: '#25242B', color: '#fff', padding: '0 16px', fontSize: 14, fontWeight: 600, letterSpacing: -0.2 }}
+                style={{ flex: 1, minWidth: 0, height: 42, borderRadius: 99, ...LG_FIELD, outline: 'none', color: '#fff', padding: '0 16px', fontSize: 14, fontWeight: 600, letterSpacing: -0.2 }}
               />
-              <button onClick={() => { if (!me) { login(); return; } setGvOpen(true); }} aria-label="Buat giveaway Premium" style={{ flex: '0 0 42px', width: 42, height: 42, borderRadius: '50%', border: 0, background: '#E5A91B', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <button onClick={() => { if (!me) { login(); return; } setGvOpen(true); }} aria-label="Buat giveaway Premium" style={{ flex: '0 0 42px', width: 42, height: 42, borderRadius: '50%', ...lgTint('229,169,27'), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <svg width={22} height={17} viewBox="0 0 24 18" aria-hidden><path d="M1 5l5 4 6-8 6 8 5-4-2 12H3z" fill="#241A02" /></svg>
               </button>
-              <button onClick={send} disabled={busy || !text.trim()} aria-label="Kirim" style={{ flex: '0 0 42px', width: 42, height: 42, borderRadius: '50%', border: 0, background: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: busy || !text.trim() ? 0.55 : 1 }}>
+              <button onClick={send} disabled={busy || !text.trim()} aria-label="Kirim" style={{ flex: '0 0 42px', width: 42, height: 42, borderRadius: '50%', ...lgTint('29,155,240'), display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: busy || !text.trim() ? 0.55 : 1 }}>
                 <svg width={19} height={19} viewBox="0 0 24 24" fill="#fff"><path d="M3.4 20.4l17.5-7.5a1 1 0 000-1.8L3.4 3.6a.8.8 0 00-1.1.9L3.8 10l9 2-9 2-1.5 5.5a.8.8 0 001.1.9z" /></svg>
               </button>
             </div>
@@ -448,7 +449,7 @@ export default function ChatGlobalPage() {
             })}
           </div>
           {/* Tombol Daftar Teman */}
-          <button onClick={() => router.push('/teman')} aria-label="Daftar teman" style={{ position: 'absolute', right: 14, bottom: 14, width: 74, height: 74, borderRadius: '50%', background: '#26252C', border: '2px solid #3A3942', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 16px rgba(0,0,0,.45)' }}>
+          <button onClick={() => router.push('/teman')} aria-label="Daftar teman" style={{ position: 'absolute', right: 14, bottom: 14, width: 74, height: 74, borderRadius: '50%', ...LG_BLUR, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <svg width={36} height={36} viewBox="0 0 24 24" fill="#fff"><path d="M16 11a3 3 0 100-6 3 3 0 000 6zM8 11a3 3 0 100-6 3 3 0 000 6zm0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5C15 14.2 10.3 13 8 13zm8 0c-.3 0-.6 0-1 .1 1.2.8 2 2 2 3.4V19h6v-2.5c0-2.3-4.7-3.5-7-3.5z" /></svg>
             {reqCount > 0 && <span style={{ position: 'absolute', top: -2, right: -2, minWidth: 26, height: 26, padding: '0 6px', boxSizing: 'border-box', borderRadius: 13, background: '#F03A3A', color: '#fff', fontSize: 14, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{reqCount}</span>}
           </button>
@@ -460,7 +461,7 @@ export default function ChatGlobalPage() {
       )}
 
       {/* Tab bawah */}
-      <div style={{ display: 'flex', borderTop: '1px solid rgba(255,255,255,.08)', background: BG, paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+      <div style={{ display: 'flex', ...LG_BAR, borderBottom: 0, borderTop: '1px solid rgba(255,255,255,.12)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
         {TABS.map((t) => {
           const on = t === tab;
           return (
@@ -477,7 +478,7 @@ export default function ChatGlobalPage() {
       {menu && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 320, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
           <div onClick={() => setMenu(null)} style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,.55)' }} />
-          <div style={{ position: 'relative', background: '#25242B', borderRadius: '24px 24px 0 0', padding: '12px 16px calc(20px + env(safe-area-inset-bottom, 0px))', width: 'min(100%, 448px)', margin: '0 auto' }}>
+          <div style={{ position: 'relative', ...LG_SHEET, borderRadius: '24px 24px 0 0', padding: '12px 16px calc(20px + env(safe-area-inset-bottom, 0px))', width: 'min(100%, 448px)', margin: '0 auto' }}>
             <div style={{ width: 40, height: 4, borderRadius: 2, background: 'rgba(255,255,255,.2)', margin: '0 auto 8px' }} />
             <button onClick={() => { setReplyTo(menu); setMenu(null); }} style={{ width: '100%', textAlign: 'left', background: 'none', border: 0, color: '#fff', fontSize: 16, fontWeight: 800, padding: '11px 8px' }}>Balas</button>
             <button onClick={() => { const u = menu.uid; setMenu(null); router.push(`/user?uid=${u}`); }} style={{ width: '100%', textAlign: 'left', background: 'none', border: 0, color: '#fff', fontSize: 16, fontWeight: 800, padding: '11px 8px' }}>Lihat profil</button>

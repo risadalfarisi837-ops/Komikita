@@ -6,6 +6,7 @@ import { ArrowLeft, Search as SearchIcon, X, Loader2, Heart, History } from 'luc
 import type { Track } from '@/lib/music/store';
 import { TrackItem } from '@/components/music/TrackItem';
 import { db } from '@/lib/music/db';
+import { LG, LG_ON, LG_BAR, LG_FIELD } from '@/lib/glass';
 
 const MOODS = ['Anime OST', 'Lagu Indonesia', 'Lofi', 'Semangat', 'Galau', 'J-Pop', 'K-Pop', 'Santai'];
 type Tab = 'cari' | 'suka' | 'riwayat';
@@ -41,31 +42,31 @@ export default function MusikPage() {
   const tabs: { id: Tab; label: string }[] = [{ id: 'cari', label: 'Cari' }, { id: 'suka', label: 'Disukai' }, { id: 'riwayat', label: 'Riwayat' }];
 
   return (
-    <div className="min-h-screen bg-[#1B1A20] text-white pb-36">
+    <div className="min-h-screen text-white pb-36">
       {/* Menu bawah Komikita disembunyikan di halaman musik (cadangan, selain aturan di BottomNav) */}
       <style>{`nav { display: none !important; }`}</style>
-      <div className="sticky top-0 z-30 bg-gradient-to-b from-[#1B1A20] via-[#1B1A20]/95 to-transparent backdrop-blur-xl px-4 pt-4 pb-2">
+      <div className="sticky top-0 z-30 px-4 pt-4 pb-3" style={LG_BAR}>
         <div className="flex items-center gap-3 mb-3">
-          <button onClick={() => router.back()} className="w-10 h-10 -ml-2 flex items-center justify-center rounded-full hover:bg-white/10"><ArrowLeft className="w-6 h-6" /></button>
+          <button onClick={() => router.back()} className="w-10 h-10 -ml-2 flex items-center justify-center rounded-full active:bg-white/10"><ArrowLeft className="w-6 h-6" /></button>
           <h1 className="text-xl font-bold">Musik</h1>
         </div>
         <form onSubmit={(e) => { e.preventDefault(); search(q); }} className="relative">
           <SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/40" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari lagu atau artis…" enterKeyHint="search"
-            className="w-full bg-[#2E2D37] text-white rounded-full py-2.5 pl-11 pr-10 focus:outline-none focus:ring-1 focus:ring-white/30 border border-white/5" />
+            className="w-full text-white rounded-full py-2.5 pl-11 pr-10 focus:outline-none focus:ring-1 focus:ring-white/30" style={LG_FIELD} />
           {q && <button type="button" onClick={() => setQ('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50"><X className="w-5 h-5" /></button>}
         </form>
         <div className="flex gap-2 mt-3 overflow-x-auto no-scrollbar">
           {tabs.map(t => (
             <button key={t.id} onClick={() => setTab(t.id)}
-              className={`whitespace-nowrap px-4 py-[7px] rounded-full text-[13px] font-semibold flex items-center gap-1.5 ${tab === t.id ? 'bg-white text-black' : 'bg-white/10 text-white'}`}>
+              className="whitespace-nowrap px-4 py-[7px] rounded-full text-[13px] font-semibold flex items-center gap-1.5" style={{ ...(tab === t.id ? LG_ON : LG), color: tab === t.id ? '#1B1A20' : '#fff' }}>
               {t.id === 'suka' && <Heart className="w-3.5 h-3.5" />}{t.id === 'riwayat' && <History className="w-3.5 h-3.5" />}{t.label}
             </button>
           ))}
         </div>
         {tab === 'cari' && (
           <div className="flex gap-2 mt-2 overflow-x-auto no-scrollbar">
-            {MOODS.map(m => <button key={m} onClick={() => { setQ(m); search(m); }} className="whitespace-nowrap px-3 py-1.5 rounded-lg text-xs bg-[#2E2D37] border border-white/5 text-white/80">{m}</button>)}
+            {MOODS.map(m => <button key={m} onClick={() => { setQ(m); search(m); }} className="whitespace-nowrap px-3 py-1.5 rounded-xl text-xs text-white/85" style={LG}>{m}</button>)}
           </div>
         )}
       </div>

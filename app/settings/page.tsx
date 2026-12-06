@@ -8,6 +8,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useFavorites, useHistory } from '@/lib/store';
 import type { FavoriteItem, HistoryItem } from '@/lib/store';
 import { useSettings } from '@/lib/settings';
+import { LG_BG, LG_BAR, LG_SHEET } from '@/lib/glass';
 import { enablePush, pushSupported } from '@/lib/push';
 import { PERF_LABEL, getPerfMode, setPerfMode } from '@/lib/perf';
 import type { PerfMode } from '@/lib/perf';
@@ -32,7 +33,7 @@ function Dialog({ open, onClose, title, children }: { open: boolean; onClose: ()
   return (
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 80, background: 'rgba(0,0,0,.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
       <div role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}
-        style={{ background: CARD, borderRadius: 24, padding: '20px 18px 16px', width: '100%', maxWidth: 360, border: '1px solid rgba(255,255,255,.06)' }}>
+        style={{ ...LG_SHEET, borderRadius: 24, padding: '20px 18px 16px', width: '100%', maxWidth: 360 }}>
         <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 8 }}>{title}</div>
         {children}
       </div>
@@ -259,12 +260,12 @@ export default function SettingsPage() {
 
   return (
     <UnitCtx.Provider value={unit}>
-      <div style={{ position: 'fixed', inset: 0, zIndex: 60, background: BG, color: '#fff', overflowY: 'auto', WebkitOverflowScrolling: 'touch', fontFamily: FONT }}>
+      <div style={{ position: 'fixed', inset: 0, zIndex: 60, background: LG_BG, color: '#fff', overflowY: 'auto', WebkitOverflowScrolling: 'touch', fontFamily: FONT }}>
         <div style={{ maxWidth: 448, margin: '0 auto' }}>
 
           {/* Header: panah kiri + judul di tengah + garis tipis di bawah */}
-          <div style={{ position: 'sticky', top: 0, zIndex: 2, background: BG, paddingTop: 'env(safe-area-inset-top, 0px)' }}>
-            <div style={{ position: 'relative', height: p(98), borderBottom: `1px solid ${LINE}` }}>
+          <div style={{ position: 'sticky', top: 0, zIndex: 2, ...LG_BAR, paddingTop: 'env(safe-area-inset-top, 0px)' }}>
+            <div style={{ position: 'relative', height: p(98) }}>
               <button onClick={goBack} aria-label="Kembali" style={{ position: 'absolute', left: 0, top: 0, width: p(98), height: p(98), paddingBottom: p(13), boxSizing: 'border-box', background: 'none', border: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}>
                 <ArrowLeft size={p(40)} strokeWidth={2} />
               </button>
@@ -379,7 +380,7 @@ export default function SettingsPage() {
         <Dialog open={logoutOpen} onClose={() => setLogoutOpen(false)} title="Keluar dari akun?">
           <div style={dialogText}>Favorit dan riwayat bacamu di perangkat ini tetap tersimpan.</div>
           <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
-            <button onClick={() => setLogoutOpen(false)} style={{ ...dialogBtn, background: BG, color: '#fff' }}>Batal</button>
+            <button onClick={() => setLogoutOpen(false)} style={{ ...dialogBtn, background: 'rgba(255,255,255,.1)', color: '#fff' }}>Batal</button>
             <button onClick={handleLogout} style={{ ...dialogBtn, background: RED, color: '#fff' }}>Keluar</button>
           </div>
         </Dialog>
@@ -388,7 +389,7 @@ export default function SettingsPage() {
           <div style={dialogText}>
             Komikita adalah aplikasi web untuk membaca komik manga, manhwa, dan manhua gratis dalam bahasa Indonesia. Data dan gambar komik berasal dari MangaDex.
           </div>
-          <button onClick={() => setAboutOpen(false)} style={{ ...dialogBtn, width: '100%', marginTop: 16, background: BG, color: '#fff' }}>Tutup</button>
+          <button onClick={() => setAboutOpen(false)} style={{ ...dialogBtn, width: '100%', marginTop: 16, background: 'rgba(255,255,255,.1)', color: '#fff' }}>Tutup</button>
         </Dialog>
 
         {toast && <ComicToast msg={toast} offset="calc(24px + env(safe-area-inset-bottom, 0px))" z={90} />}
