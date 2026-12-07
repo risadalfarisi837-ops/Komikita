@@ -3,7 +3,7 @@
 // Aturan:
 //  - Kandidat diambil dari kolom `prem` leaderboard musim ini, tapi urutan & masa aktif Premium DICEK ULANG dari
 //    users/<uid>/premiumUntil (kolom leaderboard ditulis klien sendiri, jadi tidak dipercaya mentah-mentah).
-//  - Developer tidak ikut (sama seperti papan). Kalau Top 1 punya role khusus (Admin/Streamer/Teman/Maou),
+//  - Developer tidak ikut (sama seperti papan). Kalau Top 1 punya role khusus (Admin/Streamer/Teman/Maou/Malaikat),
 //    role-nya TIDAK ditimpa; gelar Sultan dipasang sebagai penanda terpisah users/<uid>/sultan = true (pil SULTAN
 //    tampil di samping role-nya). Penanda ini hanya bisa ditulis server (lihat firebase-rules.json).
 //  - Saat Top 1 berganti, pemegang lama dikembalikan ke role Premium-nya (atau Member kalau Premium sudah habis).
@@ -12,7 +12,7 @@ import type { Database } from 'firebase-admin/database';
 import { currentSeason } from '@/lib/season';
 
 const THROTTLE_MS = 5 * 60 * 1000; // pemanggilan dari aplikasi dibatasi 1x tiap 5 menit
-const SPECIAL = ['Developer', 'Admin', 'Streamer', 'Teman', 'Maou'];
+const SPECIAL = ['Developer', 'Admin', 'Streamer', 'Teman', 'Maou', 'Malaikat'];
 const BASE_PREMIUM = ['Komikita Premium', 'Wibu Premium'];
 
 export type SultanResult = { skipped?: boolean; uid: string | null; changed?: boolean };

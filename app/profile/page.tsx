@@ -16,6 +16,7 @@ import AdminBadge from '@/components/AdminBadge';
 import StreamerBadge from '@/components/StreamerBadge';
 import TemanBadge from '@/components/TemanBadge';
 import MaouBadge from '@/components/MaouBadge';
+import AngelBadge from '@/components/AngelBadge';
 import StaffHeader from '@/components/StaffHeader';
 import EmojiPicker from '@/components/EmojiPicker';
 import PremiumName from '@/components/PremiumName';
@@ -193,7 +194,7 @@ const DEV_MODES = [['add', 'Tambah'], ['sub', 'Kurangi'], ['set', 'Set jadi']] a
 type DevMode = typeof DEV_MODES[number][0];
 const DEV_PRESETS: Record<'koin' | 'gems' | 'poin' | 'level', number[]> = { level: [1, 5, 10, 50, 100, 500], koin: [100, 500, 1000, 5000, 10000], gems: [100, 300, 700, 1500, 5000, 10000], poin: [100, 300, 700, 1500, 5000, 8000] };
 const DEV_UNIT: Record<'koin' | 'gems' | 'poin' | 'level', string> = { level: 'Level', koin: 'Crystal', gems: 'Gems', poin: 'XP musim ini' };
-const DEV_ROLES = ['Member', 'Komikita Premium', 'Streamer', 'Teman', 'Maou', 'Admin', 'Developer'];
+const DEV_ROLES = ['Member', 'Komikita Premium', 'Streamer', 'Teman', 'Maou', 'Malaikat', 'Admin', 'Developer'];
 const DEV_RESETS = [['poin', 'XP musim'], ['koin', 'Crystal'], ['gems', 'Gems'], ['hapus', 'Hapus data user']] as const;
 type DevReset = typeof DEV_RESETS[number][0];
 type GType = 'koin' | 'level' | 'exp' | 'poin' | 'border' | 'wallpaper' | 'effect';
@@ -1431,6 +1432,7 @@ export default function ProfilePage() {
   const isStreamer   = role === 'Streamer';
   const isTeman      = role === 'Teman';
   const isMaou       = role === 'Maou';
+  const isMalaikat       = role === 'Malaikat';
   const isSultan     = role === 'Sultan';
   const isPremium    = role === 'Komikita Premium' || isSultan;
   const level        = userData?.level ?? 1;
@@ -1503,7 +1505,7 @@ export default function ProfilePage() {
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: 15, fontWeight: 800, letterSpacing: -0.4, lineHeight: 1.2 }}>
-              <PremiumName premium={isPremium && !isDev} dev={isDev} admin={isAdmin} streamer={isStreamer} teman={isTeman} maou={isMaou} sultan={isSultan} style={{ wordBreak: 'break-word' }}>{userData?.displayName || user.displayName || 'User'}</PremiumName>
+              <PremiumName premium={isPremium && !isDev} dev={isDev} admin={isAdmin} streamer={isStreamer} teman={isTeman} maou={isMaou} malaikat={isMalaikat} sultan={isSultan} style={{ wordBreak: 'break-word' }}>{userData?.displayName || user.displayName || 'User'}</PremiumName>
               <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: -0.2, color: MUTED }}>{formatShortId(userData?.shortId, user.uid)}</span>
               {isPremium && !isDev && <VerifiedBadge size={17} />}
               {isDev && <DevBadge size={20} />}
@@ -1511,6 +1513,7 @@ export default function ProfilePage() {
               {isStreamer && <StreamerBadge size={20} />}
               {isTeman && <TemanBadge size={20} />}
               {isMaou && <MaouBadge size={20} />}
+              {isMalaikat && <AngelBadge size={20} />}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
               <ClanTag uid={user.uid} height={26} />
@@ -1520,6 +1523,7 @@ export default function ProfilePage() {
               {isStreamer && <RolePill role="Streamer" height={26} fontSize={12.5} />}
               {isTeman && <RolePill role="Teman" height={26} fontSize={12.5} />}
               {isMaou && <RolePill role="Maou" height={26} fontSize={12.5} />}
+              {isMalaikat && <RolePill role="Malaikat" height={26} fontSize={12.5} />}
               {(isSultan || userData?.sultan === true) && <RolePill role="Sultan" height={26} fontSize={12.5} />}
               {isPremium && !isSultan && !isDev && (
                 <span style={{ background: GOLD, color: '#2E2615', padding: '3px 10px', borderRadius: 99, fontSize: 11.5, fontWeight: 800 }}>PREMIUM</span>

@@ -2,7 +2,7 @@
 
 import type { CSSProperties, ReactNode } from 'react';
 
-// Nama berefek: Premium = emas berkilau, Developer = biru petir (putih es, cyan, indigo) yang mengalir dan berdenyut, Admin = merah menyala yang berkilau, Streamer = ungu-magenta yang mengalir dan berdenyut, Teman = hijau-mint ke teal yang mengalir, Maou = merah darah-ungu gelap berdenyut, Sultan = emas pekat berkilau.
+// Nama berefek: Premium = emas berkilau, Developer = biru petir (putih es, cyan, indigo) yang mengalir dan berdenyut, Admin = merah menyala yang berkilau, Streamer = ungu-magenta yang mengalir dan berdenyut, Teman = hijau-mint ke teal yang mengalir, Maou = merah darah-ungu gelap berdenyut, Sultan = emas pekat berkilau, Malaikat = putih-emas lembut ke biru langit dengan cahaya suci berdenyut.
 // Pengguna biasa tampil seperti teks normal.
 function ensureCss() {
   if (typeof document === 'undefined' || document.getElementById('pn-css')) return;
@@ -16,13 +16,15 @@ function ensureCss() {
     '@keyframes pnTemanShine{0%{background-position:0% 50%}100%{background-position:250% 50%}}' +
     '@keyframes pnMaouShine{0%{background-position:0% 50%}100%{background-position:250% 50%}}' +
     '@keyframes pnMaouGlow{0%,100%{filter:drop-shadow(0 0 2px rgba(220,38,38,.55))}50%{filter:drop-shadow(0 0 6px rgba(255,30,30,.95))}}' +
+    '@keyframes pnAngelShine{0%{background-position:0% 50%}100%{background-position:240% 50%}}' +
+    '@keyframes pnAngelGlow{0%,100%{filter:drop-shadow(0 0 2px rgba(253,224,71,.6))}50%{filter:drop-shadow(0 0 6px rgba(125,211,252,.95))}}' +
     '@keyframes pnSultanShine{0%{background-position:0% 50%}100%{background-position:220% 50%}}' +
     '@media (prefers-reduced-motion:reduce){.pn-fx{animation:none!important}}';
   document.head.appendChild(s);
 }
 
-export default function PremiumName({ premium, dev, admin, streamer, teman, maou, sultan, children, style, className }: { premium?: boolean; dev?: boolean; admin?: boolean; streamer?: boolean; teman?: boolean; maou?: boolean; sultan?: boolean; children?: ReactNode; style?: CSSProperties; className?: string }) {
-  if (!premium && !dev && !admin && !streamer && !teman && !maou && !sultan) return <span className={className} style={style}>{children}</span>;
+export default function PremiumName({ premium, dev, admin, streamer, teman, maou, malaikat, sultan, children, style, className }: { premium?: boolean; dev?: boolean; admin?: boolean; streamer?: boolean; teman?: boolean; maou?: boolean; malaikat?: boolean; sultan?: boolean; children?: ReactNode; style?: CSSProperties; className?: string }) {
+  if (!premium && !dev && !admin && !streamer && !teman && !maou && !malaikat && !sultan) return <span className={className} style={style}>{children}</span>;
   ensureCss();
   const base: CSSProperties = {
     ...style,
@@ -31,7 +33,15 @@ export default function PremiumName({ premium, dev, admin, streamer, teman, maou
     WebkitTextFillColor: 'transparent',
     color: 'transparent',
   };
-  const fx: CSSProperties = maou
+  const fx: CSSProperties = malaikat
+    ? {
+        ...base,
+        // Malaikat: putih suci, kuning emas lembut, biru langit yang mengalir, dengan cahaya berdenyut
+        backgroundImage: 'linear-gradient(90deg,#ffffff,#fef08a,#7dd3fc,#ffffff,#fde68a,#bae6fd,#ffffff)',
+        backgroundSize: '240% 100%',
+        animation: 'pnAngelShine 3s linear infinite, pnAngelGlow 2.2s ease-in-out infinite',
+      }
+    : maou
     ? {
         ...base,
         // Maou: hitam-merah darah-ungu gelap yang mengalir, dengan cahaya merah berdenyut

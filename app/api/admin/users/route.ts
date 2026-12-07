@@ -5,7 +5,7 @@ import { syncSultan } from '@/lib/sultan';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const ROLES = ['Member', 'Komikita Premium', 'Wibu Premium', 'Streamer', 'Teman', 'Maou', 'Admin', 'Developer'];
+const ROLES = ['Member', 'Komikita Premium', 'Wibu Premium', 'Streamer', 'Teman', 'Maou', 'Malaikat', 'Admin', 'Developer'];
 const PREMIUM_ROLES = ['Komikita Premium', 'Wibu Premium', 'Sultan'];
 // Role biasa yang boleh "menumpang" di bawah gelar Sultan (lihat lib/sultan.ts). Role khusus tidak bisa berbarengan dengan Sultan.
 const BASE_ROLES = ['Member', 'Komikita Premium', 'Wibu Premium'];

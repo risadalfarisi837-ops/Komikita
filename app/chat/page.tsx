@@ -18,6 +18,7 @@ import AdminBadge from '@/components/AdminBadge';
 import StreamerBadge from '@/components/StreamerBadge';
 import TemanBadge from '@/components/TemanBadge';
 import MaouBadge from '@/components/MaouBadge';
+import AngelBadge from '@/components/AngelBadge';
 import ClanTag from '@/components/clan/ClanTag';
 import { LG, LG_BG, LG_BAR, LG_BLUR, LG_SHEET, LG_FIELD, lgTint } from '@/lib/glass';
 import GiveawayCard from '@/components/GiveawayCard';
@@ -286,14 +287,14 @@ export default function ChatGlobalPage() {
       level: Number(p.level) || 1,
       idText: formatShortId(p.shortId, uid),
       lencana: findLencana(p.lencana),
-      color: nr || role === 'Streamer' || role === 'Teman' || role === 'Maou' || role === 'Sultan' ? '#fff' : colorOf(uid),
+      color: nr || role === 'Streamer' || role === 'Teman' || role === 'Maou' || role === 'Malaikat' || role === 'Sultan' ? '#fff' : colorOf(uid),
     };
   }, [profiles]);
 
   const Name = ({ uid, size = 14 }: { uid: string; size?: number }) => {
     const i = info(uid);
     return (
-      <PremiumName premium={i.nr === 'premium'} dev={i.nr === 'dev'} admin={i.nr === 'admin'} streamer={i.role === 'Streamer'} teman={i.role === 'Teman'} maou={i.role === 'Maou'} sultan={i.role === 'Sultan'} style={{ fontSize: size, fontWeight: 800, letterSpacing: -0.5, color: i.nr || i.role === 'Streamer' || i.role === 'Teman' || i.role === 'Maou' || i.role === 'Sultan' ? undefined : i.color, wordBreak: 'break-word' }}>{i.nama}</PremiumName>
+      <PremiumName premium={i.nr === 'premium'} dev={i.nr === 'dev'} admin={i.nr === 'admin'} streamer={i.role === 'Streamer'} teman={i.role === 'Teman'} maou={i.role === 'Maou'} malaikat={i.role === 'Malaikat'} sultan={i.role === 'Sultan'} style={{ fontSize: size, fontWeight: 800, letterSpacing: -0.5, color: i.nr || i.role === 'Streamer' || i.role === 'Teman' || i.role === 'Maou' || i.role === 'Malaikat' || i.role === 'Sultan' ? undefined : i.color, wordBreak: 'break-word' }}>{i.nama}</PremiumName>
     );
   };
 
@@ -365,13 +366,14 @@ export default function ChatGlobalPage() {
                       {i.role === 'Streamer' && <StreamerBadge size={16} />}
                       {i.role === 'Teman' && <TemanBadge size={16} />}
                       {i.role === 'Maou' && <MaouBadge size={16} />}
+                      {i.role === 'Malaikat' && <AngelBadge size={16} />}
                       <span style={{ fontSize: 11, fontWeight: 700, color: MUTED }}>{i.idText}</span>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
                       <ClanTag uid={m.uid} height={26} />
                       {i.lencana && <span style={{ display: 'inline-flex', zoom: 0.62 } as React.CSSProperties}><LencanaPill l={i.lencana} /></span>}
                       <LevelPill level={i.level} admin={isStaffRole(i.role)} label="Lvl" fontSize="10.5px" iconSize={11} />
-                      {(i.role === 'Developer' || i.role === 'Admin' || i.role === 'Streamer' || i.role === 'Teman' || i.role === 'Maou' || i.role === 'Sultan') && <RolePill role={i.role} height={19} fontSize={10.5} />}
+                      {(i.role === 'Developer' || i.role === 'Admin' || i.role === 'Streamer' || i.role === 'Teman' || i.role === 'Maou' || i.role === 'Malaikat' || i.role === 'Sultan') && <RolePill role={i.role} height={19} fontSize={10.5} />}
                       {i.sultan && i.role !== 'Sultan' && <RolePill role="Sultan" height={19} fontSize={10.5} />}
                     </div>
                     <div style={{ fontSize: 14.5, fontWeight: 600, letterSpacing: -0.2, lineHeight: 1.3, marginTop: 5, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}><Linkify text={m.teks} /></div>

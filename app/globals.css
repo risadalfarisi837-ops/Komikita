@@ -187,6 +187,16 @@ html, body {
 .sul-ring:not(.tier-shine)::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: 0 0 14px rgba(253,224,71,.95), 0 0 22px rgba(217,119,6,.5); opacity: .2; animation: ringPulse 1.1s ease-in-out infinite alternate; }
 @media (prefers-reduced-motion: reduce) { .mao-badge, .mao-eye, .mao-ring::before, .sul-ring::before { animation: none; } }
 
+/* ── Role Malaikat: lencana melayang dengan halo emas berdenyut, cincin cahaya putih-biru ── */
+@keyframes angFloat { 0%, 100% { transform: translateY(0); filter: drop-shadow(0 0 3px rgba(186,230,253,.8)); } 50% { transform: translateY(-1.5px); filter: drop-shadow(0 0 7px rgba(253,224,71,.95)); } }
+@keyframes angHalo { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+.ang-badge { filter: drop-shadow(0 0 4px rgba(186,230,253,.8)); will-change: transform; animation: angFloat 2.4s ease-in-out infinite; }
+.ang-halo { animation: angHalo 1.8s ease-in-out infinite; }
+.ang-ring { box-shadow: 0 0 10px rgba(125,211,252,.7), 0 0 18px rgba(253,224,71,.45); }
+.ang-ring:not(.tier-shine) { position: relative; box-shadow: none; }
+.ang-ring:not(.tier-shine)::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: 0 0 14px rgba(186,230,253,.95), 0 0 22px rgba(253,224,71,.5); opacity: .2; animation: ringPulse 1.1s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .ang-badge, .ang-halo, .ang-ring::before { animation: none; } }
+
 /* ── Role Developer (biru petir): cincin cahaya pil, lencana berdenyut + kilau, petir berkedip ── */
 @keyframes devBadgeGlow { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
 @keyframes devBolt { 0%, 84%, 100% { opacity: 1; } 88% { opacity: .2; } 92% { opacity: 1; } 95% { opacity: .45; } }

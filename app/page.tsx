@@ -17,6 +17,7 @@ import AdminBadge from '@/components/AdminBadge';
 import StreamerBadge from '@/components/StreamerBadge';
 import TemanBadge from '@/components/TemanBadge';
 import MaouBadge from '@/components/MaouBadge';
+import AngelBadge from '@/components/AngelBadge';
 import { formatShortId } from '@/lib/utils';
 import { PREMIUM_PLANS } from '@/lib/premiumPlans';
 import { rp } from '@/lib/payment';
@@ -112,6 +113,7 @@ function Header({ onSearch }: { onSearch: () => void }) {
   const isStreamer = role === 'Streamer';
   const isTeman = role === 'Teman';
   const isMaou = role === 'Maou';
+  const isMalaikat = role === 'Malaikat';
   const isSultan = role === 'Sultan';
   const isPremium = role === 'Komikita Premium' || isSultan;
   const BOX: React.CSSProperties = { ...GLASS, borderRadius: u(40) };
@@ -145,7 +147,7 @@ function Header({ onSearch }: { onSearch: () => void }) {
           {ready ? (
             <>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: u(40), fontWeight: 700, letterSpacing: 0, lineHeight: 1.2 }}>
-                <PremiumName premium={isPremium && !isDev} dev={isDev} admin={isAdmin} streamer={isStreamer} teman={isTeman} maou={isMaou} sultan={isSultan} style={{ wordBreak: 'break-word' }}>{me?.name || 'Komikita'}</PremiumName>
+                <PremiumName premium={isPremium && !isDev} dev={isDev} admin={isAdmin} streamer={isStreamer} teman={isTeman} maou={isMaou} malaikat={isMalaikat} sultan={isSultan} style={{ wordBreak: 'break-word' }}>{me?.name || 'Komikita'}</PremiumName>
                 {me?.sid && <span style={{ fontSize: u(30), fontWeight: 700, letterSpacing: 0, color: MUTED }}>{me.sid}</span>}
                 {isPremium && !isDev && <VerifiedBadge size={17} />}
                 {isDev && <DevBadge size={20} />}
@@ -153,6 +155,7 @@ function Header({ onSearch }: { onSearch: () => void }) {
                 {isStreamer && <StreamerBadge size={20} />}
                 {isTeman && <TemanBadge size={20} />}
                 {isMaou && <MaouBadge size={20} />}
+                {isMalaikat && <AngelBadge size={20} />}
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
                 <ClanTag uid={me?.uid} height={u(46)} />
@@ -171,6 +174,9 @@ function Header({ onSearch }: { onSearch: () => void }) {
                 )}
                 {isMaou && (
                   <span className="tier-shine mao-ring" style={{ background: 'linear-gradient(90deg,#0a0a0f,#7f1d1d,#dc2626,#3b0764)', border: '1.5px solid #ef4444', color: '#fff', padding: '2px 10px', borderRadius: 99, fontSize: 11.5, fontWeight: 800, letterSpacing: 0.6 }}>MAOU</span>
+                )}
+                {isMalaikat && (
+                  <span className="tier-shine ang-ring" style={{ background: 'linear-gradient(90deg,#0284c7,#3b82f6,#d4a72c)', border: '1.5px solid #fef08a', color: '#fff', padding: '2px 10px', borderRadius: 99, fontSize: 11.5, fontWeight: 800, letterSpacing: 0.6 }}>MALAIKAT</span>
                 )}
                 {(isSultan || me?.sultan) && (
                   <span className="tier-shine sul-ring" style={{ background: 'linear-gradient(90deg,#92400e,#d97706,#f5c84b,#b45309)', border: '1.5px solid #fde68a', color: '#fff', padding: '2px 10px', borderRadius: 99, fontSize: 11.5, fontWeight: 800, letterSpacing: 0.6 }}>SULTAN</span>

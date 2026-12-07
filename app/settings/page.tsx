@@ -22,6 +22,7 @@ import AdminBadge from '@/components/AdminBadge';
 import StreamerBadge from '@/components/StreamerBadge';
 import TemanBadge from '@/components/TemanBadge';
 import MaouBadge from '@/components/MaouBadge';
+import AngelBadge from '@/components/AngelBadge';
 import pkg from '@/package.json';
 import { BG, CARD, LINE, MUTED, HEAD, RED, FONT, UnitCtx, Row, Section, Pill } from './ui';
 
@@ -119,6 +120,7 @@ export default function SettingsPage() {
   const isStreamer = role === 'Streamer';
   const isTeman = role === 'Teman';
   const isMaou = role === 'Maou';
+  const isMalaikat = role === 'Malaikat';
 
   const goBack = () => {
     if (typeof window !== 'undefined' && window.history.length > 1) router.back();
@@ -297,6 +299,7 @@ export default function SettingsPage() {
                     {isStreamer && <StreamerBadge size={p(38)} />}
                     {isTeman && <TemanBadge size={p(38)} />}
                     {isMaou && <MaouBadge size={p(38)} />}
+                    {isMalaikat && <AngelBadge size={p(38)} />}
                     <LevelPill level={user.level} admin={!!user.adminLevel} label="Lvl." fontSize={headFont} iconSize={p(26)} style={{ height: p(38), padding: `0 ${p(14)}px 0 ${p(18)}px`, gap: p(8), lineHeight: 1 }} />
                   </div>
                 )}

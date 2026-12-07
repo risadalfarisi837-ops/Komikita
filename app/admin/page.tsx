@@ -22,7 +22,7 @@ const ago = (t: number) => {
   return Math.floor(s / 86400) + ' hari lalu';
 };
 const dt = (t: number) => (t ? new Date(t).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-');
-const ROLES = ['Member', 'Komikita Premium', 'Wibu Premium', 'Streamer', 'Teman', 'Maou', 'Admin', 'Developer'];
+const ROLES = ['Member', 'Komikita Premium', 'Wibu Premium', 'Streamer', 'Teman', 'Maou', 'Malaikat', 'Admin', 'Developer'];
 
 type U = { uid: string; name: string; photo: string; role: string; level: number; gems: number; crystal: number; premiumUntil: number; shortId: number | string | null; joinedAt: number; menit: number; rods: number };
 type A = { email: string; disabled: boolean; created: number; lastSignIn: number; providers: string[] } | null;

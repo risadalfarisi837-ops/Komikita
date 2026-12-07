@@ -14,6 +14,7 @@ import AdminBadge from '@/components/AdminBadge';
 import StreamerBadge from '@/components/StreamerBadge';
 import TemanBadge from '@/components/TemanBadge';
 import MaouBadge from '@/components/MaouBadge';
+import AngelBadge from '@/components/AngelBadge';
 import RolePill from '@/components/RolePill';
 import { BORDER_CATALOG } from '@/components/BorderSheet';
 import { TierPill } from '@/components/LevelPill';
@@ -214,17 +215,19 @@ function NameLine({ name, ex, size = '16px', weight = 700, prefix, prefixColor, 
   const streamer = ex?.role === 'Streamer';
   const teman = ex?.role === 'Teman';
   const maou = ex?.role === 'Maou';
+  const malaikat = ex?.role === 'Malaikat';
   const sultan = ex?.role === 'Sultan';
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 5, minWidth: 0, justifyContent: center ? 'center' : 'flex-start', maxWidth: '100%', fontSize: size }}>
       {prefix && <span style={{ fontWeight: weight, whiteSpace: 'nowrap', color: prefixColor }}>{prefix}</span>}
-      <PremiumName premium={verified} dev={dev} admin={admin} streamer={streamer} teman={teman} maou={maou} sultan={sultan} style={{ fontWeight: weight, letterSpacing: -0.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>{name}</PremiumName>
+      <PremiumName premium={verified} dev={dev} admin={admin} streamer={streamer} teman={teman} maou={maou} malaikat={malaikat} sultan={sultan} style={{ fontWeight: weight, letterSpacing: -0.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>{name}</PremiumName>
       {verified && <VerifiedBadge size={14} />}
       {dev && <DevBadge size={15} />}
       {admin && <AdminBadge size={15} />}
       {streamer && <StreamerBadge size={15} />}
       {teman && <TemanBadge size={15} />}
       {maou && <MaouBadge size={15} />}
+      {malaikat && <AngelBadge size={15} />}
       {(sultan || ex?.sultan === true) && <RolePill role="Sultan" height={16} fontSize={9.5} />}
     </div>
   );
