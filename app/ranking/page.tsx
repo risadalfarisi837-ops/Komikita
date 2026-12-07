@@ -57,7 +57,7 @@ const CHIPS: { k: Chip; label: string }[] = [
 ];
 const PILL_TXT: Record<Chip, string> = { level: 'Peringkat Level', premium: 'Peringkat Premium', giveaway: 'Peringkat Giveaway', clan: 'Peringkat Level' };
 // alamat ?board=... <-> tab (Level memakai papan 'reader' supaya link lama tetap jalan)
-const chipOf = (_b: string): Chip => 'giveaway'; // hanya papan Giveaway yang tersisa
+const chipOf = (b: string): Chip => (b === 'premium' ? 'premium' : b === 'reader' || b === 'level' ? 'level' : b === 'clan' ? 'clan' : 'giveaway');
 const boardParam = (k: Chip) => (k === 'level' ? 'reader' : k);
 
 // ───────────────────────── data ─────────────────────────
