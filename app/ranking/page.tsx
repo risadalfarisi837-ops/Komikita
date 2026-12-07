@@ -600,8 +600,6 @@ a{text-decoration:none;color:inherit} button{font-family:inherit;cursor:pointer}
           <svg width={21} height={21} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2.3} strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
         </button>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: F(5.2, 19), fontWeight: 800, letterSpacing: -0.4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Orang Orang Baik</div>
-          <div style={{ fontSize: F(2.9, 11.5), fontWeight: 500, color: 'rgba(255,255,255,.6)', marginTop: 1 }}>Donatur giveaway sepanjang masa</div>
         </div>
         <button onClick={() => setSheet(true)} aria-label="Info peringkat" className="kg-glass" style={{ width: 42, height: 42, borderRadius: '50%', display: 'grid', placeItems: 'center', padding: 0, flex: '0 0 auto' }}>
           <svg width={21} height={21} viewBox="0 0 24 24" fill="none" stroke="#E4E3EC" strokeWidth={1.8} strokeLinecap="round"><circle cx={12} cy={12} r={9.5} /><line x1={12} y1={11} x2={12} y2={17} /><circle cx={12} cy={7.6} r={0.6} fill="#E4E3EC" /></svg>
