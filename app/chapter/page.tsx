@@ -1,6 +1,7 @@
 'use client';
 
 import { Suspense, useEffect, useState, useCallback, useRef } from 'react';
+import { borderSize } from '@/lib/borderScale';
 import { getDl } from '@/lib/downloads';
 import WallpaperBg from '@/components/WallpaperBg';
 import { numericId } from '@/lib/utils';
@@ -204,6 +205,7 @@ const BORDER_CATALOG: Record<string, string> = {
     'dark-hood':       'https://cdn.discordapp.com/media/v1/collectibles-shop/1287835633615765524/animated',
     'spider-man':      'https://cdn.discordapp.com/media/v1/collectibles-shop/1481384635886862397/animated',
     'purple-animation':'https://cdn.discordapp.com/media/v1/collectibles-shop/1303490165192265799/animated',
+  'malaikat':        '/border/malaikat.svg',
 };
 
 // ─── Avatar with animated border ─────────────────────────────────────────────
@@ -222,7 +224,7 @@ function AvatarWithBorder({ src, size, borderKey }: { src: string; size: number;
                     className="absolute pointer-events-none"
                     style={{
                         top: '50%', left: '50%',
-                        width: '130%', height: '130%',
+                        width: borderSize(borderKey), height: borderSize(borderKey),
                         transform: 'translate(-50%,-50%)',
                         backgroundImage: `url('${borderUrl}')`,
                         backgroundSize: 'contain',

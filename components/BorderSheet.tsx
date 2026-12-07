@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState, useCallback, useRef } from 'react';
+import { borderSize } from '@/lib/borderScale';
 import Link from 'next/link';
 import { X, Check, Bell, Pencil, Crown, Gift, Bug, ChevronRight, BookOpen, Flame, Moon, Lock, ShoppingBag } from 'lucide-react';
 import { useFavorites, useHistory, useUserStats } from '@/lib/store';
@@ -20,6 +21,7 @@ const BORDER_CATALOG: Record<string, { nama: string; harga: number; url: string 
   'purple-animation':{ nama: 'Purple Animation',harga: 1000, url: 'https://cdn.discordapp.com/media/v1/collectibles-shop/1303490165192265799/animated' },
   'infinite-swirl':  { nama: 'Infinite Swirl',  harga: 800,  url: 'https://cdn.discordapp.com/media/v1/collectibles-shop/1427463138634109027/animated' },
   'dark-hood-crimson':{ nama: 'Dark Hood Crimson', harga: 500, url: 'https://cdn.discordapp.com/media/v1/collectibles-shop/1287835633645125653/animated' },
+  'malaikat':        { nama: 'Malaikat',        harga: 2500, url: '/border/malaikat.svg' },
 };
 
 // ─── Avatar with Border Overlay ───────────────────────────────────────────────
@@ -47,7 +49,7 @@ function AvatarWithBorder({
           style={{
             position: 'absolute',
             top: '50%', left: '50%',
-            width: '130%', height: '130%',
+            width: borderSize(borderKey), height: borderSize(borderKey),
             transform: 'translate(-50%,-50%)',
             backgroundImage: `url('${borderUrl}')`,
             backgroundSize: 'contain',

@@ -1,5 +1,6 @@
 'use client';
 import { useRouter } from 'next/navigation';
+import { borderSize } from '@/lib/borderScale';
 
 import ComicToast from '@/components/ComicToast';
 import { confirmDialog } from '@/components/Dialog';
@@ -116,6 +117,7 @@ const BORDER_CATALOG: Record<string, { nama: string; harga: number; url: string 
   'purple-animation':{ nama: 'Purple Animation',harga: 1000, url: 'https://cdn.discordapp.com/media/v1/collectibles-shop/1303490165192265799/animated' },
   'infinite-swirl':  { nama: 'Infinite Swirl',  harga: 800,  url: 'https://cdn.discordapp.com/media/v1/collectibles-shop/1427463138634109027/animated' },
   'dark-hood-crimson':{ nama: 'Dark Hood Crimson', harga: 500, url: 'https://cdn.discordapp.com/media/v1/collectibles-shop/1287835633645125653/animated' },
+  'malaikat':        { nama: 'Malaikat',        harga: 2500, url: '/border/malaikat.svg' },
 };
 
 // Hadiah Border gratis tiap level tertentu (diambil berurutan lewat kartu level di Profil)
@@ -149,7 +151,7 @@ function AvatarWithBorder({
           style={{
             position: 'absolute',
             top: '50%', left: '50%',
-            width: '130%', height: '130%',
+            width: borderSize(borderKey), height: borderSize(borderKey),
             transform: 'translate(-50%,-50%)',
             backgroundImage: `url('${borderUrl}')`,
             backgroundSize: 'contain',

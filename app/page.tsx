@@ -1,5 +1,6 @@
 'use client';
 import GlobalChatBar from '@/components/GlobalChatBar';
+import { borderSize } from '@/lib/borderScale';
 
 import { useEffect, useState, memo, useCallback, useRef, useMemo } from 'react';
 import Link from 'next/link';
@@ -138,7 +139,7 @@ function Header({ onSearch }: { onSearch: () => void }) {
                 <div style={{ width: u(126), height: u(126), borderRadius: '50%', background: '#3A3942', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, fontWeight: 800 }}>{(me?.name || 'K').slice(0, 1).toUpperCase()}</div>
               )}
               {me?.border && BORDER_CATALOG[me.border]?.url && (
-                <div style={{ position: 'absolute', top: '50%', left: '50%', width: '130%', height: '130%', transform: 'translate(-50%,-50%)', backgroundImage: `url('${BORDER_CATALOG[me.border].url}')`, backgroundSize: 'contain', backgroundPosition: 'center', backgroundRepeat: 'no-repeat', pointerEvents: 'none', zIndex: 10 }} />
+                <div style={{ position: 'absolute', top: '50%', left: '50%', width: borderSize(me.border), height: borderSize(me.border), transform: 'translate(-50%,-50%)', backgroundImage: `url('${BORDER_CATALOG[me.border].url}')`, backgroundSize: 'contain', backgroundPosition: 'center', backgroundRepeat: 'no-repeat', pointerEvents: 'none', zIndex: 10 }} />
               )}
             </div>
           )}

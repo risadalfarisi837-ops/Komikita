@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, memo, useEffect, useRef, useState } from 'react';
+import { borderSize } from '@/lib/borderScale';
 import type { CSSProperties, ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -202,7 +203,7 @@ function Ava({ name, photo, size, ring, ringW = 2, borderKey }: { name: string; 
             : name.slice(0, 2).toUpperCase()}
         </div>
       </div>
-      {hasB && <div style={{ position: 'absolute', top: '50%', left: '50%', width: '130%', height: '130%', transform: 'translate(-50%,-50%)', backgroundImage: "url('" + b.url + "')", backgroundSize: 'contain', backgroundPosition: 'center', backgroundRepeat: 'no-repeat', pointerEvents: 'none', zIndex: 2 }} />}
+      {hasB && <div style={{ position: 'absolute', top: '50%', left: '50%', width: borderSize(borderKey), height: borderSize(borderKey), transform: 'translate(-50%,-50%)', backgroundImage: "url('" + b.url + "')", backgroundSize: 'contain', backgroundPosition: 'center', backgroundRepeat: 'no-repeat', pointerEvents: 'none', zIndex: 2 }} />}
     </div>
   );
 }

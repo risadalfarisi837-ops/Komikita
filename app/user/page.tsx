@@ -1,6 +1,7 @@
 'use client';
 
 import ComicToast from '@/components/ComicToast';
+import { borderSize } from '@/lib/borderScale';
 import { confirmDialog } from '@/components/Dialog';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -93,7 +94,7 @@ function Avatar({ src, size, borderKey }: { src?: string; size: number; borderKe
         style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', background: '#1a1d24' }}
       />
       {b && b.url && (
-        <div style={{ position: 'absolute', top: '50%', left: '50%', width: '130%', height: '130%', transform: 'translate(-50%,-50%)', backgroundImage: "url('" + b.url + "')", backgroundSize: 'contain', backgroundPosition: 'center', backgroundRepeat: 'no-repeat', pointerEvents: 'none', zIndex: 10 }} />
+        <div style={{ position: 'absolute', top: '50%', left: '50%', width: borderSize(borderKey), height: borderSize(borderKey), transform: 'translate(-50%,-50%)', backgroundImage: "url('" + b.url + "')", backgroundSize: 'contain', backgroundPosition: 'center', backgroundRepeat: 'no-repeat', pointerEvents: 'none', zIndex: 10 }} />
       )}
     </div>
   );
