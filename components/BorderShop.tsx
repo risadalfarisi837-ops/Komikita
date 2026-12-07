@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, X } from 'lucide-react';
 import { getFirebase } from '@/lib/firebase-client';
 import { BORDER_CATALOG } from '@/components/BorderSheet';
+import { previewAvatar } from '@/lib/borderScale';
 import '@/app/glass.css';
 
 type Item = { key: string; nama: string; harga: number; url: string };
@@ -36,9 +37,10 @@ const BuyBtn = ({ cost, onClick, disabled, dim }: { cost: number; onClick: () =>
 
 // Foto profil + border di sekelilingnya (sama seperti di profil)
 function Preview({ it, photo, size }: { it?: Item; photo: string; size: number }) {
+  const av = previewAvatar(it?.key, AV);
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
-      <div className="absolute rounded-full overflow-hidden bg-white/10" style={{ inset: ((1 - AV) / 2) * 100 + '%' }}>
+      <div className="absolute rounded-full overflow-hidden bg-white/10" style={{ inset: ((1 - av) / 2) * 100 + '%' }}>
         {photo ? <img src={photo} alt="" className="w-full h-full object-cover" /> : null}
       </div>
       {it?.url ? <img src={it.url} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-contain pointer-events-none" /> : null}

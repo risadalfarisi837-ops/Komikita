@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { borderSize } from '@/lib/borderScale';
 import { useRouter } from 'next/navigation';
 import { useFavorites } from '@/lib/store';
 import { currentSeason } from '@/lib/season';
@@ -129,7 +130,7 @@ function GiftArt({ g, photo }: { g: Gift; photo: string }) {
         <div style={{ position: 'relative', width: 48, height: 48 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={photo || 'https://placehold.co/96/1a1d24/fff?text=?'} alt="" referrerPolicy="no-referrer" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', display: 'block' }} />
-          {url && <div style={{ position: 'absolute', top: '50%', left: '50%', width: '130%', height: '130%', transform: 'translate(-50%,-50%)', backgroundImage: `url('${url}')`, backgroundSize: 'contain', backgroundPosition: 'center', backgroundRepeat: 'no-repeat', pointerEvents: 'none' }} />}
+          {url && <div style={{ position: 'absolute', top: '50%', left: '50%', width: borderSize(g.itemKey), height: borderSize(g.itemKey), transform: 'translate(-50%,-50%)', backgroundImage: `url('${url}')`, backgroundSize: 'contain', backgroundPosition: 'center', backgroundRepeat: 'no-repeat', pointerEvents: 'none' }} />}
         </div>
       </div>
     );

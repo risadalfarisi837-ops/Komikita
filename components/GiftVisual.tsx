@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { borderSize } from '@/lib/borderScale';
 import { WALLPAPER_CATALOG, RARITY_STYLE, wpBg } from '@/lib/wallpapers';
 import { EFFECT_CATALOG } from '@/lib/effects';
 
@@ -71,7 +72,7 @@ export default function GiftVisual({ type, itemKey, photo }: { type: string; ite
       <div style={{ position: 'relative', width: 120, height: 120 }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={photo || 'https://placehold.co/120/1a1d24/fff?text=?'} alt="" referrerPolicy="no-referrer" style={{ width: 120, height: 120, borderRadius: '50%', objectFit: 'cover', background: '#1a1d24' }} />
-        {b && b.url && <div style={{ position: 'absolute', top: '50%', left: '50%', width: '135%', height: '135%', transform: 'translate(-50%,-50%)', backgroundImage: "url('" + b.url + "')", backgroundSize: 'contain', backgroundPosition: 'center', backgroundRepeat: 'no-repeat', pointerEvents: 'none' }} />}
+        {b && b.url && <div style={{ position: 'absolute', top: '50%', left: '50%', width: borderSize(itemKey, 135), height: borderSize(itemKey, 135), transform: 'translate(-50%,-50%)', backgroundImage: "url('" + b.url + "')", backgroundSize: 'contain', backgroundPosition: 'center', backgroundRepeat: 'no-repeat', pointerEvents: 'none' }} />}
       </div>
     );
   }
