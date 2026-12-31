@@ -42,6 +42,11 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: 'https',
+        hostname: '**.komikindo.ceo',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
         hostname: 'komikindo.tv',
         pathname: '/**',
       },

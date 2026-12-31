@@ -1,17 +1,20 @@
 import { NextResponse } from 'next/server';
 
 // Proxy gambar cadangan. Dipakai chapter/page.tsx kalau gambar gagal dimuat langsung.
-// Host yang diizinkan: MangaDex (lama) + CDN/situs Komikcast & Kiryuu (pakai Referer situs asal supaya lolos anti-hotlink).
+// Host yang diizinkan: MangaDex (lama) + CDN/situs Komikindo, Komikcast & Kiryuu (pakai Referer situs asal supaya lolos anti-hotlink).
 export const dynamic = 'force-dynamic';
 
 const MAX_BYTES = 15 * 1024 * 1024;
 
-function isAllowedHost(host: string) {
+function isAllowedHost(host: string, pathname = '') {
     const h = host.toLowerCase();
+    if (h === 'localhost' || /^[\d.]+$/.test(h) || h.includes(':') || h.endsWith('.local') || h.endsWith('.internal')) return false;
     return h === 'mangadex.org' || h.endsWith('.mangadex.org') || h.endsWith('.mangadex.network')
         || h === 'komiku.org' || h.endsWith('.komiku.org')
         || h === 'berkasdrive.com' || h.endsWith('.berkasdrive.com')
-        || /(^|\.)komikcast\./.test(h) || /(^|\.)kiryuu\./.test(h);
+        || /(^|\.)komikindo\./.test(h) || /(^|\.)komikcast\./.test(h) || /(^|\.)kiryuu\./.test(h)
+        // Komikindo menyajikan halaman chapter dari domain CDN acak yang sering berganti, selalu di path /media/<id>/…
+        || /^\/media\/\d+\//.test(pathname);
 }
 
 // Referer yang cocok dengan sumber gambar (CDN komikcast menolak request tanpa/dengan Referer asing)
@@ -19,7 +22,8 @@ function refererFor(host: string) {
     const h = host.toLowerCase();
     if (h.includes('kiryuu')) return 'https://kiryuu.net/';
     if (h.includes('mangadex')) return '';
-    return 'https://komikcast.info/';
+    if (h.includes('komikcast')) return 'https://komikcast.dev/';
+    return (process.env.KOMIKINDO_URL || 'https://s1.komikindo.ceo').replace(/\/+$/, '') + '/';
 }
 
 export async function GET(request: Request) {
@@ -28,7 +32,7 @@ export async function GET(request: Request) {
 
     let target: URL;
     try { target = new URL(raw); } catch { return NextResponse.json({ success: false, message: 'URL tidak valid' }, { status: 400 }); }
-    if (target.protocol !== 'https:' || !isAllowedHost(target.hostname)) {
+    if (target.protocol !== 'https:' || !isAllowedHost(target.hostname, target.pathname)) {
         return NextResponse.json({ success: false, message: 'URL tidak diizinkan' }, { status: 400 });
     }
 

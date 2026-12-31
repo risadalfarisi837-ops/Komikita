@@ -1,10 +1,12 @@
-// Scraper untuk Komikcast (komikcast.info — manga/manhwa/manhua) + Kiryuu (cadangan) — semua bahasa Indonesia.
+// Scraper untuk Komikindo (sumber utama) + Komikcast & Kiryuu (hanya untuk link lama) — semua bahasa Indonesia.
+// Alamat Komikindo sering berpindah: ganti lewat env KOMIKINDO_URL (alamat resmi terbaru: komikindo.to).
 // Format output sama dengan lib/mangadex.ts supaya routes tidak perlu diubah.
 
 import * as cheerio from 'cheerio';
 
 const KOMIKCAST = (process.env.KOMIKCAST_URL || 'https://komikcast.info').replace(/\/+$/, '');
 const KIRYUU    = (process.env.KIRYUU_URL || 'https://kiryuu.net').replace(/\/+$/, '');
+const KOMIKINDO = (process.env.KOMIKINDO_URL || 'https://s1.komikindo.ceo').replace(/\/+$/, '');
 
 // Header agar tidak diblokir
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36';
@@ -12,18 +14,17 @@ const HEADERS = {
     'User-Agent': UA,
     'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
     'Accept-Language': 'id-ID,id;q=0.9',
-    'Referer': KOMIKCAST + '/',
 };
 
 async function get(url: string): Promise<string> {
     const host = new URL(url).hostname;
-    if (!/(^|\.)(komikcast|kiryuu)\./.test(host)) {
+    if (!/(^|\.)(komikindo|komikcast|kiryuu)\./.test(host)) {
         throw new Error('Komik ini berasal dari sumber lama (MangaDex) dan sudah tidak tersedia. Hapus dari favorit/riwayat lalu cari ulang.');
     }
     let lastErr = '';
     for (let attempt = 0; attempt < 3; attempt++) {
         try {
-            const res = await fetch(url, { headers: HEADERS, cache: 'no-store' });
+            const res = await fetch(url, { headers: { ...HEADERS, Referer: new URL(url).origin + '/' }, cache: 'no-store' });
             if (res.ok) {
                 const text = await res.text();
                 // Halaman tantangan Cloudflare = bukan halaman asli, coba lagi
@@ -503,34 +504,398 @@ export async function kiryuuChapter(url: string) {
     return { title, chapterNumber: chNum, mangaTitle, images, prev, next, mangaLink };
 }
 
-// ─── UNIFIED API (dipanggil dari routes) ─────────────────────────────────────
+// ─── KOMIKINDO (s1.komikindo.ceo) — sumber utama ─────────────────────────────
+// Situs WordPress. Parsing berbasis pola link/teks (bukan class CSS) supaya tahan perubahan tema:
+//   seri   : /komik/{slug}/              bab    : /{slug}-chapter-{n}/   (teks link "Ch. 4" / "Chapter 4")
+//   daftar : /daftar-manga/page/N/       populer: /komik-populer/page/N/    terbaru: /komik-terbaru/page/N/
+//   genre  : /genres/{slug}/page/N/      jenis  : /manga/ /manhwa/ /manhua/ (+ page/N/)
+//   gambar : <img alt="… — halaman N"> dengan URL /media/… di domain CDN yang sering berganti
 
-function sourceOf(url: string): 'kiryuu' | 'komikcast' {
-    if (url.includes('kiryuu')) return 'kiryuu';
-    if (url.includes('komikcast')) return 'komikcast';
-    throw new Error('Komik ini berasal dari sumber lama (MangaDex) dan sudah tidak tersedia. Hapus dari favorit/riwayat lalu cari ulang.');
+const KI_SERIES = /\/komik\/([^/?#]+)\/?(?:[?#].*)?$/;
+const KI_DATE_ONLY = new RegExp('^(?:' + DATE_RE.source + ')$', 'i');
+const KI_IMG_OK = /\.(?:png|jpe?g|webp|avif|gif)(?:[?#]|$)|\/wp-content\/uploads\//i;
+const KI_IMG_BAD = /\/ki3\/|mark\.svg|blank|placeholder|loading|spinner|1x1|blogger\.googleusercontent|\/ads?\/|favicon|logo/i;
+
+const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : '');
+
+// Cover kartu: atribut lazy-load berbeda-beda antar tema, jadi cek <img>, lalu atribut apa pun yang berisi URL gambar,
+// lalu background-image, lalu <noscript>.
+function kiThumb($: cheerio.CheerioAPI, $c: cheerio.Cheerio<any>): string {
+    const pick = (v?: string) => {
+        if (!v) return '';
+        for (const part of v.split(',')) {
+            const u = part.trim().split(/\s+/)[0];
+            if (!u || u.startsWith('data:')) continue;
+            if (KI_IMG_OK.test(u) && !KI_IMG_BAD.test(u)) return abs(u, KOMIKINDO);
+        }
+        return '';
+    };
+    let found = '';
+    $c.find('img').each((_: number, el: any) => {
+        if (found) return;
+        const $i = $(el);
+        found = pick($i.attr('srcset')) || pick($i.attr('data-srcset')) || pick($i.attr('data-src')) || pick($i.attr('data-lazy-src')) || pick($i.attr('data-original')) || pick($i.attr('src'));
+    });
+    if (found) return found;
+    $c.find('*').each((_: number, el: any) => {
+        if (found) return;
+        const attrs: Record<string, string> = el.attribs || {};
+        for (const [k, v] of Object.entries(attrs)) {
+            if (k === 'href' || k === 'class' || k === 'id' || k === 'title' || k === 'alt') continue;
+            const u = pick(k === 'style' ? (v.match(/url\(['"]?([^'")]+)/) || [])[1] : v);
+            if (u) { found = u; return; }
+        }
+    });
+    if (found) return found;
+    $c.find('noscript').each((_: number, el: any) => {
+        if (found) return;
+        const m = ($(el).html() || $(el).text() || '').match(/(?:data-src|src)=["']([^"']+)["']/i);
+        found = pick(m ? m[1] : '');
+    });
+    return found;
 }
 
-// komikcast.info sudah memuat manga + manhwa + manhua, jadi beranda/jelajah/cari cukup dari sana.
-// Kiryuu hanya dipakai untuk link lama (detail/chapter) yang masih menunjuk ke kiryuu.
+// Waktu rilis yang ditulis tepat setelah link bab ("Ch. 4" lalu "8 jam lalu")
+function timeAfter($: cheerio.CheerioAPI, el: any): string {
+    let txt = '';
+    let n: any = el.nextSibling;
+    for (let i = 0; n && i < 3; i++, n = n.nextSibling) txt += ' ' + $(n).text();
+    let m = clean(txt).match(DATE_RE);
+    if (m) return m[1];
+    const rest = clean($(el).parent().text().replace($(el).text(), ' '));
+    m = rest.match(DATE_RE);
+    return m ? m[1] : '';
+}
+
+// Teks elemen dengan spasi di antara tag (cheerio .text() menempelkan teks antar-elemen: "8 jam laluOngoing")
+function kiText($: cheerio.CheerioAPI, $el: cheerio.Cheerio<any>): string {
+    return clean(($.html($el) || '').replace(/<(script|style|noscript)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&'));
+}
+
+// Pembungkus satu kartu: naik dari link seri sampai induknya memuat >1 seri berbeda
+function kiCardOf($: cheerio.CheerioAPI, a: any) {
+    let el = $(a);
+    for (let i = 0; i < 8; i++) {
+        const parent = el.parent();
+        if (!parent.length || parent.is('body')) break;
+        const slugs = new Set<string>();
+        parent.find('a[href*="/komik/"]').each((_: number, x: any) => {
+            const m = ($(x).attr('href') || '').match(KI_SERIES);
+            if (m) slugs.add(m[1]);
+        });
+        if (slugs.size > 1) break;
+        el = parent;
+    }
+    return el;
+}
+
+// Daftar kartu komik. Kartu tanpa link bab (menu, ranking samping) dibuang.
+export function parseKomikindoList(html: string) {
+    const $ = cheerio.load(html);
+    const raw: any[] = [];
+    const doneCards = new Set<any>();
+    $('a[href*="/komik/"]').each((_: number, a: any) => {
+        const href = $(a).attr('href') || '';
+        if (!KI_SERIES.test(href)) return;
+        const $c = kiCardOf($, a);
+        if (doneCards.has($c[0])) return;
+        doneCards.add($c[0]);
+
+        let chapter = '', time = '';
+        $c.find('a').each((_: number, x: any) => {
+            if (chapter) return;
+            const hx = $(x).attr('href') || '';
+            if (!hx || KI_SERIES.test(hx)) return;
+            const cm = clean($(x).text()).match(/^Ch\.?\s*(\S.*)$/i);
+            if (!cm) return;
+            chapter = `Chapter ${cm[1]}`;
+            time = timeAfter($, x);
+        });
+        if (!chapter) return;
+
+        let title = clean($c.find('h3, h2, h4').first().text());
+        if (!title) title = clean($(a).attr('title')).replace(/^Komik\s+/i, '');
+        if (!title) title = clean($c.find('img').first().attr('alt')).replace(/^Komik\s+/i, '');
+        if (!title) return;
+
+        const full = kiText($, $c);
+        const thumbA = $c.find('a[href*="/komik/"]').filter((_: number, x: any) => /^Komik\s/i.test(clean($(x).text()))).first();
+        const tm = clean(thumbA.text()).match(/(Manga|Manhwa|Manhua)\s*(\d+(?:\.\d+)?)?\s*$/i);
+        const type = tm ? cap(tm[1]) : cap((full.match(/\b(Manga|Manhwa|Manhua)\b/i) || [])[1] || 'Manga');
+        const score = (tm && tm[2]) || (full.match(/★\s*(\d+(?:\.\d+)?)/) || [])[1] || 'N/A';
+        const status = cap((full.match(/\b(Ongoing|Completed)\b/i) || [])[1] || '');
+
+        raw.push({ title, link: abs(href, KOMIKINDO), thumb: kiThumb($, $c), chapter, type, status, desc: '', time, views: '', score });
+    });
+
+    // Satu seri bisa muncul di beberapa bagian halaman: pertahankan yang punya waktu & cover
+    const out = new Map<string, any>();
+    for (const it of raw) {
+        const prev = out.get(it.link);
+        if (!prev) out.set(it.link, it);
+        else if (!prev.time && it.time) out.set(it.link, { ...prev, ...it, thumb: it.thumb || prev.thumb });
+        else if (!prev.thumb && it.thumb) prev.thumb = it.thumb;
+    }
+    return Array.from(out.values());
+}
+
+// Teks setelah label tebal, mis. <b>Pengarang:</b> Sing-Shong, UMI
+function kiLabel($: cheerio.CheerioAPI, label: string): string {
+    let val = '';
+    const re = new RegExp('^' + label + '\\s*:?$', 'i');
+    $('b, strong, dt').each((_: number, el: any) => {
+        if (val || !re.test(clean($(el).text()))) return;
+        let n: any = el.nextSibling, txt = '';
+        while (n && !(n.type === 'tag' && /^(b|strong|br)$/i.test(n.name))) { txt += ' ' + $(n).text(); n = n.nextSibling; }
+        val = clean(txt) || clean($(el).next().text());
+    });
+    return val;
+}
+
+const kiStatus = (s: string) => (/berjalan|ongoing/i.test(s) ? 'Ongoing' : /selesai|tamat|complete/i.test(s) ? 'Completed' : clean(s));
+
+export function parseKomikindoDetail(html: string) {
+    const $ = cheerio.load(html);
+    const h1 = $('h1').first();
+    const title = clean(h1.text()).replace(/^Komik\s+/i, '');
+
+    let thumb = abs($('meta[property="og:image"]').attr('content'), KOMIKINDO);
+    if (!thumb) thumb = kiThumb($, $('img').filter((_: number, x: any) => /^Komik\s/i.test($(x).attr('alt') || '')).first().parent());
+
+    // Blok header: ancestor terdekat h1 yang memuat link genre (menu situs ada di luar blok ini)
+    let head = h1;
+    for (let i = 0; i < 5; i++) {
+        const p = head.parent();
+        if (!p.length || p.is('body')) break;
+        head = p;
+        if (head.find('a[href*="/genres/"]').length) break;
+    }
+    const genres: string[] = [];
+    head.find('a[href*="/genres/"]').each((_: number, el: any) => { const g = clean($(el).text()); if (g && !genres.includes(g)) genres.push(g); });
+
+    const typeLink = head.find('a').filter((_: number, x: any) => /\/(manga|manhwa|manhua)\/?$/i.test($(x).attr('href') || '')).first();
+    const type = cap(clean(typeLink.text())) || cap((kiLabel($, 'Jenis Komik').match(/Manga|Manhwa|Manhua/i) || [])[0] || '') || 'Manga';
+    const rating = parseFloat((clean(typeLink.parent().text()).match(/(\d+(?:\.\d+)?)/) || [])[1] || '') || null;
+    const status = kiStatus(kiLabel($, 'Status') || (clean(head.text()).match(/Berjalan|Ongoing|Selesai|Tamat|Completed/i) || [])[0] || '');
+    const author = kiLabel($, 'Pengarang');
+    const artist = kiLabel($, 'Ilustrator') || author;
+
+    let synopsis = '';
+    $('h2').each((_: number, el: any) => {
+        if (synopsis || !/^Sinopsis/i.test(clean($(el).text()))) return;
+        const nxt = $(el).nextAll('p, div').filter((_: number, n: any) => clean($(n).text()).length > 20).first();
+        synopsis = clean(nxt.text());
+        if (!synopsis) synopsis = clean($(el).parent().text().replace($(el).text(), ''));
+    });
+    if (!synopsis) synopsis = clean($('meta[name="description"]').attr('content'));
+    synopsis = synopsis || 'Tidak ada sinopsis.';
+
+    // Daftar bab: link dengan teks "Chapter N" / "Ch. N"; waktunya ada di link lain dengan href yang sama
+    const byHref = new Map<string, { link: string; num: string; date: string }>();
+    $('a').each((_: number, el: any) => {
+        const href = $(el).attr('href') || '';
+        if (!href || href.startsWith('#') || KI_SERIES.test(href) || /\/(genres|akun|manga|manhwa|manhua)\/?(?:[?#]|$)/.test(href)) return;
+        const t = clean($(el).text());
+        const link = abs(href, KOMIKINDO);
+        const rec = byHref.get(link) || { link, num: '', date: '' };
+        const cm = t.match(/^(?:Chapter|Ch\.?)\s*((?:\d|Ex\b|Extra\b).*)$/i);
+        if (cm) { if (!rec.num) rec.num = clean(cm[1].replace(/\s+(?:UP|NEW|HOT)$/i, '')); }
+        else if (KI_DATE_ONLY.test(t)) rec.date = t;
+        byHref.set(link, rec);
+    });
+    const seen = new Set<string>();
+    const chapters: any[] = [];
+    for (const r of byHref.values()) {
+        if (!r.num || seen.has(r.num)) continue;
+        seen.add(r.num);
+        chapters.push({ title: `Chapter ${r.num}`, link: r.link, date: r.date, num: r.num, at: chapterDateToISO(r.date), pages: 1 });
+    }
+    chapters.splice(0, chapters.length, ...sortChaptersDesc(chapters));
+
+    return { title, thumb, synopsis, status, type, genres, author, artist, chapters, rating, follows: null, nativeTitle: '' };
+}
+
+// Gambar halaman: <img alt="… — halaman N">. Cadangan: semua <img> /media/…, lalu URL /media/… di HTML mentah.
+export function parseKomikindoImages(html: string): string[] {
+    const $ = cheerio.load(html);
+    const srcOf = ($i: cheerio.Cheerio<any>) => $i.attr('data-src') || $i.attr('data-lazy-src') || $i.attr('src') || '';
+    let found: { url: string; n: number }[] = [];
+    $('img').each((_: number, el: any) => {
+        const $i = $(el);
+        const pm = ($i.attr('alt') || '').match(/halaman\s*(\d+)/i);
+        const src = srcOf($i);
+        if (pm && src && !src.startsWith('data:')) found.push({ url: abs(src, KOMIKINDO), n: Number(pm[1]) });
+    });
+    if (!found.length) {
+        $('img').each((_: number, el: any) => {
+            const src = srcOf($(el));
+            if (/\/media\/\d+\//.test(src)) found.push({ url: abs(src, KOMIKINDO), n: found.length });
+        });
+    }
+    if (!found.length) {
+        const flat = html.replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\\\//g, '/');
+        for (const m of flat.matchAll(/https?:\/\/[^"'\s\\<>)]+\/media\/\d+\/[^"'\s\\<>)]+\.(?:webp|jpe?g|png|avif)[^"'\s\\<>)]*/gi)) {
+            found.push({ url: m[0], n: found.length });
+        }
+    }
+    found = found.sort((a, b) => a.n - b.n);
+    return Array.from(new Set(found.map((f) => f.url)));
+}
+
+function kiPageUrl(base: string, page: number, qs = '') {
+    return `${KOMIKINDO}${page > 1 ? `${base}page/${page}/` : base}${qs ? '?' + qs : ''}`;
+}
+
+const kiHasMore = (html: string, page: number) => new RegExp(`/page/${page + 1}/?(?:["'?#]|$)`).test(html);
+
+export async function komikindoBrowse(opts: { page?: number; genre?: string; type?: string; status?: string; order?: string }) {
+    const page = opts.page || 1;
+    const order = opts.order === 'update' ? 'update' : 'popular';
+    let base: string, qs = '';
+    if (opts.genre) base = `/genres/${opts.genre}/`;
+    else if (opts.type) base = `/${opts.type}/`;
+    else if (opts.status) { base = '/daftar-manga/'; qs = `status=${cap(opts.status)}&order=${order}`; }
+    else base = order === 'update' ? '/komik-terbaru/' : '/komik-populer/';
+
+    const html = await get(kiPageUrl(base, page, qs));
+    let items = parseKomikindoList(html);
+    // Parameter bisa diabaikan situs, jadi saring sendiri berdasarkan label di kartu
+    if (opts.type) items = items.filter((i) => i.type.toLowerCase() === opts.type!.toLowerCase());
+    if (opts.status) {
+        const want = /^(comp|tamat|selesai)/i.test(opts.status) ? 'completed' : 'ongoing';
+        items = items.filter((i) => i.status.toLowerCase() === want);
+    }
+    return { items, hasMore: kiHasMore(html, page), total: items.length, page };
+}
+
+export async function komikindoSearch(q: string) {
+    const enc = encodeURIComponent(q);
+    const tokens = q.toLowerCase().split(/\s+/).filter(Boolean);
+    // Nama parameter pencarian tidak bisa dipastikan; coba beberapa. Hasil harus memuat kata kunci di judul,
+    // supaya halaman beranda (kalau parameter diabaikan) tidak ikut terbaca sebagai hasil.
+    for (const path of [`/?s=${enc}`, `/daftar-manga/?title=${enc}`, `/?s=${enc}&post_type=manga`]) {
+        try {
+            const items = parseKomikindoList(await get(KOMIKINDO + path)).filter((i) => tokens.every((t) => i.title.toLowerCase().includes(t)));
+            if (items.length) return items;
+        } catch { /* coba pola berikutnya */ }
+    }
+    return [];
+}
+
+export async function komikindoHome() {
+    const [homeRes, popRes] = await Promise.allSettled([get(KOMIKINDO + '/'), komikindoBrowse({ page: 1, order: 'popular' })]);
+    const all = homeRes.status === 'fulfilled' ? parseKomikindoList(homeRes.value) : [];
+    let fresh = all.filter((i) => i.time);
+    // Kalau beranda berubah layout / diblokir, pakai halaman "Komik Terbaru"
+    if (!fresh.length) fresh = (await komikindoBrowse({ page: 1, order: 'update' })).items;
+
+    const categories: { category: string; items: any[] }[] = [];
+    if (fresh.length) categories.push({ category: 'Update Terbaru', items: fresh.slice(0, 18) });
+    const byType = (t: string) => fresh.filter((i) => i.type.toLowerCase() === t);
+    const manhwa = byType('manhwa'), manhua = byType('manhua'), manga = byType('manga');
+    if (manhwa.length) categories.push({ category: 'Manhwa Terbaru', items: manhwa.slice(0, 15) });
+    if (manhua.length) categories.push({ category: 'Manhua Terbaru', items: manhua.slice(0, 15) });
+    if (manga.length) categories.push({ category: 'Manga Terbaru', items: manga.slice(0, 15) });
+    const pop = popRes.status === 'fulfilled' ? popRes.value.items : all.filter((i) => !i.time);
+    if (pop.length) categories.push({ category: 'Populer', items: pop.slice(0, 15) });
+    return categories;
+}
+
+export async function komikindoDetail(url: string) {
+    return parseKomikindoDetail(await get(url));
+}
+
+export async function komikindoChapter(url: string) {
+    const html = await get(url);
+    const $ = cheerio.load(html);
+    const images = parseKomikindoImages(html);
+    if (!images.length) {
+        const diag = [
+            `html=${html.length}b`,
+            `img=${$('img').length}`,
+            /Just a moment|cf-chl|challenge-platform/i.test(html) ? 'cloudflare=ya' : 'cloudflare=tidak',
+            `title=${clean($('title').text()).slice(0, 40)}`,
+        ].join(', ');
+        console.error('[komikindo chapter kosong]', url, diag);
+        throw new Error(`Gambar chapter tidak ditemukan (${diag})`);
+    }
+
+    // Link ke halaman seri (untuk judul + bab sebelumnya/berikutnya yang pasti benar)
+    let mangaLink = abs($('a').filter((_: number, a: any) => /Kembali ke seri/i.test(clean($(a).text()))).first().attr('href'), KOMIKINDO);
+    if (!mangaLink) {
+        mangaLink = abs($('a[href*="/komik/"]').filter((_: number, a: any) => $(a).find('img').length > 0 && KI_SERIES.test($(a).attr('href') || '')).first().attr('href'), KOMIKINDO);
+    }
+    const detail: any = mangaLink ? await komikindoDetail(mangaLink).catch(() => null) : null;
+
+    const norm = (u: string) => u.replace(/\/+$/, '').toLowerCase();
+    const list: any[] = detail?.chapters || [];
+    const i = list.findIndex((c) => norm(c.link) === norm(abs(url, KOMIKINDO)));
+    const h1 = clean($('h1').first().text());
+    const cur = i >= 0 ? String(list[i].num) : (h1.match(/Chapter\s*(\S+)/i) || [])[1] || '';
+    const mangaTitle = detail?.title || h1.replace(/^Komik\s+/i, '').replace(/\s*Chapter\s*\S+.*$/i, '').trim();
+
+    let prev: string | null = null, next: string | null = null;
+    if (i >= 0) {
+        next = i > 0 ? list[i - 1].link : null;      // list: terbaru -> terlama
+        prev = i < list.length - 1 ? list[i + 1].link : null;
+    } else {
+        const nav = (re: RegExp) => {
+            const h = $('a').filter((_: number, a: any) => re.test(clean($(a).text()))).first().attr('href');
+            return h && !h.startsWith('#') ? abs(h, KOMIKINDO) : null;
+        };
+        prev = nav(/Sebelumnya|Previous/i);
+        next = nav(/Selanjutnya|Berikutnya|Next/i);
+    }
+    return { title: `${mangaTitle} Chapter ${cur}`.trim(), chapterNumber: cur, mangaTitle, images, prev, next, mangaLink: mangaLink || null };
+}
+
+// Diagnosa struktur HTML: buka /api/manga/debug?path=/komik-terbaru/ untuk melihat kartu pertama apa adanya.
+export async function listDebug(path: string) {
+    const html = await get(KOMIKINDO + (path.startsWith('/') ? path : '/' + path));
+    const $ = cheerio.load(html);
+    const items = parseKomikindoList(html);
+    const first = $('a[href*="/komik/"]').filter((_: number, a: any) => items.some((it) => it.link === abs($(a).attr('href'), KOMIKINDO))).first();
+    return {
+        htmlLength: html.length,
+        title: clean($('title').text()),
+        cloudflare: /Just a moment|cf-chl|challenge-platform/i.test(html),
+        itemCount: items.length,
+        sample: items.slice(0, 3),
+        firstCardHtml: first.length ? ($.html(kiCardOf($, first[0])) || '').slice(0, 3500) : '',
+        imgTags: $('img').toArray().slice(0, 8).map((el: any) => ({ ...(el.attribs || {}) })),
+    };
+}
+
+// ─── UNIFIED API (dipanggil dari routes) ─────────────────────────────────────
+
+function sourceOf(url: string): 'komikindo' | 'kiryuu' | 'komikcast' {
+    if (url.includes('komikindo')) return 'komikindo';
+    if (url.includes('kiryuu')) return 'kiryuu';
+    if (url.includes('komikcast')) return 'komikcast';
+    throw new Error('Komik ini berasal dari sumber lama dan sudah tidak tersedia. Hapus dari favorit/riwayat lalu cari ulang.');
+}
+
+// Beranda/jelajah/cari semuanya dari Komikindo. Komikcast & Kiryuu hanya dipakai untuk link lama (detail/chapter).
 export async function homeCategories() {
-    return komikcastHome();
+    return komikindoHome();
 }
 
 export async function browse(filter: any, _opts?: any) {
-    return komikcastBrowse(filter);
+    return komikindoBrowse(filter);
 }
 
 export async function searchManga(q: string, _opts?: any) {
-    return komikcastSearch(q);
+    return komikindoSearch(q);
 }
 
 export async function getDetail(url: string) {
-    return sourceOf(url) === 'kiryuu' ? kiryuuDetail(url) : komikcastDetail(url);
+    const src = sourceOf(url);
+    return src === 'komikindo' ? komikindoDetail(url) : src === 'kiryuu' ? kiryuuDetail(url) : komikcastDetail(url);
 }
 
 export async function getChapter(url: string, _opts?: any) {
-    return sourceOf(url) === 'kiryuu' ? kiryuuChapter(url) : komikcastChapter(url);
+    const src = sourceOf(url);
+    return src === 'komikindo' ? komikindoChapter(url) : src === 'kiryuu' ? kiryuuChapter(url) : komikcastChapter(url);
 }
 
 // Fungsi ini dipakai route /api/manga/latest — tidak relevan untuk scraper, return kosong saja
