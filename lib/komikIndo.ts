@@ -518,17 +518,26 @@ const KI_IMG_BAD = /\/ki3\/|mark\.svg|blank|placeholder|loading|spinner|1x1|blog
 
 const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : '');
 
+// WordPress menyajikan thumbnail kecil "nama-223x319.png"; file aslinya "nama.png" selalu ada.
+// Cover dipakai tanpa optimasi, jadi tanpa ini gambarnya ditarik dari 223px dan terlihat pecah.
+function kiFullSize(u: string): string {
+    return /\/wp-content\/uploads\//.test(u) ? u.replace(/-\d{2,4}x\d{2,4}(\.(?:png|jpe?g|webp|avif|gif))(?=[?#]|$)/i, '$1') : u;
+}
+
 // Cover kartu: atribut lazy-load berbeda-beda antar tema, jadi cek <img>, lalu atribut apa pun yang berisi URL gambar,
 // lalu background-image, lalu <noscript>.
 function kiThumb($: cheerio.CheerioAPI, $c: cheerio.Cheerio<any>): string {
     const pick = (v?: string) => {
         if (!v) return '';
-        for (const part of v.split(',')) {
-            const u = part.trim().split(/\s+/)[0];
-            if (!u || u.startsWith('data:')) continue;
-            if (KI_IMG_OK.test(u) && !KI_IMG_BAD.test(u)) return abs(u, KOMIKINDO);
+        // srcset: ambil kandidat terbesar (deskriptor "300w"); atribut biasa: satu URL
+        let best = '', bestW = -1;
+        for (const part of v.split(/,\s+(?=\S)|,$/)) {
+            const [u, d] = part.trim().split(/\s+/);
+            if (!u || u.startsWith('data:') || !KI_IMG_OK.test(u) || KI_IMG_BAD.test(u)) continue;
+            const w = parseInt(d || '', 10) || 0;
+            if (w > bestW) { best = u; bestW = w; }
         }
-        return '';
+        return best ? kiFullSize(abs(best, KOMIKINDO)) : '';
     };
     let found = '';
     $c.find('img').each((_: number, el: any) => {
